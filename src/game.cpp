@@ -58,7 +58,8 @@ void Game::newGame(uint32_t sd) {
     vec3 at = ship.pos + vec3(3.9f, 0, 4.3f); enterPlanet(1, 0, at, false); pl.pos.y = world.groundY(at.x, at.z) + 0.1f; vec3 d = ship.pos - pl.pos; pl.yaw = atan2f(wrapd(d.x), -wrapd(d.z)) + 0.35f; pl.pitch = -0.08f;
     give(I_EMBER, 4, false); give(B_LAMP, 4, false); started = true; screen = UI_NONE; ship.pos.y = (float)world.groundY(ship.pos.x, ship.pos.z);
     clearExtras(); creative = creativeNext; flying = false; if (creative) { foes = 0; lumen = 9999; ship.ok = true; for (auto& t : tech) t = true; } crash(); tut = 0; tutT = tutOk = tutA = 0; tutHas = false; tips = 0; tipQ.clear(); introT = 0; wakeT = 0; black = 0; cardT = 99;
-    pl.pos.y = (float)world.groundY(pl.pos.x, pl.pos.z, (int)ship.pos.y + 3) + 0.05f; pl.vel = {};
+    { float best = 1e9f; vec3 pick = pl.pos; for (int k = 0; k < 24; k++) { float a = 0.74f + k * TAU / 12, d = k < 12 ? 5.8f : 7.4f; vec3 q(wrapf(ship.pos.x + cosf(a) * d), 0, wrapf(ship.pos.z + sinf(a) * d)); q.y = (float)world.groundY(q.x, q.z, (int)ship.pos.y + 6) + 0.05f; float cost = fabsf(q.y - ship.pos.y) + k * 0.05f + (collide(q, 0.3f, 1.78f) ? 6 : 0) + (world.lightAt((int)q.x, (int)q.y + 1, (int)q.z) ? 0 : 5) + (world.get((int)q.x, (int)q.y, (int)q.z) == B_WATER ? 20 : 0); if (cost < best) { best = cost; pick = q; } } pl.pos = pick; vec3 d = ship.pos - pick; pl.yaw = atan2f(wrapd(d.x), -wrapd(d.z)) + 0.35f; } // wake on open ground, level with the ship
+    pl.vel = {};
     if (creative) { ship.ok = true; tut = TUT_N; for (uint8_t b : {(uint8_t)B_BRICK, (uint8_t)B_PLANK, (uint8_t)B_GLASS, (uint8_t)B_LAMP, (uint8_t)B_TILE, (uint8_t)B_LAMP_B, (uint8_t)B_DOOR}) give(b, 99, false); }
     if (skipIntro) { tut = TUT_N; toast("You are down, but alive.", {1, 0.8f, 0.5f}); } else { screen = UI_INTRO; toasts.clear(); }
 }
@@ -179,7 +180,8 @@ void Game::stepPlayer(float dt, Input& in) {
         if (riding && (petSp.plan == 2 || petSp.plan == 3)) p.jet = 1; // winged companions never tire
         p.jet = clampf(p.jet + (p.ground ? 0.8f : p.jetting ? 0 : 0.10f) * dt, 0, 1);
     }
-    p.vel.y = std::max(p.vel.y, -52.0f); float vy = p.vel.y, y0 = p.pos.y; bool was = p.ground; vec3 before = p.pos; moveBox(p.pos, p.vel, 0.3f, 1.78f, dt, p.ground, true); if (p.pos.y - y0 > 0.5f && was) p.step -= p.pos.y - y0; p.step = damp(p.step, 0, 13, dt);
+    p.vel.y = std::max(p.vel.y, -52.0f); if (collide(p.pos, 0.3f, 1.78f)) { bool ok = false; for (float up : {0.0f, 0.5f, 1.02f, 2.02f}) for (int r = 0; r < 5 && !ok; r++) for (int k = 0; k < 8 && !ok; k++) { vec3 q = p.pos + vec3(cosf(k * PI / 4) * r * 0.17f, up, sinf(k * PI / 4) * r * 0.17f); if (!collide(q, 0.3f, 1.78f)) { p.pos = q; ok = true; } } } // wedged against a block: ease out rather than stand there stuck
+    float vy = p.vel.y, y0 = p.pos.y; bool was = p.ground; vec3 before = p.pos; moveBox(p.pos, p.vel, 0.3f, 1.78f, dt, p.ground, true); if (p.pos.y - y0 > 0.5f && was) p.step -= p.pos.y - y0; p.step = damp(p.step, 0, 13, dt);
     if (p.ground && !was) { if (vy < -17 && !riding && !owns(G_BOOTS)) hurtPlayer((-vy - 17) * 4.2f, "Gravity won."); if (vy < -5) sfx(S_LAND, 0.35f); }
     if (docked() && p.pos.y < 16) { p.pos = ship.pos + vec3(-5.4f, 0.1f, 2.5f); p.vel = {}; fade = 0.9f; toast("Your tether reels you back in.", {0.7f, 0.9f, 1}); }
     if (p.pos.y < 0.5f) { p.pos.y = (float)world.groundY(p.pos.x, p.pos.z) + 0.1f; p.vel = {}; }
