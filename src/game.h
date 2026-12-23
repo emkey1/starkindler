@@ -86,6 +86,9 @@ public:
     float starT = 200, fallT = 0, fallenT = 0; vec3 fallAt; vec3 fallPos() const { return fallAt + vec3(-70, 120, -46) * (fallT / 4.0f); } void stepFallen(float dt);
     bool homeSet = false; int homeSys = 0, homePlanet = 0; vec3 homePos; bool useExtras(const RayHit& h); void sleepAt(ivec3 p);
 
+    // creative mode: everything is free, nothing hurts, double-tap Space to fly
+    bool creative = false, creativeNext = false, flying = false; float tapT = 9;
+
     // inventory
     int count(uint8_t item) const; bool give(uint8_t item, int n, bool toast = true); bool take(uint8_t item, int n); bool canCraft(const Recipe& r) const; bool craft(int recipe, int times = 1); int have(uint8_t item) const; // backpack + vault when linked
     bool vaultLinked() const;
