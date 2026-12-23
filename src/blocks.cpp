@@ -62,6 +62,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Geode", TX_GEODE, TX_GEODE, TX_GEODE, O | N, 8, 130, 1.3f, I_EXO0, 1, ""},
     {"Force Field", TX_FIELD, TX_FIELD, TX_FIELD, S | BF_CUTOUT, 5, 150, 1e9f, 0, 0, "Keeps the air in. Ships pass through."},
     {"Clear Pane", TX_PANE, TX_PANE, TX_PANE, S | BF_CUTOUT, 0, 0, 0.3f, B_PANE, 1, "Glass you hardly see. Made for views."},
+    {"Drone Bay", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 7, 200, 1.5f, B_BAY, 1, "On your own space base, sends drones to the asteroids and ore to the Vault."},
 };
 #undef S
 #undef O
@@ -98,6 +99,7 @@ const std::vector<Recipe> RECIPES = {
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
     {I_CELL, 1, {{I_EMBER, 3}, {I_FIBER, 3}}, -1, 3}, {I_WARP, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 2}, {I_ANYEXO, 3}}, -1, 3},
+    {B_BAY, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}}, -1, 2},
     {I_CORE, 1, {{I_ALLOY, 10}, {I_CIRCUIT, 6}, {I_ANYEXO, 3}}, -1, 3},
     {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 3}, // plus five different exotics, checked in code
 };
@@ -114,7 +116,8 @@ const std::vector<MBox>& blockModel(uint8_t b) {
     static const std::vector<MBox> door = {{{0,0,6},{16,16,10},TX_PLANK,0},{{12,7,5},{14,9,11},TX_GLOW,60}}, doorO = {{{0,0,0},{3,16,16},TX_PLANK,0},{{3,7,12},{4,9,14},TX_GLOW,60}}, doorZ = {{{6,0,0},{10,16,16},TX_PLANK,0},{{5,7,12},{11,9,14},TX_GLOW,60}}, doorZO = {{{0,0,0},{16,16,3},TX_PLANK,0},{{12,7,3},{14,9,4},TX_GLOW,60}};
     static const std::vector<MBox> bunk = {{{0,0,0},{16,5,16},TX_PLANK,0},{{1,5,1},{15,8,15},TX_CLOTH,0},{{2,8,1},{14,10,5},TX_CLOTH2,0}};
     static const std::vector<MBox> trader = {{{1,0,3},{15,9,13},TX_METAL_DARK,0},{{0,9,2},{16,11,14},TX_METAL,0},{{2,11,9},{14,16,11},TX_PANEL,170},{{3,11,4},{6,13,7},TX_GLOW,200},{{9,11,4},{13,12,7},TX_COIL,120}};
-    switch (b) { case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
+    static const std::vector<MBox> bay = {{{0,0,0},{16,3,16},TX_METAL_DARK,0},{{1,3,1},{15,4,15},TX_PANEL,60},{{5,7,4},{11,10,12},TX_METAL,0},{{6,8,3},{10,9,4},TX_GLOW,255},{{1,9,6},{5,10,10},TX_METAL_DARK,0},{{11,9,6},{15,10,10},TX_METAL_DARK,0},{{2,10,7},{4,11,9},TX_COIL,160},{{12,10,7},{14,11,9},TX_COIL,160}};
+    switch (b) { case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_BAY: return bay; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
     return none;
 }
 

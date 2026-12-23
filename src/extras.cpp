@@ -61,6 +61,7 @@ bool Game::useExtras(const RayHit& h) {
     uint8_t b = h.hit ? h.block : 0;
     if (isDoor(b)) { bool open = isOpenDoor(b); uint8_t to = b == B_DOOR ? B_DOOR_O : b == B_DOOR_O ? B_DOOR : b == B_DOORZ ? B_DOORZ_O : B_DOORZ; ivec3 q = h.p; for (int k = -1; k <= 1; k++) if (world.get(q.x, q.y + k, q.z) == b && (!open || fabsf(wrapd(q.x + 0.5f - pl.pos.x)) > 0.75f || fabsf(wrapd(q.z + 0.5f - pl.pos.z)) > 0.75f)) world.set(q.x, q.y + k, q.z, to); sfx(S_PLACE, 0.6f, open ? 0.7f : 0.9f); return true; }
     if (b == B_BUNK) { sleepAt(h.p); return true; }
+    if (b == B_BAY) { OwnBase* o = hereBase(); int n = o ? o->bays : 0; toast(std::to_string(n) + (n == 1 ? " bay brings" : " bays bring") + " about " + std::to_string(std::min(n, 12) * 6) + " ore a minute to the Vault. Twelve bays is the most one base can run.", {0.7f, 0.95f, 1}); sfx(S_CLICK); return true; }
     if (b == B_TRADER && docked()) { for (auto& q : planet.spots) if (q.p == ivec3{wrapi(h.p.x), h.p.y, wrapi(h.p.z)}) { tradePoi = q.kind == SPOT_ERRANDS ? 1 : 0; screen = q.kind == SPOT_SHIPS ? UI_SHIP : UI_TRADE; sfx(S_CLICK); } return true; }
     if (b == B_TRADER) { tradePoi = -1; for (size_t i = 0; i < planet.pois.size(); i++) { auto& p = planet.pois[i]; if (p.type == POI_POST && fabsf(wrapd(p.x - pl.pos.x)) < 12 && fabsf(wrapd(p.z - pl.pos.z)) < 12) tradePoi = (int)i; } if (tradePoi >= 0) { screen = UI_TRADE; sfx(S_CLICK); } return true; }
     if (!isUsable(b)) { int who = personNear(); if (who >= 0) { talkTo(who); return true; } }

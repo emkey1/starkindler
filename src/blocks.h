@@ -12,7 +12,7 @@ enum Block : uint8_t {
     B_PLANK, B_BRICK, B_GLASS, B_LAMP, B_PLATE, B_TILE, // building
     B_SPIRE, B_EXTRACTOR, B_SOLAR, B_REFINERY, B_TURRET, B_PYLON, B_CRATE, // machines
     B_RUIN, B_GLYPH, B_CACHE, B_MONOLITH, B_DEADSPIRE, B_HULL, B_CACHE_OPEN, B_GLYPH_OFF,
-    B_DOOR, B_DOOR_O, B_DOORZ, B_DOORZ_O, B_LAMP_B, B_LAMP_G, B_LAMP_R, B_BUNK, B_TRADER, B_SHROOM, B_GEODE, B_FIELD, B_PANE, // added in 1.1; new ids go at the end so old saves keep their meaning
+    B_DOOR, B_DOOR_O, B_DOORZ, B_DOORZ_O, B_LAMP_B, B_LAMP_G, B_LAMP_R, B_BUNK, B_TRADER, B_SHROOM, B_GEODE, B_FIELD, B_PANE, B_BAY, // added in 1.1; new ids go at the end so old saves keep their meaning
     B_COUNT
 };
 enum { BF_SOLID = 1, BF_OPAQUE = 2, BF_CUTOUT = 4, BF_PLANT = 8, BF_MODEL = 16, BF_NATURAL = 32 };
@@ -44,7 +44,7 @@ inline bool isMachine(uint8_t b) { return b >= B_SPIRE && b <= B_CRATE; }
 inline bool isDoor(uint8_t b) { return b >= B_DOOR && b <= B_DOORZ_O; }
 inline bool isOpenDoor(uint8_t b) { return b == B_DOOR_O || b == B_DOORZ_O; }
 inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_LAMP_R); }
-inline bool isUsable(uint8_t b) { return isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER; }
+inline bool isUsable(uint8_t b) { return isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY; }
 
 struct Ingr { uint8_t item; int n; };
 struct Recipe { uint8_t out; int n; std::vector<Ingr> in; int tech; int cat; }; // tech: -1 or index into TECHS
