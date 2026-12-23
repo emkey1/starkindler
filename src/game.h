@@ -37,6 +37,7 @@ enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
 struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
 enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE };
 struct Offer { uint8_t a = 0; int an = 0; uint8_t b = 0; int bn = 0, cost = 0, gain = 0, gear = 0; }; // give a for b, or for Lumen, or pay Lumen; gear 1..3, 9 = chart
+struct Errand { int kind = 0, poi = -1, target = -1, n = 0, base = 0, lumen = 0; uint8_t item = 0, gift = 0; int giftN = 0; uint32_t world = 0; vec3 at; }; // 1 bring goods, 2 visit a landmark, 3 record creatures, 4 burn Shades
 enum Gear { G_BOOTS, G_LENS, G_CLOAK, GEAR_N };
 extern const char* GEAR_NAME[GEAR_N]; extern const char* GEAR_TEXT[GEAR_N]; extern const int GEAR_COST[GEAR_N];
 
@@ -80,6 +81,9 @@ public:
     // waystations, gear, doors and beds
     int tradePoi = -1; std::unordered_map<uint32_t, int> sold; std::vector<Offer> offers(int poi) const; bool trade(int poi, int i); std::string postName(int poi) const; bool charted() const { return discovered.count(hash2((int)planet.seed, 77, 0xC4A27)) > 0; }
     bool owns(int g) const { return discovered.count(0xE2000000u + (uint32_t)g) > 0; } float reach() const { return owns(G_LENS) ? 8.5f : 5.5f; }
+    Errand job; Errand jobAt(int poi) const; std::string jobText(const Errand& j) const; bool jobReady() const; void finishJob(); void stepJob(); int creaturesKnown() const { int n = 0; for (auto& l : codex) n += l.cat == "Creature"; return n; }
+    // now and then a star shard comes down within walking distance
+    float starT = 200, fallT = 0, fallenT = 0; vec3 fallAt; vec3 fallPos() const { return fallAt + vec3(-70, 120, -46) * (fallT / 4.0f); } void stepFallen(float dt);
     bool homeSet = false; int homeSys = 0, homePlanet = 0; vec3 homePos; bool useExtras(const RayHit& h); void sleepAt(ivec3 p);
 
     // inventory
