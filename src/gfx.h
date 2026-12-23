@@ -16,7 +16,7 @@ struct EVert {            // model vertex, 20 bytes
     uint8_t r, g, b, a;
 };
 struct PVert { float x, y, z, u, v; uint8_t r, g, b, a; };           // particle, 24 bytes
-struct UVert { float x, y, u, v; uint8_t r, g, b, a; float mode; };  // UI, 24 bytes: 0 solid, 1 text, 2 icon
+struct UVert { float x, y, u, v; uint8_t r, g, b, a; float mode; };  // UI, 24 bytes: 0 solid, 1 text, 2 icon, 3 map
 
 constexpr int MAX_BODIES = 6;
 struct Frame {            // std140-compatible: only vec4 and mat4
@@ -47,7 +47,7 @@ typedef uint32_t Buf;
 Buf newBuf(const void* data, size_t bytes);
 void freeBuf(Buf b);
 void setTerrainTex(int size, int layers, const uint8_t* rgba);
-void setUITex(int slot, int w, int h, const uint8_t* rgba); // 0 font, 1 icons
+void setUITex(int slot, int w, int h, const uint8_t* rgba); // 0 font, 1 icons, 2 planet map
 bool begin(const Frame& f);
 void target(Target t);
 void quads(Pipe p, Buf vb, int firstQuad, int nQuads, const DrawU& d);

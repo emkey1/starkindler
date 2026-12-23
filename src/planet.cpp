@@ -1,7 +1,7 @@
 #include "planet.h"
 const char* BIOME_NAME[BIOME_COUNT] = {"Lush", "Arid", "Frozen", "Volcanic", "Toxic", "Prismatic", "Barren", "Ocean"};
 const char* HAZARD_NAME[6] = {"None", "Extreme heat", "Deep cold", "Toxic air", "Radiation", "Vacuum"};
-const char* POI_NAME[POI_COUNT] = {"Ruin", "Crash Site", "Monolith", "Dead Spire", "Ember Grove"};
+const char* POI_NAME[POI_COUNT] = {"Ruin", "Crash Site", "Monolith", "Dead Spire", "Ember Grove", "Waystation"};
 const vec3 EXO_COL[EXO_COUNT] = {{0.35f, 0.95f, 0.45f}, {1.0f, 0.72f, 0.20f}, {0.45f, 0.85f, 1.0f}, {1.0f, 0.28f, 0.16f}, {0.72f, 0.95f, 0.22f}, {0.90f, 0.42f, 1.0f}, {0.92f, 0.92f, 0.70f}, {0.30f, 0.95f, 0.88f}};
 
 static vec3 hsv(float h, float s, float v) { h = h - floorf(h); float r = fabsf(h * 6 - 3) - 1, g = 2 - fabsf(h * 6 - 2), b = 2 - fabsf(h * 6 - 4); return vec3(lerp(1, sat(r), s), lerp(1, sat(g), s), lerp(1, sat(b), s)) * v; }
@@ -131,6 +131,12 @@ void Planet::prepare() {
             pois.push_back({t, x, std::max(topSolid(x, z), biome == BARREN ? 0 : SEA), z}); break;
         }
     }
+    Rng q(seed ^ 0x7A57); for (int gz = 0; gz < 3; gz++) for (int gx = 0; gx < 3; gx++) for (int tries = 0; tries < 30; tries++) { // friendly waystations, one per third of the world
+        int x = (int)((gx + q.f(0.12f, 0.88f)) * WSIZE / 3), z = (int)((gz + q.f(0.12f, 0.88f)) * WSIZE / 3); float h = hmAt((float)x, (float)z); if ((biome != BARREN && h < SEA + 3 && tries < 28) || h > WH - 34) continue;
+        float s = 0; for (int k = 0; k < 8; k++) s = std::max(s, fabsf(hmAt(x + 8 * cosf(k * PI / 4), z + 8 * sinf(k * PI / 4)) - h)); if (s > 3 + tries * 0.25f) continue;
+        bool close = false; for (auto& p : pois) close |= fabsf(wrapd((float)(p.x - x))) < 28 && fabsf(wrapd((float)(p.z - z))) < 28; if (close) continue;
+        pois.push_back({POI_POST, x, std::max(topSolid(x, z), biome == BARREN ? 0 : SEA), z}); break;
+    }
     stamps.clear(); for (size_t i = 0; i < pois.size(); i++) buildPoi(pois[i], hash32(seed + 17 * (uint32_t)i));
     trees.assign(NC * NC, {});
     if (treeDens > 0) for (int cz = 0; cz < NC; cz++) for (int cx = 0; cx < NC; cx++) {
@@ -176,6 +182,10 @@ void Planet::buildPoi(const Poi& p, uint32_t s) {
         clearBox(6, 6); float a = r.f(0, TAU); for (int i = -6; i <= 6; i++) for (int w = -2; w <= 2; w++) for (int h = 0; h <= 3; h++) { bool shell = abs(w) == 2 || h == 0 || h == 3 || i == -6; if (!shell || (abs(w) == 2 && h == 3) || r.chance(0.25f + 0.03f * i)) continue; put((int)roundf(cosf(a) * i - sinf(a) * w), h, (int)roundf(sinf(a) * i + cosf(a) * w), B_HULL); }
         put(0, 1, 0, B_CACHE); put((int)roundf(cosf(a) * -4), 1, (int)roundf(sinf(a) * -4), B_CACHE); for (int k = 0; k < 6; k++) put(r.i(-6, 6), 1, r.i(-6, 6), B_SHARD); break; }
     case POI_MONOLITH: { clearBox(4, 14); pad(4, B_RUIN); for (int y = 1; y <= 12; y++) for (int dz = -1; dz <= 0; dz++) for (int dx = -1; dx <= 1; dx++) if (y < 12 || dx == 0) put(dx, y, dz, B_MONOLITH); for (int k = 0; k < 4; k++) put(k & 1 ? 3 : -3, 1, k & 2 ? 3 : -3, B_LAMP); break; }
+    case POI_POST: { clearBox(8, 11); pad(8, B_TILE); // an open pavilion with a counter, under blue lamps
+        for (int k = 0; k < 4; k++) { int sx = k & 1 ? 1 : -1, sz = k & 2 ? 1 : -1; for (int y = 1; y <= 4; y++) put(sx * 3, y, sz * 3, B_BRICK); for (int y = 1; y <= 3; y++) put(sx * 6, y, sz * 5, B_PLATE); put(sx * 6, 4, sz * 5, B_LAMP_B); put(k & 1 ? 0 : (k & 2 ? 7 : -7), 0, k & 1 ? (k & 2 ? 7 : -7) : 0, B_LAMP_B); }
+        for (int l = 0; l < 4; l++) for (int dz = -(4 - l); dz <= 4 - l; dz++) for (int dx = -(4 - l); dx <= 4 - l; dx++) put(dx, 5 + l, dz, l == 3 ? B_TILE : B_PLANK); put(0, 9, 0, B_LAMP); put(-2, 4, -2, B_LAMP); put(2, 4, -2, B_LAMP);
+        for (int dx = -2; dx <= 2; dx++) { put(dx, 1, 0, dx ? B_PLATE : B_TRADER); for (int y = 1; y <= 3; y++) put(dx, y, -3, y == 2 && dx ? B_GLASS : B_PLANK); } put(-2, 1, -2, B_LOG); put(2, 1, -2, B_LOG); put(2, 2, -2, B_LOG); break; }
     case POI_DEADSPIRE: { clearBox(4, 6); pad(4, B_BRICK); put(0, 1, 0, B_DEADSPIRE); for (int k = 0; k < 4; k++) { int sx = k & 1 ? 3 : -3, sz = k & 2 ? 3 : -3, h = r.i(1, 4); for (int y = 1; y <= h; y++) put(sx, y, sz, B_BRICK); } put(2, 1, 0, B_CACHE); break; }
     default: { for (int k = 0; k < 26; k++) { int dx = r.i(-7, 7), dz = r.i(-7, 7); int y = topSolid(p.x + dx, p.z + dz) - p.y; put(dx, y + 1, dz, B_SHARD); if (r.chance(0.3f)) put(dx, y, dz, B_EMBER); } for (int s2 = 0; s2 < 4; s2++) { int dx = r.i(-5, 5), dz = r.i(-5, 5), h = r.i(3, 7), y = topSolid(p.x + dx, p.z + dz) - p.y; for (int i = 0; i <= h; i++) { put(dx, y + i, dz, B_EMBER); if (i < h / 2) { put(dx + 1, y + i, dz, B_EMBER); put(dx, y + i, dz + 1, B_EMBER); } } } break; }
     }
@@ -215,4 +225,7 @@ void Planet::genChunk(int cx, int cz, uint8_t* b) const {
         else if (q > 0.9982f && (soil || g == B_SAND || g == B_STONE)) a = B_SHARD; else if (q > 0.9968f && soil && x > 0 && z > 0) { a = q2 < 0.6f ? B_FERRITE : B_COPPER; b[idx(x - 1, y + 1, z)] = b[idx(x - 1, y + 1, z)] == B_AIR && isSolid(b[idx(x - 1, y, z)]) ? a : b[idx(x - 1, y + 1, z)]; }
     }
     auto it = stamps.find(cz * NC + cx); if (it != stamps.end()) for (auto& s : it->second) b[s.first] = s.second;
+    // living caves: groves of glowcaps on the floor, geodes in the ceiling
+    Rng cv(hash2(cx, cz, seed + 4711)); for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { float grove = smooth(0.02f, 0.22f, gnoise2((ox + x) / 16.0f, (oz + z) / 16.0f, 64, seed + 951)); int lim = std::min(SEA - 4, (int)hh[z][x] - 6);
+        for (int y = 3; y < lim; y++) { if (b[idx(x, y, z)] != B_AIR) continue; uint8_t lo = b[idx(x, y - 1, z)], hi = b[idx(x, y + 1, z)]; if ((lo == B_STONE || lo == B_ROCK2 || lo == B_TOP || lo == B_SUB || lo == B_SNOW || lo == B_SAND) && cv.f() < 0.02f + 0.22f * grove) b[idx(x, y, z)] = B_SHROOM; if ((hi == B_STONE || hi == B_ROCK2) && cv.f() < 0.010f + 0.03f * grove) b[idx(x, y + 1, z)] = B_GEODE; } }
 }

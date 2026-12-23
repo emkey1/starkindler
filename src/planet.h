@@ -17,7 +17,7 @@ extern const char* HAZARD_NAME[6];
 extern const vec3 EXO_COL[EXO_COUNT];
 
 struct Species { std::string name; int plan; float size; vec3 a, b; float neck, tail, horn, ears; int temper; int count; }; // plan 0 quad, 1 hopper, 2 floater, 3 flyer, 4 crawler
-enum PoiType { POI_RUIN, POI_WRECK, POI_MONOLITH, POI_DEADSPIRE, POI_GROVE, POI_COUNT };
+enum PoiType { POI_RUIN, POI_WRECK, POI_MONOLITH, POI_DEADSPIRE, POI_GROVE, POI_POST, POI_COUNT };
 extern const char* POI_NAME[POI_COUNT];
 struct Poi { int type, x, y, z; };
 struct Tree { int x, y, z, kind; uint32_t seed; };

@@ -23,7 +23,7 @@
  X(PFNGLREADBUFFERPROC, glReadBuffer) X(PFNGLPOLYGONOFFSETPROC, glPolygonOffset) X(PFNGLGETSTRINGPROC, glGetString) X(PFNGLFINISHPROC, glFinish)
 FUNCS(GLF)
 struct Prog { GLuint id; GLint m, a, b; };
-static Prog prog[gfx::P_COUNT]; static GLuint ubo, ibo, vao, tmpVbo, texT, texUI[2], fbo[gfx::T_COUNT], col[gfx::T_COUNT], dep[gfx::T_COUNT]; static int tw[gfx::T_COUNT], th[gfx::T_COUNT];
+static Prog prog[gfx::P_COUNT]; static GLuint ubo, ibo, vao, tmpVbo, texT, texUI[3], fbo[gfx::T_COUNT], col[gfx::T_COUNT], dep[gfx::T_COUNT]; static int tw[gfx::T_COUNT], th[gfx::T_COUNT];
 static size_t gBytes; static std::vector<size_t> bufSize;
 static GLuint sh(GLenum t, const std::string& s) {
     GLuint h = glCreateShader(t); const char* p = s.c_str(); glShaderSource(h, 1, &p, nullptr); glCompileShader(h); GLint ok; glGetShaderiv(h, GL_COMPILE_STATUS, &ok);
@@ -62,7 +62,7 @@ bool glInitHeadless() {
     glGenBuffers(1, &ubo); glGenBuffers(1, &ibo); glGenBuffers(1, &tmpVbo);
     std::vector<uint32_t> ix; for (uint32_t q = 0; q < 200000; q++) for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) ix.push_back(q * 4 + k);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ix.size() * 4, ix.data(), GL_STATIC_DRAW);
-    glGenTextures(1, &texT); glGenTextures(2, texUI); return true;
+    glGenTextures(1, &texT); glGenTextures(3, texUI); return true;
 }
 namespace gfx {
 void requestCapture() {}
@@ -74,7 +74,7 @@ void setTerrainTex(int s, int layers, const uint8_t* p) {
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, texT); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, s, s, layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 }
-void setUITex(int slot, int w, int h, const uint8_t* p) { glActiveTexture(GL_TEXTURE2 + slot); glBindTexture(GL_TEXTURE_2D, texUI[slot]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
+void setUITex(int slot, int w, int h, const uint8_t* p) { glActiveTexture(slot < 2 ? GL_TEXTURE2 + slot : GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, texUI[slot]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
 bool begin(const Frame& f) {
     int w = gPlat.pxW, h = gPlat.pxH;
     mkTarget(T_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, true); mkTarget(T_SCENE, w, h, GL_RGBA16F, true); mkTarget(T_B0A, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_B0B, w / 4, h / 4, GL_RGBA16F, false);

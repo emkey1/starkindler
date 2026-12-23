@@ -49,6 +49,17 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Wreck Hull", TX_HULL, TX_HULL, TX_HULL, O, 0, 0, 2.0f, I_ALLOY, 1, "Salvage."},
     {"Open Cache", TX_CRATE, TX_CRATE, TX_CRATE, O, 0, 0, 1.0f, 0, 0, "Empty."},
     {"Glyph Stone", TX_GLYPH_OFF, TX_GLYPH_OFF, TX_GLYPH_OFF, O, 0, 0, 2.0f, B_RUIN, 1, "Already read."},
+    {"Door", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.8f, B_DOOR, 1, "Two blocks tall. Press E to open and close it. Shades have to claw through."},
+    {"Door", TX_PLANK, TX_PLANK, TX_PLANK, BF_MODEL, 0, 0, 0.8f, B_DOOR, 1, ""},
+    {"Door", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.8f, B_DOOR, 1, ""},
+    {"Door", TX_PLANK, TX_PLANK, TX_PLANK, BF_MODEL, 0, 0, 0.8f, B_DOOR, 1, ""},
+    {"Azure Lamp", TX_LAMP_B, TX_LAMP_B, TX_LAMP_B, O, 15, 105, 0.4f, B_LAMP_B, 1, "Cool light. Shades avoid spawning near it."},
+    {"Jade Lamp", TX_LAMP_G, TX_LAMP_G, TX_LAMP_G, O, 15, 105, 0.4f, B_LAMP_G, 1, "Green light. Shades avoid spawning near it."},
+    {"Rose Lamp", TX_LAMP_R, TX_LAMP_R, TX_LAMP_R, O, 15, 105, 0.4f, B_LAMP_R, 1, "Warm pink light. Shades avoid spawning near it."},
+    {"Bunk", TX_CLOTH, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.7f, B_BUNK, 1, "Sleep through the night, and wake here if you fall."},
+    {"Trade Counter", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 9, 200, 1e9f, 0, 0, "The Keeper's counter."},
+    {"Glowcap", TX_SHROOM, TX_SHROOM, TX_SHROOM, BF_PLANT | N, 9, 62, 0.05f, I_FIBER, 2, ""},
+    {"Geode", TX_GEODE, TX_GEODE, TX_GEODE, O | N, 8, 130, 1.3f, I_EXO0, 1, ""},
 };
 #undef S
 #undef O
@@ -80,6 +91,7 @@ enum { TK_NONE = -1, TK_SOLAR = 0 };
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
+    {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
     {I_FIBER, 3, {{B_LOG, 1}}, -1, 1}, {I_ALLOY, 1, {{I_FERRITE, 3}, {I_FIBER, 2}}, -1, 1}, {I_CIRCUIT, 1, {{I_COPPER, 2}, {I_EMBER, 1}}, -1, 1}, {I_MEDGEL, 1, {{I_FIBER, 8}, {I_EMBER, 1}}, -1, 1},
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
@@ -96,7 +108,10 @@ const std::vector<MBox>& blockModel(uint8_t b) {
     static const std::vector<MBox> refinery = {{{1,0,1},{15,10,15},TX_BRICK,0},{{0,0,0},{16,2,16},TX_METAL_DARK,0},{{4,2,0},{12,8,2},TX_EMBER,220},{{0,10,0},{16,12,16},TX_METAL,0},{{9,12,9},{14,17,14},TX_METAL_DARK,0},{{3,12,3},{7,15,7},TX_COIL,60}};
     static const std::vector<MBox> turret = {{{2,0,2},{14,3,14},TX_METAL_DARK,0},{{5,3,5},{11,9,11},TX_METAL,0}};
     static const std::vector<MBox> pylon = {{{3,0,3},{13,2,13},TX_METAL_DARK,0},{{6,2,6},{10,16,10},TX_METAL,0},{{5,5,5},{11,7,11},TX_GLOW,220},{{5,10,5},{11,12,11},TX_GLOW,220}};
-    switch (b) { case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
+    static const std::vector<MBox> door = {{{0,0,6},{16,16,10},TX_PLANK,0},{{12,7,5},{14,9,11},TX_GLOW,60}}, doorO = {{{0,0,0},{3,16,16},TX_PLANK,0},{{3,7,12},{4,9,14},TX_GLOW,60}}, doorZ = {{{6,0,0},{10,16,16},TX_PLANK,0},{{5,7,12},{11,9,14},TX_GLOW,60}}, doorZO = {{{0,0,0},{16,16,3},TX_PLANK,0},{{12,7,3},{14,9,4},TX_GLOW,60}};
+    static const std::vector<MBox> bunk = {{{0,0,0},{16,5,16},TX_PLANK,0},{{1,5,1},{15,8,15},TX_CLOTH,0},{{2,8,1},{14,10,5},TX_CLOTH2,0}};
+    static const std::vector<MBox> trader = {{{1,0,3},{15,9,13},TX_METAL_DARK,0},{{0,9,2},{16,11,14},TX_METAL,0},{{2,11,9},{14,16,11},TX_PANEL,170},{{3,11,4},{6,13,7},TX_GLOW,200},{{9,11,4},{13,12,7},TX_COIL,120}};
+    switch (b) { case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
     return none;
 }
 
@@ -165,6 +180,12 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     fill(TX_CACHE, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13, l = y == 6 || y == 7, k = x > 5 && x < 10 && y > 4 && y < 10; p.put(x, y, k ? vec3(1.0f, 0.82f, 0.35f) : l ? vec3(0.2f) : e ? vec3(0.62f, 0.48f, 0.24f) : vec3(0.36f, 0.30f, 0.26f) * (0.9f + 0.2f * p.h(x, y)), k ? 1 : 0); });
     fill(TX_MONOLITH, [&](Painter& p, int x, int y) { float m = p.vn(x / 4.0f, y / 4.0f, 4, 2); bool v = fabsf(m - 0.5f) < 0.04f; p.put(x, y, v ? vec3(0.75f, 0.45f, 1.0f) : vec3(0.09f, 0.08f, 0.12f) * (0.8f + 0.5f * p.h(x, y)), v ? 1 : 0); });
     fill(TX_HULL, [&](Painter& p, int x, int y) { bool j = x % 8 == 0 || y % 8 == 0; float m = p.mott(x, y, 1); p.put(x, y, lerp(vec3(0.72f, 0.70f, 0.66f), vec3(0.45f, 0.26f, 0.16f), m > 0.55f ? 0.6f : 0.1f) * (j ? 0.6f : 0.95f)); });
+    auto lampTex = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; float r = 1 - sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)) / 12; p.put(x, y, e ? vec3(0.32f, 0.30f, 0.32f) * (0.8f + 0.3f * p.h(x, y)) : c * (0.7f + 0.4f * r), e ? 0 : 1); }); };
+    lampTex(TX_LAMP_B, {0.42f, 0.76f, 1.0f}); lampTex(TX_LAMP_G, {0.46f, 1.0f, 0.60f}); lampTex(TX_LAMP_R, {1.0f, 0.46f, 0.66f});
+    fill(TX_GEODE, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 4.0f, 8, 5); bool k = m > 0.50f; p.put(x, y, k ? lerp(P.exo, vec3(1), 0.25f * p.h(x, y)) : P.stone * (0.55f + 0.25f * p.h(x, y)), k ? 0.95f : 0); });
+    fill(TX_CLOTH, [&](Painter& p, int x, int y) { bool s = (x / 2 + y / 2) % 4 == 0; p.put(x, y, (s ? vec3(0.96f, 0.72f, 0.32f) : vec3(0.20f, 0.36f, 0.62f)) * (0.9f + 0.15f * p.h(x, y))); });
+    fill(TX_CLOTH2, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.90f, 0.86f) * (0.9f + 0.1f * p.h(x, y))); });
+    { Painter p = T(TX_SHROOM); vec3 cap = lerp(P.flower, vec3(0.06f, 0.72f, 0.66f), 0.72f); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5, H = 4 + (int)(p.h(s, 3) * 7); for (int k = 0; k < H; k++) p.put(bx, 15 - k, vec3(0.42f, 0.50f, 0.46f), 1); for (int y = 0; y < 3; y++) for (int x = -2 + (y == 2); x <= 2 - (y == 2); x++) if (15 - H - y >= 0) p.put(bx + x, 15 - H - y, cap * (0.8f + 0.12f * y), 1); } }
     fill(TX_RED, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1.0f, 0.25f, 0.2f), 1); });
 }
 

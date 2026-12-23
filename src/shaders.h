@@ -224,10 +224,10 @@ static const char* GL_UI_VS = V(
     layout(location = 0) in vec2 p; layout(location = 1) in vec2 t; layout(location = 2) in vec4 c; layout(location = 3) in float m; out vec2 uv; out vec4 col; flat out float mode;
     void main() { uv = t; col = c / 255.0; mode = m; gl_Position = vec4(p.x * uA.x - 1.0, 1.0 - p.y * uA.y, 0.0, 1.0); });
 static const char* GL_UI_FS = V(
-    in vec2 uv; in vec4 col; flat in float mode; out vec4 o; layout(binding = 2) uniform sampler2D font; layout(binding = 3) uniform sampler2D icons;
+    in vec2 uv; in vec4 col; flat in float mode; out vec4 o; layout(binding = 2) uniform sampler2D font; layout(binding = 3) uniform sampler2D icons; layout(binding = 8) uniform sampler2D pmap;
     void main() {
         float d = texture(font, uv).r; float w = max(fwidth(d) * 0.75, 0.02); vec4 ic = texture(icons, uv);
-        if (mode < 0.5) o = col; else if (mode < 1.5) o = vec4(col.rgb, col.a * smoothstep(0.5 - w, 0.5 + w, d)); else o = ic * col;
+        if (mode < 0.5) o = col; else if (mode < 1.5) o = vec4(col.rgb, col.a * smoothstep(0.5 - w, 0.5 + w, d)); else if (mode < 2.5) o = ic * col; else o = texture(pmap, uv) * col;
     });
 static const char* GL_BRIGHT_FS = V(in vec2 uv; out vec4 o; layout(binding = 4) uniform sampler2D s0; void main() {
     vec2 e = uA.xy; vec3 c = min(texture(s0, uv + vec2(-e.x, -e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + vec2(e.x, -e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + vec2(-e.x, e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + e).rgb, vec3(12.0));
@@ -332,9 +332,9 @@ struct UOut { vec4 pos [[position]]; vec2 uv; vec4 col; float mode [[flat]]; };
 vertex UOut ui_vs(uint id [[vertex_id]], const device UVert* V [[buffer(0)]], constant DrawT& D [[buffer(2)]]) {
     const device UVert& v = V[id]; UOut o; o.uv = vec2(v.uv); o.col = vec4(uchar4(v.c)) / 255.0; o.mode = v.mode; vec2 p = vec2(v.p); o.pos = vec4(p.x * D.a.x - 1.0, 1.0 - p.y * D.a.y, 0.0, 1.0); return o;
 }
-fragment vec4 ui_fs(UOut i [[stage_in]], texture2d<float> font [[texture(2)]], texture2d<float> icons [[texture(3)]]) {
+fragment vec4 ui_fs(UOut i [[stage_in]], texture2d<float> font [[texture(2)]], texture2d<float> icons [[texture(3)]], texture2d<float> pmap [[texture(8)]]) {
     float d = font.sample(smpL, i.uv).r; float w = max(fwidth(d) * 0.75, 0.02); vec4 ic = icons.sample(smpL, i.uv);
-    if (i.mode < 0.5) return i.col; if (i.mode < 1.5) return vec4(i.col.rgb, i.col.a * smoothstep(0.5 - w, 0.5 + w, d)); return ic * i.col;
+    if (i.mode < 0.5) return i.col; if (i.mode < 1.5) return vec4(i.col.rgb, i.col.a * smoothstep(0.5 - w, 0.5 + w, d)); if (i.mode < 2.5) return ic * i.col; return pmap.sample(smpL, i.uv) * i.col;
 }
 fragment vec4 bright_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]]) {
     vec2 e = D.a.xy; vec3 c = min(s0.sample(smpL, i.uv + vec2(-e.x, -e.y)).rgb, vec3(12.0)) + min(s0.sample(smpL, i.uv + vec2(e.x, -e.y)).rgb, vec3(12.0)) + min(s0.sample(smpL, i.uv + vec2(-e.x, e.y)).rgb, vec3(12.0)) + min(s0.sample(smpL, i.uv + e).rgb, vec3(12.0));
