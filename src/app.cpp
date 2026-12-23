@@ -1,6 +1,7 @@
 // Glue between the platform layer and the game, plus the optional play-test log.
 #include <cstdio>
 #include <cstdlib>
+#include <thread>
 #include "devlog.h"
 #include "game.h"
 static Game* G; static double acc = 0, worst = 0, sinceCap = 0; static int frames = 0, caps = 0;
@@ -8,7 +9,7 @@ void appInit() { devLog(std::string("device ") + gfx::deviceName() + "  " + std:
 void appFrame(double dt, Input& in) {
     bool log = devLogOn(); sinceCap += dt; if (log && ((caps < 3 && sinceCap > 6) || sinceCap > 45) && caps < 40) { gfx::requestCapture(); sinceCap = 0; } if (in.pressed[K_F11]) platToggleFullscreen();
     G->frame(dt, in);
-    if (!log) return; int w, h; uint8_t* px; if (gfx::takeCapture(w, h, px)) { char n[32]; snprintf(n, 32, "frame%02d.png", caps++); devImage(n, w, h, px); free(px); return; }
+    if (!log) return; int w, h; uint8_t* px; if (gfx::takeCapture(w, h, px)) { char n[32]; snprintf(n, 32, "frame%02d.png", caps++); std::thread([=, name = std::string(n)] { devImage(name.c_str(), w, h, px); free(px); }).detach(); return; } // written off the main thread so it never costs a frame
     acc += dt; frames++; worst = std::max(worst, dt); if (acc >= 5) { char b[256]; snprintf(b, 256, "fps %.1f worst %.1f ms  chunks %d  screen %d  sys %d planet %s  pos %.0f %.0f %.0f  hp %.0f  mobs %zu  t %.0f", frames / acc, worst * 1000, G->world.meshed, (int)G->screen, G->curSys, G->planet.name.c_str(), G->pl.pos.x, G->pl.pos.y, G->pl.pos.z, G->pl.hp, G->mobs.size(), G->playTime); devLog(b); acc = 0; frames = 0; worst = 0; }
 }
 void appAudio(float* o, int n, int r) { audioMix(o, n, r); }

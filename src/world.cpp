@@ -26,7 +26,7 @@ void World::apply(Done& d) {
 }
 void World::update(vec3 cam, int R) {
     if (!planet) return;
-    { std::unique_lock<std::mutex> l(mu); int n = 0; std::deque<Done> take; while (!done.empty() && n < 24) { take.push_back(std::move(done.front())); done.pop_front(); n++; } l.unlock(); for (auto& d : take) apply(d); }
+    { std::unique_lock<std::mutex> l(mu); int n = 0; std::deque<Done> take; while (!done.empty() && n < 8) { take.push_back(std::move(done.front())); done.pop_front(); n++; } l.unlock(); for (auto& d : take) apply(d); }
     if (orderR != R) { orderR = R; order.clear(); for (int z = -R - 1; z <= R + 1; z++) for (int x = -R - 1; x <= R + 1; x++) { int d = x * x + z * z; if (d <= (R + 1) * (R + 1) + 1) order.push_back({x, d, z}); } std::stable_sort(order.begin(), order.end(), [](const ivec3& a, const ivec3& b) { return a.y < b.y; }); }
     int ccx = (int)floorf(cam.x / CS), ccz = (int)floorf(cam.z / CS); int cap = (int)threads.size() * 3 + 2, budget = cap - inFlight;
     std::vector<Job> add;
