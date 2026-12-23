@@ -145,6 +145,7 @@ int main(int, const char**) {
         view.layer = gLayer; view.wantsLayer = YES;
         gWindow.contentView = view; gWindow.acceptsMouseMovedEvents = YES;
         [gWindow center]; [gWindow makeKeyAndOrderFront:nil]; [gWindow makeFirstResponder:view];
+        if (NSImage* icon = [[NSImage alloc] initWithContentsOfFile:[[[NSBundle mainBundle] resourcePath] stringByAppendingString:@"/Starkindler.icns"]]) [app setApplicationIconImage:icon];
         [app finishLaunching]; [app activateIgnoringOtherApps:YES];
         id activity = [[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical reason:@"Playing"];
         (void)activity;

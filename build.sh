@@ -6,6 +6,6 @@ APP=build/Starkindler.app; OBJ=build/obj-mac; mkdir -p "$OBJ" "$APP/Contents/Mac
 FLAGS="-std=c++20 -O2 -fobjc-arc -mmacosx-version-min=11.0 -Wno-deprecated-declarations"
 ls src/*.cpp mac/*.mm | xargs -P "$(sysctl -n hw.ncpu)" -I{} sh -c "echo '  {}'; clang++ $FLAGS -c {} -o $OBJ/\$(basename {}).o"
 clang++ $FLAGS $OBJ/*.o -o "$APP/Contents/MacOS/Starkindler" -framework Cocoa -framework CoreGraphics -framework Metal -framework QuartzCore -framework AudioToolbox
-cp mac/Info.plist "$APP/Contents/Info.plist"; cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp mac/Info.plist "$APP/Contents/Info.plist"; cp assets/Starkindler.icns "$APP/Contents/Resources/Starkindler.icns"
 codesign --force -s - "$APP"
 echo "Built $APP. Run it with: open $APP"

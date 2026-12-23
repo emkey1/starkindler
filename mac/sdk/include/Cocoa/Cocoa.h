@@ -24,7 +24,11 @@ typedef unsigned long long NSEventMask; enum : unsigned long long { NSEventMaskA
 @optional
 - (BOOL)windowShouldClose:(NSWindow*)w; - (void)windowDidResize:(NSNotification*)n; - (void)windowDidBecomeKey:(NSNotification*)n; - (void)windowDidResignKey:(NSNotification*)n;
 @end
+@interface NSImage : NSObject
+- (instancetype)initWithContentsOfFile:(NSString*)path;
+@end
 @interface NSApplication : NSResponder
+- (void)setApplicationIconImage:(NSImage*)image;
 + (NSApplication*)sharedApplication;
 - (BOOL)setActivationPolicy:(NSApplicationActivationPolicy)p; - (void)activateIgnoringOtherApps:(BOOL)f; - (void)finishLaunching; - (void)terminate:(id)s; - (void)sendEvent:(NSEvent*)e; - (void)updateWindows; - (BOOL)isActive;
 - (NSEvent*)nextEventMatchingMask:(NSEventMask)m untilDate:(NSDate*)d inMode:(NSRunLoopMode)mode dequeue:(BOOL)f;

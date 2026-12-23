@@ -15,7 +15,7 @@ regs=[f"objc_{o}_x{r}" for o in ("retain","release") for r in range(0,29)]
 tbd(f"{out}/lib/libobjc.tbd","/usr/lib/libobjc.A.dylib",["_"+x for x in objc+regs],["NSObject"],"228")
 fw("CoreFoundation","A",["___CFConstantStringClassReference","_CFRelease","_CFRetain"])
 fw("Foundation","C",["_NSDefaultRunLoopMode","_NSLog"],"NSString NSArray NSDate NSError NSBundle NSProcessInfo NSNotification NSDictionary".split())
-fw("AppKit","C",["_NSApp"],"NSApplication NSResponder NSWindow NSView NSEvent NSCursor NSScreen NSMenu NSMenuItem NSColor".split())
+fw("AppKit","C",["_NSApp"],"NSApplication NSResponder NSWindow NSView NSEvent NSCursor NSScreen NSMenu NSMenuItem NSColor NSImage".split())
 fw("Metal","A",["_MTLCreateSystemDefaultDevice"],"MTLTextureDescriptor MTLSamplerDescriptor MTLDepthStencilDescriptor MTLRenderPipelineDescriptor MTLRenderPassDescriptor MTLCompileOptions".split())
 fw("QuartzCore","A",[],"CALayer CAMetalLayer".split())
 fw("CoreGraphics","A",["_CGAssociateMouseAndMouseCursorPosition","_CGWarpMouseCursorPosition"])

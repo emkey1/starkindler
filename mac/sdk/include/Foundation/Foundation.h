@@ -48,6 +48,9 @@ extern "C" NSRunLoopMode const NSDefaultRunLoopMode;
 @end
 @interface NSNotification : NSObject
 @end
+@interface NSString (SKAppend)
+- (NSString*)stringByAppendingString:(NSString*)s;
+@end
 @interface NSBundle : NSObject
 + (NSBundle*)mainBundle;
 - (NSString*)resourcePath;
