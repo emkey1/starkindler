@@ -110,7 +110,7 @@ bool Game::warp(int s) {
 }
 
 // ---- inventory --------------------------------------------------------------------------------
-bool Game::vaultLinked() const { return !inSpace && stars.size() && stars[curSys].lit; }
+bool Game::vaultLinked() const { return !inSpace && stars.size() && (stars[curSys].lit || (docked() && planet.station == 3)); }
 int Game::count(uint8_t it) const { int n = 0; for (auto& s : pl.inv) if (it == I_ANYEXO ? (s.item >= I_EXO0 && s.item < I_EXO0 + EXO_COUNT) : s.item == it) n += s.n; return n; }
 int Game::have(uint8_t it) const { if (creative) return 999; int n = count(it); if (vaultLinked()) { if (it == I_ANYEXO) for (int i = 0; i < EXO_COUNT; i++) n += vault[I_EXO0 + i]; else n += vault[it]; } return n; }
 bool Game::give(uint8_t it, int n, bool t) {
@@ -218,7 +218,7 @@ bool Game::place() {
     Slot& s = pl.inv[pl.sel]; if (!s.item) return false; if (!isPlaceable(s.item)) { if (s.item == I_MEDGEL && pl.hp < 99) { take(I_MEDGEL, 1); pl.hp = std::min(100.0f, pl.hp + 50); sfx(S_PICK); } return false; }
     RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit) return false; ivec3 q = isPlant(h.block) ? h.p : ivec3{h.p.x + h.n.x, h.p.y + h.n.y, h.p.z + h.n.z}; uint8_t cur = world.get(q.x, q.y, q.z); if (q.y >= WH - 1 || (cur != B_AIR && cur != B_WATER && !isPlant(cur))) return false;
     if (isSolid(s.item)) { vec3 c(q.x + 0.5f, (float)q.y, q.z + 0.5f); if (fabsf(wrapd(c.x - pl.pos.x)) < 0.8f && fabsf(wrapd(c.z - pl.pos.z)) < 0.8f && pl.pos.y < q.y + 1 && pl.pos.y + 1.78f > q.y) return false; }
-    uint8_t b = s.item; if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) return false; }
+    uint8_t b = s.item; if (b == B_SPIRE && docked()) { toast("A Spire needs a world under it.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) return false; }
     int post = -1; if (isMachine(b) && b != B_SPIRE && b != B_CRATE) { post = postNear(vec3((float)q.x, (float)q.y, (float)q.z), 26); if (post < 0) { toast("Machines need a Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } }
     if (b == B_DOOR) { uint8_t up = world.get(q.x, q.y + 1, q.z); if (up != B_AIR && !isPlant(up)) { toast("A door needs two blocks of height.", {1, 0.7f, 0.5f}); sfx(S_DENY); return false; } b = fabsf(cosf(pl.yaw)) > 0.707f ? B_DOOR : B_DOORZ; world.set(q.x, q.y + 1, q.z, b); }
     world.set(q.x, q.y, q.z, b); if (!creative && --s.n <= 0) s = Slot(); stat[1]++; sfx(S_PLACE, 0.5f); q.x = wrapi(q.x); q.z = wrapi(q.z);
@@ -370,7 +370,7 @@ void Game::stepHush(float dt) {
     cycleT += dt; if (firstRaid > 0) { bool armed = false; for (auto& o : posts) armed |= o.count(B_TURRET) > 0; firstRaid -= dt * (armed ? 1.6f : 1); if (firstRaid <= 0 && !raid.active) for (size_t i = 0; i < posts.size(); i++) if (posts[i].kindled) { startRaid((int)i); break; } } if (cycleT >= 60) { cycleT -= 60; hushStep(); }
 }
 void Game::hushStep() {
-    cycle++; static Rng r(91); for (auto& s : stars) if (s.lit) lumen += 2; if (cycle < 14) return; std::vector<float> add(stars.size(), 0); for (size_t i = 0; i < stars.size(); i++) { StarSys& s = stars[i]; if (s.lit || s.source || s.hush >= 1) continue; float p = 0; for (int k : s.links) { if (stars[(size_t)k].hush >= 1 && !stars[(size_t)k].lit) p += 1; if (stars[(size_t)k].lit) p -= 0.35f; } add[i] = std::min(2.0f, std::max(0.0f, p)) * 0.030f; }
+    cycle++; static Rng r(91); for (auto& s : stars) if (s.lit) lumen += 2; if (cycle < 14) return; std::vector<float> add(stars.size(), 0); for (size_t i = 0; i < stars.size(); i++) { StarSys& s = stars[i]; if (s.lit || s.source || s.hush >= 1) continue; float p = 0; for (int k : s.links) { if (stars[(size_t)k].hush >= 1 && !stars[(size_t)k].lit) p += 1; if (stars[(size_t)k].lit) p -= 0.35f; } add[i] = std::min(2.0f, std::max(0.0f, p)) * 0.030f * (ownBaseAt((int)i) ? 0.4f : 1.0f); } // a base of yours holds the Hush off
     for (size_t i = 0; i < stars.size(); i++) if (add[i] > 0) { float o = stars[i].hush; stars[i].hush = std::min(1.0f, o + add[i]); if (o < 1 && stars[i].hush >= 1 && stars[i].known) toast(stars[i].name + " has gone dark.", {0.8f, 0.55f, 0.9f}); }
     if (!raid.active && everLit && firstRaid <= 0) { std::vector<int> c; for (size_t i = 0; i < posts.size(); i++) if (posts[i].kindled) { bool edge = false; for (int k : stars[(size_t)posts[i].sys].links) edge |= stars[(size_t)k].hush >= 0.6f && !stars[(size_t)k].lit; if (edge || r.chance(0.25f)) c.push_back((int)i); } if (!c.empty() && r.chance(0.20f)) startRaid(c[r.u() % c.size()]); }
     if (everLit && litCount() == 0 && darkCount() >= (int)stars.size() * 8 / 10 && !won) { won = -1; screen = UI_END; endText = "The last light went out. Somewhere, someone will find your glyphs."; endT = 0; }
@@ -384,6 +384,7 @@ Quest Game::quest() const {
     if (!everLit && !post) { if (count(B_SPIRE)) return {"Plant the Spire", "Pick open ground, then right-click to place it.", -1}; return {"Build a Spire", "Craft it from 4 Alloy, 2 Circuits and 6 Ember.", P((float)(std::min(4, have(I_ALLOY)) + std::min(2, have(I_CIRCUIT)) + std::min(6, have(I_EMBER))), 12)}; }
     if (!everLit) return {"Kindle this star", "Collect 10 Ember, then press E on the Spire.", P((float)have(I_EMBER), 10)};
     if (machines == 0 && stat[6] == 0) return {"Put the outpost to work", "Place an Extractor and a Solar Array near the Spire. Ore goes to the shared Vault.", -1};
+    if (!seenBase() && stat[5] > 0) return {"Dock at a space base", inSpace ? "Fly to the amber marker and press E when you are close." : "Fly up to space. Every star has a base in orbit, with a market and a shipwright.", -1};
     if (turrets == 0 && stat[6] == 0 && foes) return {"Prepare for a raid", "The Hush will come for this star. Build a Turret near the Spire.", -1};
     bool anyT = false; for (bool t : tech) anyT |= t; if (!anyT) return {"Spend your Lumen", "Press C to research. Scanning creatures and ruins earns more.", -1};
     if (stat[5] == 0) return {"Leave this world", "Craft a Launch Cell, board the ship with E, and climb.", -1};
@@ -399,7 +400,7 @@ void Game::tick(float dt, Input& in) {
     if (screen == UI_PAUSE || screen == UI_TITLE || screen == UI_END || screen == UI_HELP) { if (!inSpace) world.update(aboard ? ship.pos : pl.pos, viewDist); return; } float was = tod; playTime += dt; pl.hurtT += dt; pl.hitT += dt; pl.safe = std::max(0.0f, pl.safe - dt); tod = fmodf(tod + dt / (tod < 0.5f ? 900.0f : 600.0f), 1.0f); // nights pass faster than days
     scanT = std::max(0.0f, scanT - dt);
     if (foes && !inSpace && !docked() && !stars[(size_t)curSys].lit && planet.ready) { if (was < 0.49f && tod >= 0.49f) { toast("Night is falling. Shades wake under unlit stars.", {0.78f, 0.62f, 1}); sfx(S_GROWL, 0.35f, 0.7f); } if (was > 0.9f && tod < 0.1f) toast("Dawn. The Shades burn off.", {1, 0.88f, 0.6f}); }
-    if (inSpace || aboard) { riding = false; rideY = 0; } if (inSpace) stepSpace(dt, in); else if (aboard) stepShip(dt, in); else stepPlayer(dt, in);
+    if (inSpace) stepJob(); if (inSpace || aboard) { riding = false; rideY = 0; } if (inSpace) stepSpace(dt, in); else if (aboard) stepShip(dt, in); else stepPlayer(dt, in);
     if (!inSpace) { world.update(aboard ? ship.pos : pl.pos, viewDist); if (!docked()) { stepExplore(dt); stepFallen(dt); } stepJob(); if (!(foes == 1 && screen != UI_NONE)) { stepSpawns(dt); stepPets(dt); stepMobs(dt); } /* on Gentle, nothing hunts you while a menu is open */ stormT -= dt; if (stormT <= 0) { stormOn = !stormOn && planet.weather; stormT = stormOn ? 45 : 170 + 90 * h01(hash32((uint32_t)playTime)); if (stormOn) { static const char* S[6] = {"", "Rain is coming in.", "A blizzard is coming in.", "Ash is falling.", "A spore bloom is drifting in.", "A sandstorm is coming in."}; toast(S[planet.weather], {0.8f, 0.85f, 1}); } } storm = approach(storm, stormOn ? 1.0f : 0.0f, dt * 0.12f);
         if (!docked()) for (auto& p : planet.pois) if (fabsf(wrapd(p.x - pl.pos.x)) < 12 && fabsf(wrapd(p.z - pl.pos.z)) < 12 && fabsf(p.y - pl.pos.y) < 16 && !aboard) discover(hash3(p.x, p.type, p.z, planet.seed), "Place", std::string(POI_NAME[p.type]) + " on " + planet.name, p.type == POI_DEADSPIRE ? "A Spire someone else raised. It can be repaired." : p.type == POI_GROVE ? "Ember grows here like weeds." : p.type == POI_WRECK ? "They did not make it. Their cargo did." : p.type == POI_POST ? "The Keeper trades ore for Lumen, exotics and gear." : p.type == POI_MONOLITH ? "It was here before the ground was." : "Glyphs, and a cache.", 20); }
     stepTutorial(dt, in);
@@ -413,6 +414,7 @@ void Game::tick(float dt, Input& in) {
         if (everLit) tip(TIP_KINDLED, "The star is lit", "Shades stay away while it burns, and every world here now shares one Vault. Extractors fill it even when you leave.");
         if (raid.active) tip(TIP_RAID, "A raid is on its way", "Stand by the Spire and fight, or leave and let your turrets, pylons and power decide it.");
         if (aboard && !inSpace) tip(TIP_FLY, "You are flying", "The mouse steers and W sets the throttle. Hold Shift for speed. Press E to land, or climb past 350 m to reach space.");
+        if (inSpace && !spaceBases.empty()) tip(TIP_BASE, "A base in orbit", "The marker beside the planet is a space base. Fly close and press E, and the docking computer brings you in. Left mouse fires your laser: asteroids are full of ore.");
         if (inSpace) tip(TIP_SPACE, "Open space", "Hold Shift to pulse. Fly straight at a planet to enter it. Press M for the star map, where a Warp Cell takes you to another star.");
         if (lumen >= 45 && everLit) tip(TIP_RESEARCH, "You have Lumen to spend", "Press C to research better tools, machines and defences.");
     }

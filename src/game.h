@@ -44,7 +44,7 @@ struct OwnBase { int sys = 0; vec3 pos; uint32_t seed = 0; std::string name; };
 struct Rock { vec3 p; float r = 8, hp = 40, spin = 0; int ore = 0; float gone = 0; };
 constexpr int AT_BASE = 100; // curPlanet at or above this means you are inside a space base
 struct Offer { uint8_t a = 0; int an = 0; uint8_t b = 0; int bn = 0, cost = 0, gain = 0, gear = 0; }; // give a for b, or for Lumen, or pay Lumen; gear 1..3, 9 = chart
-struct Errand { int kind = 0, poi = -1, target = -1, n = 0, base = 0, lumen = 0; uint8_t item = 0, gift = 0; int giftN = 0; uint32_t world = 0; vec3 at; }; // 1 bring goods, 2 visit a landmark, 3 record creatures, 4 burn Shades
+struct Errand { int kind = 0, poi = -1, target = -1, n = 0, base = 0, lumen = 0; uint8_t item = 0, gift = 0; int giftN = 0; uint32_t world = 0; vec3 at; }; // 1 bring goods, 2 visit a landmark, 3 record creatures, 4 burn Shades, 5 carry a parcel to another star's base, 6 crack asteroids, 7 set foot on a world
 enum Gear { G_BOOTS, G_LENS, G_CLOAK, GEAR_N };
 extern const char* GEAR_NAME[GEAR_N]; extern const char* GEAR_TEXT[GEAR_N]; extern const int GEAR_COST[GEAR_N];
 
@@ -76,7 +76,7 @@ public:
     std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
-    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE };
     void endIntro(); void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
 
     // exploring: what you have seen of each world, and a waypoint
@@ -97,6 +97,7 @@ public:
     std::vector<SpaceBase> spaceBases; std::vector<OwnBase> bases; std::vector<Rock> rocks; float dockT = 0, launchT = 0; int dockAt = -1; vec3 dockP[4]; int paint = 0; float laserT = 0; int aimRock = -1; struct Block3 { vec3 p; vec3 c; float em; float w; }; std::vector<Block3> shell; uint32_t shellFor = 0;
     bool docked() const { return !inSpace && curPlanet >= AT_BASE; } bool sealed() const { return docked() && planet.station != 3; } bool hasMod(int m) const { return discovered.count(0xE4000000u + (uint32_t)m) > 0; } bool hasPaint(int m) const { return !m || discovered.count(0xE5000000u + (uint32_t)m) > 0; }
     void setupSpace(); void setupBases(); int nearBase(float& dist) const; void startDock(int i); void stepDock(float dt); void enterBase(int index, bool arriving); void leaveBase(); void stepLaunch(float dt); bool deployBase(); void stepRocks(float dt, Input& in); void buildShell(const SpaceBase& B);
+    int personNear() const; void talkTo(int i); bool seenBase() const { for (auto& l : codex) if (l.cat == "Space base") return true; return false; } int cracked() const { auto i = discovered.find(0xE7000000u); return i == discovered.end() ? 0 : (int)i->second; } bool ownBaseAt(int sys) const { for (auto& b : bases) if (b.sys == sys) return true; return false; }
     void drawBases(Scene& s); void drawBase(Scene& s, const SpaceBase& B); void drawInside(Scene& s); void addPerson(ModelBatch& b, vec3 at, float yaw, int look, float sky); void addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int paint); void uiShip();
     // creative mode: everything is free, nothing hurts, double-tap Space to fly
     bool creative = false, creativeNext = false, flying = false; float tapT = 9;

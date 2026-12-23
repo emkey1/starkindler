@@ -61,6 +61,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Glowcap", TX_SHROOM, TX_SHROOM, TX_SHROOM, BF_PLANT | N, 9, 62, 0.05f, I_FIBER, 2, ""},
     {"Geode", TX_GEODE, TX_GEODE, TX_GEODE, O | N, 8, 130, 1.3f, I_EXO0, 1, ""},
     {"Force Field", TX_FIELD, TX_FIELD, TX_FIELD, S | BF_CUTOUT, 5, 150, 1e9f, 0, 0, "Keeps the air in. Ships pass through."},
+    {"Clear Pane", TX_PANE, TX_PANE, TX_PANE, S | BF_CUTOUT, 0, 0, 0.3f, B_PANE, 1, "Glass you hardly see. Made for views."},
 };
 #undef S
 #undef O
@@ -92,7 +93,7 @@ enum { TK_NONE = -1, TK_SOLAR = 0 };
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
-    {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
+    {B_PANE, 2, {{B_GLASS, 2}}, -1, 0}, {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
     {I_FIBER, 3, {{B_LOG, 1}}, -1, 1}, {I_ALLOY, 1, {{I_FERRITE, 3}, {I_FIBER, 2}}, -1, 1}, {I_CIRCUIT, 1, {{I_COPPER, 2}, {I_EMBER, 1}}, -1, 1}, {I_MEDGEL, 1, {{I_FIBER, 8}, {I_EMBER, 1}}, -1, 1},
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
@@ -185,6 +186,7 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     auto lampTex = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; float r = 1 - sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)) / 12; p.put(x, y, e ? vec3(0.32f, 0.30f, 0.32f) * (0.8f + 0.3f * p.h(x, y)) : c * (0.7f + 0.4f * r), e ? 0 : 1); }); };
     lampTex(TX_LAMP_B, {0.42f, 0.76f, 1.0f}); lampTex(TX_LAMP_G, {0.46f, 1.0f, 0.60f}); lampTex(TX_LAMP_R, {1.0f, 0.46f, 0.66f});
     fill(TX_GEODE, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 4.0f, 8, 5); bool k = m > 0.50f; p.put(x, y, k ? lerp(P.exo, vec3(1), 0.25f * p.h(x, y)) : P.stone * (0.55f + 0.25f * p.h(x, y)), k ? 0.95f : 0); });
+    fill(TX_PANE, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.62f, 0.72f, 0.80f), x == 0 && y == 0 ? 1 : 0); });
     fill(TX_FIELD, [&](Painter& p, int x, int y) { bool g = (x + y) % 8 == 0 || (x - y + 16) % 8 == 0; p.put(x, y, vec3(0.30f, 0.78f, 1.0f), g ? 1 : 0); });
     fill(TX_CLOTH, [&](Painter& p, int x, int y) { bool s = (x / 2 + y / 2) % 4 == 0; p.put(x, y, (s ? vec3(0.96f, 0.72f, 0.32f) : vec3(0.20f, 0.36f, 0.62f)) * (0.9f + 0.15f * p.h(x, y))); });
     fill(TX_CLOTH2, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.90f, 0.86f) * (0.9f + 0.1f * p.h(x, y))); });
@@ -215,12 +217,12 @@ void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std:
                     for (int k = 0; k < 3; k++) { float a = (m.a[k] / 16.0f - oo[k]) / dd[k], c = (m.b[k] / 16.0f - oo[k]) / dd[k]; if (a > c) std::swap(a, c); if (a > t0) { t0 = a; ax = k; } t1 = std::min(t1, c); }
                     if (t0 > t1 || t0 >= best) continue;
                     vec3 p = o + D * t0; float u = ax == 0 ? p.z : p.x, v = ax == 1 ? p.z : 1 - p.y; float a; vec3 c = smp(m.tex == 255 ? (ax == 1 ? B.top : B.side) : m.tex, u - floorf(u), v - floorf(v), a);
-                    if ((B.flags & BF_CUTOUT) && a < 0.5f) { if (b == B_GLASS) { c = vec3(0.75f, 0.88f, 0.95f); } else c = c * 0.6f; }
+                    if ((B.flags & BF_CUTOUT) && a < 0.5f) { if (b == B_GLASS || b == B_PANE) { c = vec3(0.75f, 0.88f, 0.95f); } else c = c * 0.6f; }
                     best = t0; bc = c * (ax == 1 ? 1.12f : ax == 0 ? 0.70f : 0.90f); hit = true;
                 }
                 if (hit) { acc += bc; cov += 1; }
             }
-            if (cov > 0) put(b, x, y, acc / cov, cov / 4 * (b == B_GLASS ? 0.75f : 1));
+            if (cov > 0) put(b, x, y, acc / cov, cov / 4 * (b == B_GLASS ? 0.75f : b == B_PANE ? 0.55f : 1));
         }
     }
     // Loose materials: simple shaded shapes from signed distance functions.
