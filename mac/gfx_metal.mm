@@ -102,7 +102,7 @@ void target(Target t) {
     [enc setFrontFacingWinding:MTLWindingCounterClockwise]; [enc setVertexBytes:&frame length:sizeof frame atIndex:1]; [enc setFragmentBytes:&frame length:sizeof frame atIndex:1];
     if (t == T_SHADOW) [enc setDepthBias:1.5f slopeScale:2.0f clamp:0.01f];
     if (t == T_SCENE) { if (texTerrain) [enc setFragmentTexture:texTerrain atIndex:0]; [enc setFragmentTexture:rtDepth[T_SHADOW] atIndex:1]; }
-    if (t == T_BACK) { if (texUI[0]) [enc setFragmentTexture:texUI[0] atIndex:2]; if (texUI[1]) [enc setFragmentTexture:texUI[1] atIndex:3]; if (texUI[2]) [enc setFragmentTexture:texUI[2] atIndex:8]; }
+    if (t == T_BACK) { if (texUI[0]) [enc setFragmentTexture:texUI[0] atIndex:2]; if (texUI[1]) [enc setFragmentTexture:texUI[1] atIndex:3]; if (texUI[1]) [enc setFragmentTexture:texUI[2] ? texUI[2] : texUI[1] atIndex:8]; /* never leave a declared texture unbound */ }
 }
 static void state(Pipe p, const DrawU& d) {
     [enc setRenderPipelineState:pipes[p]]; bool post = p >= P_BRIGHT || p == P_UI, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA;

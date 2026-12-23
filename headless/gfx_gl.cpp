@@ -75,7 +75,9 @@ void setTerrainTex(int s, int layers, const uint8_t* p) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 }
 void setUITex(int slot, int w, int h, const uint8_t* p) { glActiveTexture(slot < 2 ? GL_TEXTURE2 + slot : GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, texUI[slot]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
+bool gSkipDraw = false; // tests skip drawing the frames nobody looks at
 bool begin(const Frame& f) {
+    if (gSkipDraw) return false;
     int w = gPlat.pxW, h = gPlat.pxH;
     mkTarget(T_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, true); mkTarget(T_SCENE, w, h, GL_RGBA16F, true); mkTarget(T_B0A, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_B0B, w / 4, h / 4, GL_RGBA16F, false);
     mkTarget(T_B1A, w / 16, h / 16, GL_RGBA16F, false); mkTarget(T_B1B, w / 16, h / 16, GL_RGBA16F, false); mkTarget(T_BACK, w, h, GL_RGBA8, false);
