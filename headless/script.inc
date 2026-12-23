@@ -1,3 +1,4 @@
+#include <set>
 namespace gfx { extern bool gSkipDraw; }
 #include <time.h>
 // Bot play-test: goes through the whole progression using the same inputs a player has.
@@ -172,6 +173,19 @@ static int kittest(uint32_t seed) {
     printf("%s: %d failures\n", fails ? "KIT TEST FAILED" : "KIT TEST PASSED", fails); return fails;
 }
 // Watches docking and launching through the real frame path, and takes the shuttle.
+// Flies the ring run with ordinary controls on several stars, then checks prices at the bases.
+static int runtest(uint32_t seed) {
+    g = new Game; g->skipIntro = true; g->foes = 1; g->viewDist = 4; g->frame(0.016, in); g->newGame(seed); g->viewDist = 4; Game& G = *g; G.ship.ok = true; G.tut = Game::TUT_N; G.ship.pos.y = 300; G.aboard = true; G.mode = SH_FLY; G.leaveToSpace(); int flown = 0;
+    for (int sys = 0; sys < (int)G.stars.size() && flown < 8; sys++) {
+        if (G.stars[(size_t)sys].core || G.stars[(size_t)sys].hush >= 1) continue; G.curSys = sys; G.setupSpace(); flown++; vec3 d0, p0 = G.ringAt(0, &d0); G.ship.pos = p0 - d0 * 150.0f + vec3(0, 12, 0); G.ship.yaw = atan2f(d0.x, -d0.z); G.ship.pitch = 0; G.ship.speed = 60; G.ship.throttle = 1; G.runPrev = G.ship.pos; int lum = G.lumen, k = 0; bool began = false; gfx::gSkipDraw = true; bool boost = flown % 2 == 0;
+        for (; k < 60 * 100; k++) { vec3 dir, q = G.ringAt(std::max(0, G.runI), &dir), w = q - G.ship.pos; float along = dot(w, dir); vec3 aimAt = length(w) > 60 ? q - dir * std::min(60.0f, length(w) * 0.35f) : q + dir * 20.0f; (void)along; vec3 e = normalize(aimAt - G.ship.pos); float yaw = atan2f(e.x, -e.z) - G.ship.yaw; while (yaw > PI) yaw -= TAU; while (yaw < -PI) yaw += TAU; float pit = asinf(e.y) - G.ship.pitch; in.dx = clampf(yaw / 0.0019f, -25, 25); in.dy = -clampf(pit / 0.0019f, -25, 25); in.down['W'] = true; in.down[K_SHIFT] = boost; G.frame(1 / 60.0, in); in.endFrame();
+            if (G.runI > 0) began = true; if (flown == 1 && G.runI == 4 && k % 60 == 0) { gfx::gSkipDraw = false; render("run_mid"); gfx::gSkipDraw = true; } if (flown == 1 && k == 30) { gfx::gSkipDraw = false; render("run_start"); gfx::gSkipDraw = true; } if (began && G.runI < 0) break; if (!G.inSpace || G.docked()) break; }
+        CHECK(began && G.runI < 0 && G.lumen > lum, "%s: flew it in %.1f s%s, best %.1f", G.stars[(size_t)sys].name.c_str(), k / 60.0f, boost ? " with boost" : "", G.discovered[0xE9000000u]); in.down['W'] = in.down[K_SHIFT] = false; if (!G.inSpace) G.leaveToSpace();
+    }
+    gfx::gSkipDraw = false; G.runI = 3; G.runIdle = 24.9f; for (int i = 0; i < 20; i++) G.stepRun(1 / 60.0f); CHECK(G.runI < 0, "a run you leave alone ends");
+    G.enterBase(0, true); for (int i = 0; i < 5; i++) { G.frame(1 / 60.0, in); in.endFrame(); } auto v = G.offers(0); CHECK(!v.empty() && v[0].hot && v[0].gain >= 20, "the market pays double for something"); G.give(v[0].a, v[0].an); int l0 = G.lumen; CHECK(G.trade(0, 0) && G.lumen == l0 + v[0].gain, "and it does pay"); int kinds = 0; std::set<int> seen; for (int i = 0; i < (int)G.stars.size(); i++) seen.insert(G.wantedAt(i).a); kinds = (int)seen.size(); CHECK(kinds >= 4, "different bases want different things (%d)", kinds); G.tradePoi = 0; G.screen = UI_TRADE; render("run_market");
+    printf("%s: %d failures\n", fails ? "RUN TEST FAILED" : "RUN TEST PASSED", fails); return fails;
+}
 static int docktest(uint32_t seed) {
     g = new Game; g->skipIntro = true; g->foes = 1; g->viewDist = 6; g->frame(0.016, in); g->newGame(seed); g->viewDist = 6; Game& G = *g; G.ship.ok = true; G.tut = Game::TUT_N; G.muteHints = false; for (int i = 0; i < MOD_N; i++) G.discovered[0xE4000000u + (uint32_t)i] = 1; G.paint = 2; G.ship.pos.y = 300; G.aboard = true; G.mode = SH_FLY; G.leaveToSpace(); auto fr = [&](int n) { gfx::gSkipDraw = true; for (int i = 0; i < n; i++) { G.frame(1 / 60.0, in); in.endFrame(); } gfx::gSkipDraw = false; }; auto pic = [&](const char* n) { G.frame(1 / 60.0, in); in.endFrame(); shot(n); };
     SpaceBase B = G.spaceBases[0]; G.ship.pos = B.mouth() + vec3(170, 60, -260); vec3 d = normalize(B.mouth() - G.ship.pos); G.ship.yaw = atan2f(d.x, -d.z); G.ship.pitch = asinf(d.y); G.ship.throttle = 0; G.ship.speed = 0; G.camFwd = d; fr(60); G.startDock(0); int k = 0; while (G.dockT > 0 && k < 6) { fr(50); pic(("d" + std::to_string(k++)).c_str()); } while (!G.docked()) fr(10); fr(70); pic("d_arrive"); G.pl.pos = G.ship.pos + vec3(-4.5f, 0.1f, 0); aim(G.ship.pos + vec3(0, 1, 0)); fr(30); in.pressed['E'] = true; fr(1); CHECK(G.aboard, "aboard"); fr(45); pic("d_launch1"); fr(45); pic("d_launch2"); while (G.docked()) fr(5); fr(30); pic("d_out");
@@ -181,6 +195,7 @@ static int docktest(uint32_t seed) {
 }
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "run") return runtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "kits") return kittest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "spawn") return spawntest((uint32_t)atoi(v[1]), c > 3 ? atoi(v[3]) : 20);
     if (c > 2 && std::string(v[2]) == "bases") return basetest((uint32_t)atoi(v[1]));

@@ -45,7 +45,7 @@ struct Wraith { vec3 p, v; float hp = 40, maxHp = 40, t = 0, cd = 3, hurt = 0, y
 struct Bolt { vec3 p, v; float life = 5; };
 struct Rock { vec3 p; float r = 8, hp = 40, spin = 0; int ore = 0; float gone = 0; };
 constexpr int AT_BASE = 100; // curPlanet at or above this means you are inside a space base
-struct Offer { uint8_t a = 0; int an = 0; uint8_t b = 0; int bn = 0, cost = 0, gain = 0, gear = 0; }; // give a for b, or for Lumen, or pay Lumen; gear 1..3, 9 = chart
+struct Offer { uint8_t a = 0; int an = 0; uint8_t b = 0; int bn = 0, cost = 0, gain = 0, gear = 0; bool hot = false; }; // give a for b, or for Lumen, or pay Lumen; gear 1..3, 9 = chart
 struct Errand { int kind = 0, poi = -1, target = -1, n = 0, base = 0, lumen = 0; uint8_t item = 0, gift = 0; int giftN = 0; uint32_t world = 0; vec3 at; }; // 1 bring goods, 2 visit a landmark, 3 record creatures, 4 burn Shades, 5 carry a parcel to another star's base, 6 crack asteroids, 7 set foot on a world
 enum Gear { G_BOOTS, G_LENS, G_CLOAK, GEAR_N };
 extern const char* GEAR_NAME[GEAR_N]; extern const char* GEAR_TEXT[GEAR_N]; extern const int GEAR_COST[GEAR_N];
@@ -103,6 +103,7 @@ public:
     std::vector<Wraith> wraiths; std::vector<Bolt> bolts; float wraithT = 25, bayT = 0; int bayTurn = 0; void stepWraiths(float dt, Input& in); void drawWraiths(Scene& s); void uiSpaceThreats(); void towHome(); void stepBays(float dt); OwnBase* hereBase() { int i = curPlanet - AT_BASE - 1; return docked() && i >= 0 && i < (int)bases.size() ? &bases[(size_t)i] : nullptr; }
     bool shuttleTo(int sys); bool shuttleOk(int sys) const { return sealed() && planet.station == 1 && sys != curSys && stars[(size_t)sys].visited && (stars[(size_t)sys].lit || ownBaseAt(sys)); }
     int wardens() const { auto i = discovered.find(0xE8000000u); return i == discovered.end() ? 0 : (int)i->second; }
+    int runI = -1; float runT = 0, runIdle = 0; vec3 runPrev{1e9f}; vec3 ringAt(int i, vec3* dir = nullptr) const; void stepRun(float dt); void drawRun(Scene& s); void uiRun(); Offer wantedAt(int sys) const; // the ring run, and what each base pays double for
     float mealT = 0; void drawSkyTraffic(Scene& s); vec3 baseInSky() const; std::string starBaseName() const; // a hot meal keeps you quick for a while
     int personNear() const; void talkTo(int i); bool seenBase() const { for (auto& l : codex) if (l.cat == "Space base") return true; return false; } int cracked() const { auto i = discovered.find(0xE7000000u); return i == discovered.end() ? 0 : (int)i->second; } bool ownBaseAt(int sys) const { for (auto& b : bases) if (b.sys == sys) return true; return false; }
     void drawBases(Scene& s); void drawBase(Scene& s, const SpaceBase& B); void drawInside(Scene& s); void addPerson(ModelBatch& b, vec3 at, float yaw, int look, float sky); void addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int paint); void uiShip();
