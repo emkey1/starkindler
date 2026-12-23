@@ -35,7 +35,14 @@ struct Player {
 };
 enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
 struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
-enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE };
+enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP };
+enum ShipMod { MOD_BURN, MOD_LASER, MOD_SCOOP, MOD_RANGE, MOD_N };
+extern const char* MOD_NAME[MOD_N]; extern const char* MOD_TEXT[MOD_N]; extern const int MOD_COST[MOD_N]; extern const Ingr MOD_ALSO[MOD_N];
+constexpr int PAINT_N = 6; struct Paint { const char* name; vec3 hull, trim, glass; }; extern const Paint PAINTS[PAINT_N];
+struct SpaceBase { vec3 pos; int kind = 1; uint32_t seed = 0; std::string name; int index = 0; vec3 mouth() const { return pos + (kind == 3 ? vec3(0, 3, -24) : vec3(0, 5, -40)); } };
+struct OwnBase { int sys = 0; vec3 pos; uint32_t seed = 0; std::string name; };
+struct Rock { vec3 p; float r = 8, hp = 40, spin = 0; int ore = 0; float gone = 0; };
+constexpr int AT_BASE = 100; // curPlanet at or above this means you are inside a space base
 struct Offer { uint8_t a = 0; int an = 0; uint8_t b = 0; int bn = 0, cost = 0, gain = 0, gear = 0; }; // give a for b, or for Lumen, or pay Lumen; gear 1..3, 9 = chart
 struct Errand { int kind = 0, poi = -1, target = -1, n = 0, base = 0, lumen = 0; uint8_t item = 0, gift = 0; int giftN = 0; uint32_t world = 0; vec3 at; }; // 1 bring goods, 2 visit a landmark, 3 record creatures, 4 burn Shades
 enum Gear { G_BOOTS, G_LENS, G_CLOAK, GEAR_N };
@@ -86,6 +93,11 @@ public:
     float starT = 200, fallT = 0, fallenT = 0; vec3 fallAt; vec3 fallPos() const { return fallAt + vec3(-70, 120, -46) * (fallT / 4.0f); } void stepFallen(float dt);
     bool homeSet = false; int homeSys = 0, homePlanet = 0; vec3 homePos; bool useExtras(const RayHit& h); void sleepAt(ivec3 p);
 
+    // space bases: see bases.cpp
+    std::vector<SpaceBase> spaceBases; std::vector<OwnBase> bases; std::vector<Rock> rocks; float dockT = 0, launchT = 0; int dockAt = -1; vec3 dockP[4]; int paint = 0; float laserT = 0; int aimRock = -1; struct Block3 { vec3 p; vec3 c; float em; float w; }; std::vector<Block3> shell; uint32_t shellFor = 0;
+    bool docked() const { return !inSpace && curPlanet >= AT_BASE; } bool sealed() const { return docked() && planet.station != 3; } bool hasMod(int m) const { return discovered.count(0xE4000000u + (uint32_t)m) > 0; } bool hasPaint(int m) const { return !m || discovered.count(0xE5000000u + (uint32_t)m) > 0; }
+    void setupSpace(); void setupBases(); int nearBase(float& dist) const; void startDock(int i); void stepDock(float dt); void enterBase(int index, bool arriving); void leaveBase(); void stepLaunch(float dt); bool deployBase(); void stepRocks(float dt, Input& in); void buildShell(const SpaceBase& B);
+    void drawBases(Scene& s); void drawBase(Scene& s, const SpaceBase& B); void drawInside(Scene& s); void addPerson(ModelBatch& b, vec3 at, float yaw, int look, float sky); void addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int paint); void uiShip();
     // creative mode: everything is free, nothing hurts, double-tap Space to fly
     bool creative = false, creativeNext = false, flying = false; float tapT = 9;
 
@@ -104,7 +116,7 @@ public:
     bool collide(vec3 p, float hw, float h) const; void moveBox(vec3& p, vec3& v, float hw, float h, float dt, bool& ground, bool stepUp) const; bool captureWanted() const { return started && screen == UI_NONE; }
 private:
     void addShip(ModelBatch& b, const mat4& m, float sky, float glow, bool wreck, float gear); void addFauna(ModelBatch& b, const Mob& m, vec3 rel, float sky); void addShade(ModelBatch& b, const Mob& m, vec3 rel, float sky); float skyAt(vec3 p) const; void quadBeam(std::vector<PVert>& out, vec3 a, vec3 b, float w, vec3 c, float alpha) const; void bill(std::vector<PVert>& out, vec3 p, float sz, vec3 c, float alpha) const; void titlePlanet(); int titleState = 0; vec3 camR{1, 0, 0}, camU{0, 1, 0};
-    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt); void setupSpace(); void crash(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); float dustT = 0, autosave = 0;
+    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt);  void crash(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); template <class F> void basesIO(F& io); float dustT = 0, autosave = 0;
     // ui helpers
     void rect(float x, float y, float w, float h, vec4 c); void grad(float x, float y, float w, float h, vec4 a, vec4 b); void frameBox(float x, float y, float w, float h, vec4 c, float t = 1); float text(float x, float y, float s, const std::string& t, vec4 c, int align = 0, int font = 0); float textW(const std::string& t, float s, int font = 0) const; float wrap(float x, float y, float w, float s, const std::string& t, vec4 c, float lh = 1.3f); void icon(int item, float x, float y, float s, float a = 1); bool button(float x, float y, float w, float h, const std::string& t, bool on = true, bool hot = false); void panel(float x, float y, float w, float h, const char* title); bool over(float x, float y, float w, float h) const; void slot(int i, float x, float y, float s, bool sel); void bar(float x, float y, float w, float h, float v, vec4 c); void line(float x0, float y0, float x1, float y1, float w, vec4 c); void disc(float x, float y, float r, vec4 c, int n = 24);
     void uiHud(); void uiTitle(); void uiPause(); void uiInv(); void uiTech(); void uiMap(); void uiCodex(); void uiConsole(); void uiEnd(); void uiHelp(); void uiVault(); void uiIntro(); void uiThreats(); void uiRadar(); void uiWorld(); void uiTrade(); void tri(float x0, float y0, float x1, float y1, float x2, float y2, vec4 c); void uiTutorial(); void introScene(Scene& s); float keyCap(float x, float y, const std::string& k, float s, vec4 c); void costRow(const std::vector<Ingr>& in, float x, float y); Input* in = nullptr; bool clickUsed = false, hudShadow = false; float invScroll = 0, codexScroll = 0; std::string tipT, tipB; void tooltip(); float W = 0, H = 0; void prompt(const std::string& key, const std::string& what, float y); void compass(); vec2 mapPos(int i, float cx, float cy, float R) const;

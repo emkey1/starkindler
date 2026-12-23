@@ -61,6 +61,7 @@ bool Game::useExtras(const RayHit& h) {
     uint8_t b = h.hit ? h.block : 0;
     if (isDoor(b)) { bool open = isOpenDoor(b); uint8_t to = b == B_DOOR ? B_DOOR_O : b == B_DOOR_O ? B_DOOR : b == B_DOORZ ? B_DOORZ_O : B_DOORZ; ivec3 q = h.p; for (int k = -1; k <= 1; k++) if (world.get(q.x, q.y + k, q.z) == b && (!open || fabsf(wrapd(q.x + 0.5f - pl.pos.x)) > 0.75f || fabsf(wrapd(q.z + 0.5f - pl.pos.z)) > 0.75f)) world.set(q.x, q.y + k, q.z, to); sfx(S_PLACE, 0.6f, open ? 0.7f : 0.9f); return true; }
     if (b == B_BUNK) { sleepAt(h.p); return true; }
+    if (b == B_TRADER && docked()) { for (auto& q : planet.spots) if (q.p == ivec3{wrapi(h.p.x), h.p.y, wrapi(h.p.z)}) { tradePoi = q.kind == SPOT_ERRANDS ? 1 : 0; screen = q.kind == SPOT_SHIPS ? UI_SHIP : UI_TRADE; sfx(S_CLICK); } return true; }
     if (b == B_TRADER) { tradePoi = -1; for (size_t i = 0; i < planet.pois.size(); i++) { auto& p = planet.pois[i]; if (p.type == POI_POST && fabsf(wrapd(p.x - pl.pos.x)) < 12 && fabsf(wrapd(p.z - pl.pos.z)) < 12) tradePoi = (int)i; } if (tradePoi >= 0) { screen = UI_TRADE; sfx(S_CLICK); } return true; }
     if (isUsable(b)) return false; bool byShip = ship.sys == curSys && ship.planet == curPlanet && length(vec3(wrapd(ship.pos.x - pl.pos.x), ship.pos.y - pl.pos.y, wrapd(ship.pos.z - pl.pos.z))) < 6.5f;
     if (riding) { riding = false; vec3 r(cosf(pl.yaw), 0, sinf(pl.yaw)); (void)r; sfx(S_LAND, 0.3f); return !byShip; }
@@ -68,12 +69,13 @@ bool Game::useExtras(const RayHit& h) {
 }
 void Game::sleepAt(ivec3 p) {
     homeSet = true; homeSys = curSys; homePlanet = curPlanet; homePos = vec3(p.x + 0.5f, p.y + 1.0f, p.z + 0.5f); for (auto& m : mobs) if (m.kind != M_FAUNA && (m.hunt || m.raid) && length(vec3(wrapd(m.pos.x - pl.pos.x), m.pos.y - pl.pos.y, wrapd(m.pos.z - pl.pos.z))) < 24) { toast("Not with a Shade this close.", {1, 0.6f, 0.5f}); sfx(S_DENY); return; }
+    if (docked()) { tod = 0.02f; fade = 1.4f; pl.hp = pl.suit = 100; toast("Rested. It is morning on the worlds below.", {1, 0.9f, 0.65f}); save(); return; }
     if (tod < 0.44f || tod > 0.96f) { toast("You will wake here if you fall. Come back after sunset to sleep.", {0.8f, 0.9f, 1}); sfx(S_CLICK); return; }
     tod = 0.02f; fade = 1.6f; pl.hp = pl.suit = 100; mobs.erase(std::remove_if(mobs.begin(), mobs.end(), [](const Mob& m) { return m.kind != M_FAUNA && !m.raid; }), mobs.end()); toast("Morning. You slept well.", {1, 0.9f, 0.65f}); sfx(S_KINDLE, 0.3f); save();
 }
 
 // ---- waystations -----------------------------------------------------------------------------------------------------
-std::string Game::postName(int poi) const { return makeName(hash3((int)planet.seed, poi, 5, 0x57A), 1) + " Waystation"; }
+std::string Game::postName(int poi) const { if (docked()) return planet.name + (poi ? ": contracts" : ": market"); return makeName(hash3((int)planet.seed, poi, 5, 0x57A), 1) + " Waystation"; }
 std::vector<Offer> Game::offers(int poi) const { // new goods every fifteen minutes
     std::vector<Offer> v; Rng r(hash3((int)planet.seed, poi, (int)(playTime / 900), 0x7A)); uint8_t ex = (uint8_t)planet.exotic; auto other = [&] { uint8_t e = ex; while (e == ex) e = (uint8_t)(I_EXO0 + r.i(0, 7)); return e; }; auto sell = [&](uint8_t a, int n, int g) { Offer o; o.a = a; o.an = n; o.gain = g; v.push_back(o); }; auto swap = [&](uint8_t a, int n, uint8_t b, int m) { Offer o; o.a = a; o.an = n; o.b = b; o.bn = m; v.push_back(o); };
     static const int S[4][3] = {{I_FERRITE, 20, 10}, {I_COPPER, 16, 12}, {I_EMBER, 12, 14}, {I_FIBER, 24, 8}}; int s = r.i(0, 3), t = (s + 1 + r.i(0, 2)) % 4; sell((uint8_t)S[s][0], S[s][1], S[s][2]); sell((uint8_t)S[t][0], S[t][1], S[t][2]); sell(ex, 3, 24);

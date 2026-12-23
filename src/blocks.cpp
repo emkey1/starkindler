@@ -60,6 +60,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Trade Counter", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 9, 200, 1e9f, 0, 0, "The Keeper's counter."},
     {"Glowcap", TX_SHROOM, TX_SHROOM, TX_SHROOM, BF_PLANT | N, 9, 62, 0.05f, I_FIBER, 2, ""},
     {"Geode", TX_GEODE, TX_GEODE, TX_GEODE, O | N, 8, 130, 1.3f, I_EXO0, 1, ""},
+    {"Force Field", TX_FIELD, TX_FIELD, TX_FIELD, S | BF_CUTOUT, 5, 150, 1e9f, 0, 0, "Keeps the air in. Ships pass through."},
 };
 #undef S
 #undef O
@@ -72,7 +73,7 @@ const char* itemName(uint8_t it) {
     if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return EXO_NAMES[it - I_EXO0];
     switch (it) {
         case I_FIBER: return "Fiber"; case I_FERRITE: return "Ferrite"; case I_COPPER: return "Copper"; case I_EMBER: return "Ember"; case I_ALLOY: return "Alloy";
-        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_ANYEXO: return "Any exotic";
+        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_CORE: return "Base Core"; case I_ANYEXO: return "Any exotic";
     }
     return "?";
 }
@@ -82,7 +83,7 @@ std::string itemTip(uint8_t it) {
     switch (it) {
         case I_FIBER: return "From plants and leaves. Burns, binds and heals."; case I_FERRITE: return "Rust-red ore. The bones of every machine."; case I_COPPER: return "Green-streaked ore. Carries power.";
         case I_EMBER: return "Warm orange crystal. Fuel for ships and spires."; case I_ALLOY: return "Ferrite hardened with fiber."; case I_CIRCUIT: return "Copper etched around an ember.";
-        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_HEART: return "Kindles the star at the galactic core.";
+        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_CORE: return "Unfolds into a space base of your own. Press B with it in open space."; case I_HEART: return "Kindles the star at the galactic core.";
     }
     return "";
 }
@@ -96,6 +97,7 @@ const std::vector<Recipe> RECIPES = {
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
     {I_CELL, 1, {{I_EMBER, 3}, {I_FIBER, 3}}, -1, 3}, {I_WARP, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 2}, {I_ANYEXO, 3}}, -1, 3},
+    {I_CORE, 1, {{I_ALLOY, 10}, {I_CIRCUIT, 6}, {I_ANYEXO, 3}}, -1, 3},
     {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 3}, // plus five different exotics, checked in code
 };
 
@@ -183,6 +185,7 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     auto lampTex = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; float r = 1 - sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)) / 12; p.put(x, y, e ? vec3(0.32f, 0.30f, 0.32f) * (0.8f + 0.3f * p.h(x, y)) : c * (0.7f + 0.4f * r), e ? 0 : 1); }); };
     lampTex(TX_LAMP_B, {0.42f, 0.76f, 1.0f}); lampTex(TX_LAMP_G, {0.46f, 1.0f, 0.60f}); lampTex(TX_LAMP_R, {1.0f, 0.46f, 0.66f});
     fill(TX_GEODE, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 4.0f, 8, 5); bool k = m > 0.50f; p.put(x, y, k ? lerp(P.exo, vec3(1), 0.25f * p.h(x, y)) : P.stone * (0.55f + 0.25f * p.h(x, y)), k ? 0.95f : 0); });
+    fill(TX_FIELD, [&](Painter& p, int x, int y) { bool g = (x + y) % 8 == 0 || (x - y + 16) % 8 == 0; p.put(x, y, vec3(0.30f, 0.78f, 1.0f), g ? 1 : 0); });
     fill(TX_CLOTH, [&](Painter& p, int x, int y) { bool s = (x / 2 + y / 2) % 4 == 0; p.put(x, y, (s ? vec3(0.96f, 0.72f, 0.32f) : vec3(0.20f, 0.36f, 0.62f)) * (0.9f + 0.15f * p.h(x, y))); });
     fill(TX_CLOTH2, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.90f, 0.86f) * (0.9f + 0.1f * p.h(x, y))); });
     { Painter p = T(TX_SHROOM); vec3 cap = lerp(P.flower, vec3(0.06f, 0.72f, 0.66f), 0.72f); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5, H = 4 + (int)(p.h(s, 3) * 7); for (int k = 0; k < H; k++) p.put(bx, 15 - k, vec3(0.42f, 0.50f, 0.46f), 1); for (int y = 0; y < 3; y++) for (int x = -2 + (y == 2); x <= 2 - (y == 2); x++) if (15 - H - y >= 0) p.put(bx + x, 15 - H - y, cap * (0.8f + 0.12f * y), 1); } }
@@ -239,6 +242,7 @@ void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std:
     shape(I_CELL, {0.55f, 0.60f, 0.68f}, {1.0f, 0.62f, 0.22f}, [&](float x, float y, int& p) { float d = std::min(rbox(x, y + 0.05f, 0.34f, 0.62f, 0.12f), rbox(x, y + 0.72f, 0.14f, 0.10f, 0.03f)); p = rbox(x, y - 0.02f, 0.20f, 0.36f, 0.06f) < 0; return d; });
     shape(I_WARP, {0.42f, 0.44f, 0.62f}, {0.72f, 0.56f, 1.0f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + y * y); float d = std::max(r - 0.72f, 0.0f - r); p = fabsf(r - 0.44f) < 0.12f || r < 0.14f; return d; });
     shape(I_MEDGEL, {0.90f, 0.92f, 0.95f}, {0.95f, 0.32f, 0.36f}, [&](float x, float y, int& p) { float d = rbox(x, y, 0.62f, 0.50f, 0.14f); p = (fabsf(x) < 0.10f && fabsf(y) < 0.30f) || (fabsf(y) < 0.10f && fabsf(x) < 0.30f); return d; });
+    shape(I_CORE, {0.80f, 0.84f, 0.90f}, {0.35f, 0.80f, 1.0f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + y * y); p = r < 0.26f; return std::min(std::max(fabsf(r - 0.56f) - 0.09f, -1.0f), std::min(r - 0.32f, rbox(x, y, 0.62f, 0.07f, 0.02f))); });
     shape(I_HEART, {1.0f, 0.78f, 0.36f}, {1.0f, 0.97f, 0.80f}, [&](float x, float y, int& p) { float a = atan2f(y, x), r = sqrtf(x * x + y * y); float d = r - 0.46f - 0.26f * powf(fabsf(cosf(a * 4)), 6); p = r < 0.34f; return d; });
     for (int i = 0; i < EXO_COUNT; i++) shape(I_EXO0 + i, exo[i], lerp(exo[i], vec3(1), 0.45f), [&](float x, float y, int& p) { float q = 0.35f * i; float X = x * cosf(q) - y * sinf(q), Y = x * sinf(q) + y * cosf(q); if (i % 3 == 0) return gem(X, Y, p); if (i % 3 == 1) { float d = std::max(fabsf(X), fabsf(Y) * 0.62f + fabsf(X) * 0.5f) - 0.44f; p = X > 0; return d; } float r = sqrtf(x * x + y * y); p = x * -0.6f - y > 0.18f; return r - 0.52f; });
     shape(I_ANYEXO, {0.80f, 0.60f, 1.0f}, {0.55f, 0.95f, 0.95f}, [&](float x, float y, int& p) { return gem(x, y, p); });

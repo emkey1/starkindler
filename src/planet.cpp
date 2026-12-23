@@ -121,7 +121,7 @@ vec3 Planet::mapColor(float x, float z, float h) const {
 }
 
 void Planet::prepare() {
-    if (ready) return; hm.resize(256 * 256); for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) hm[z * 256 + x] = surf(x * 4.0f, z * 4.0f);
+    if (ready) return; if (station) { hm.assign(256 * 256, 2.0f); pois.clear(); stamps.clear(); spots.clear(); folk.clear(); trees.assign(NC * NC, {}); buildBase(); ready = true; return; } hm.resize(256 * 256); for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) hm[z * 256 + x] = surf(x * 4.0f, z * 4.0f);
     Rng r(seed ^ 0x51ED); pois.clear();
     for (int gz = 0; gz < 5; gz++) for (int gx = 0; gx < 5; gx++) { // one point of interest per 205 m cell
         for (int tries = 0; tries < 12; tries++) {
@@ -192,7 +192,7 @@ void Planet::buildPoi(const Poi& p, uint32_t s) {
 }
 
 void Planet::genChunk(int cx, int cz, uint8_t* b) const {
-    memset(b, 0, CS * CS * WH); int ox = cx * CS, oz = cz * CS; float hh[CS][CS], mx = 0;
+    memset(b, 0, CS * CS * WH); if (station) { auto it = stamps.find(cz * NC + cx); if (it != stamps.end()) for (auto& s : it->second) b[s.first] = s.second; return; } int ox = cx * CS, oz = cz * CS; float hh[CS][CS], mx = 0;
     for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { hh[z][x] = surf((float)(ox + x), (float)(oz + z)); mx = std::max(mx, hh[z][x]); }
     int top = std::min(WH - 1, (int)(mx + over * 1.5f + 2)); if (island > 0) top = std::max(top, SEA + 56); int gyN = top / 4 + 2;
     static thread_local float G[4][34][5][5];

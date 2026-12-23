@@ -15,7 +15,7 @@ void ModelBatch::box(const mat4& m, vec3 a, vec3 b, vec3 c, float em, float al) 
 }
 
 void Renderer::setPlanet(const Planet* p) {
-    paintTextures(p->pal, p->seed, tex); gfx::setTerrainTex(TEXN, TX_COUNT, tex.data());
+    paintTextures(p->pal, p->seed, tex); gfx::setTerrainTex(TEXN, TX_COUNT, tex.data()); if (p->station) { farOk = false; return; }
     std::vector<EVert> v; v.reserve(128 * 128 * 4);
     auto vert = [&](int x, int z, int bx, int bz) {
         float wx = x * 8.0f, wz = z * 8.0f, h = p->hmAt(wx, wz); EVert e; bool wet = h < SEA + 0.4f && p->biome != BARREN; vec3 c = p->mapColor(wx, wz, h);
@@ -30,7 +30,7 @@ bool Renderer::project(vec3 r, float w, float h, float& x, float& y) const {
 
 static vec3 lin(vec3 c) { return c * c; }
 void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
-    const Planet* P = s.planet; Frame f{}; float asp = (float)gPlat.pxW / std::max(1, gPlat.pxH); bool space = !P;
+    const Planet* P = s.planet && s.planet->station ? nullptr : s.planet; bool orbit = s.planet && !P; Frame f{}; float asp = (float)gPlat.pxW / std::max(1, gPlat.pxH); bool space = !P;
     f.camPos = {s.cam, s.time}; float sy = s.sunDir.y, day = space ? 1 : smooth(-0.12f, 0.22f, sy), low = space ? 0 : sat(1 - fabsf(sy - 0.04f) / 0.30f), air = P ? P->air : 0;
     vec3 key = s.sunDir; vec3 sunC = lin(s.starCol) * 2.0f * smooth(-0.04f, 0.14f, sy); if (space) sunC = lin(s.starCol) * 3.0f; if (P) sunC = sunC * (P->biome == FROZEN ? 0.74f : P->biome == ARID ? 0.90f : P->biome == VOLCANIC ? 1.35f : P->biome == BARREN ? 1.15f : 1.0f);
     vec3 warm = lerp(vec3(1), vec3(1.0f, 0.52f, 0.26f), low * air); sunC = sunC * warm; float shadow = 1;
@@ -38,10 +38,10 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     vec3 zen = P ? lin(P->zenith) : vec3(0.0015f, 0.002f, 0.005f), hor = P ? lin(P->horizon) : vec3(0.002f, 0.0025f, 0.006f); vec3 nz(0.004f, 0.006f, 0.016f), nh(0.012f, 0.018f, 0.036f);
     if (P) { zen = lerp(nz, zen, day); hor = lerp(nh, hor, day); hor = lerp(hor, lerp(hor, vec3(1.0f, 0.38f, 0.14f), 0.62f), low * air * smooth(-0.16f, 0.02f, sy)); zen = zen * (1 - 0.45f * s.storm); hor = lerp(hor, lin(P->fog) * (0.10f + 0.55f * day), s.storm * 0.8f); }
     float up = P ? smooth(110, 345, s.altitude) : 0; zen = lerp(zen, vec3(0.002f, 0.003f, 0.008f), up * 0.93f); hor = lerp(hor, hor * 0.55f + zen, up * 0.7f); float gloom = 1 - 0.35f * s.hush; zen = zen * gloom; hor = hor * gloom; sunC = sunC * gloom * (1 - 0.65f * s.storm);
-    vec3 amb = space ? vec3(0.10f, 0.11f, 0.14f) : lerp(vec3(0.028f, 0.040f, 0.075f), (zen * 0.50f + hor * 0.42f + vec3(0.09f)) * 0.90f, day); if (P && air < 0.5f) amb = lerp(vec3(0.03f, 0.035f, 0.05f), vec3(0.16f, 0.165f, 0.18f), day);
+    vec3 amb = orbit ? vec3(0.13f, 0.14f, 0.18f) : space ? vec3(0.10f, 0.11f, 0.14f) : lerp(vec3(0.028f, 0.040f, 0.075f), (zen * 0.50f + hor * 0.42f + vec3(0.09f)) * 0.90f, day); if (P && air < 0.5f) amb = lerp(vec3(0.03f, 0.035f, 0.05f), vec3(0.16f, 0.165f, 0.18f), day);
     if (P && P->biome == FROZEN) amb = amb * 0.72f; f.sunDir = {key, shadow}; f.sunCol = {sunC, day}; f.ambCol = {amb, 0.35f + 0.65f * day}; f.zenith = {zen, space ? 1.0f : std::max(std::max(1 - day * 1.15f, 1 - air) * (1 - s.storm), up)}; f.horizon = {hor, P ? P->clouds * (s.storm > 0 ? lerp(1, 1.5f, s.storm) : 1) : 0};
     float R = s.viewDist * 16.0f, farD = 470; float alt = std::max(0.0f, s.altitude); curv = P ? 1 / (2 * clampf(118000 / std::max(1.0f, alt), 340, 1900)) : 0; float hi = P ? smooth(35, 250, alt) : 0; float fd = P ? P->fogDensity : 0;
-    f.fogP = {lerp(lerp(120, 24, std::max(fd, s.storm)), 330, hi), lerp(lerp(farD, 210, std::max(fd * 0.8f, s.storm)), 1150, hi), curv, P && P->air > 0 ? (0.10f + 0.5f * fd) * smooth(300, 60, alt) : 0}; if (P && P->air < 0.5f) f.fogP = {5000, 9000, curv, 0};
+    f.fogP = {lerp(lerp(120, 24, std::max(fd, s.storm)), 330, hi), lerp(lerp(farD, 210, std::max(fd * 0.8f, s.storm)), 1150, hi), curv, P && P->air > 0 ? (0.10f + 0.5f * fd) * smooth(300, 60, alt) : 0}; if (P && P->air < 0.5f) f.fogP = {5000, 9000, curv, 0}; if (!P) f.fogP = {20000, 40000, 0, 0};
     f.water = P ? vec4(lin(P->water), P->waterAlpha) : vec4(0, 0, 0, 1); if (P && P->lava) f.water = {P->water, 2}; f.fog = {hor, 0};
     if (s.underwater && P) { f.fogP = {0, P->lava ? 3.0f : 26.0f, curv, 0}; vec3 w = P->lava ? vec3(1.2f, 0.3f, 0.04f) : lin(P->water) * (0.9f + day) + amb * 0.05f; f.fog = {w, 0}; f.misc.x = 1; }
     f.trueSun = {s.sunDir, s.starSize}; f.starCol = {lin(s.starCol) * (space ? 1.0f : smooth(-0.10f, 0.05f, sy) * (1 - s.storm)), space ? 1.0f : air * (0.5f + 0.7f * low)};
@@ -54,7 +54,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
 
     // visible chunks, front to back
     struct Vis { Chunk* c; vec3 o; float d; }; static std::vector<Vis> vis; vis.clear(); Frustum fr(vp), fs(f.shadowVP); static std::vector<Vis> shv; shv.clear(); float cut = R - 8;
-    if (P && s.world) { int ccx = (int)floorf(s.cam.x / CS), ccz = (int)floorf(s.cam.z / CS); int rr = s.viewDist + 1;
+    if ((P || orbit) && s.world) { int ccx = (int)floorf(s.cam.x / CS), ccz = (int)floorf(s.cam.z / CS); int rr = s.viewDist + 1;
         for (int z = -rr; z <= rr; z++) for (int x = -rr; x <= rr; x++) { if (x * x + z * z > rr * rr) continue; int gx = (ccx + x) & (NC - 1), gz = (ccz + z) & (NC - 1); Chunk& ch = s.world->chunks[gz * NC + gx]; vec3 o((ccx + x) * 16.0f - s.cam.x, -s.cam.y, (ccz + z) * 16.0f - s.cam.z); float d = sqrtf((o.x + 8) * (o.x + 8) + (o.z + 8) * (o.z + 8)); if (!ch.hasMesh) { if (x * x + z * z <= s.viewDist * s.viewDist) cut = std::min(cut, std::max(0.0f, d - 12)); continue; } if (!ch.vb) continue;
             float drop = d * d * curv + 3; vec3 lo = o + vec3(0, ch.minY - drop, 0), hi = o + vec3(16, ch.maxY + 0.1f, 16); if (fr.box(lo, hi)) vis.push_back({&ch, o, d}); if (d < 110 && fs.box(o + vec3(0, ch.minY, 0), hi)) shv.push_back({&ch, o, d}); }
         std::sort(vis.begin(), vis.end(), [](const Vis& a, const Vis& b) { return a.d < b.d; }); }
@@ -63,7 +63,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     for (auto& q : shv) { u.a = {q.o, 0}; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut && q.d < 70) gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, q.c->nOpaque + q.c->nDeep, q.c->nCut, u); }
     for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     gfx::target(gfx::T_SCENE);
-    float deepD = P && s.world && !s.world->lightAt((int)floorf(s.cam.x), (int)floorf(s.cam.y), (int)floorf(s.cam.z)) ? 136.0f : 84.0f; // dark cave walls only matter up close, or when you are down there
+    float deepD = orbit ? 400.0f : P && s.world && !s.world->lightAt((int)floorf(s.cam.x), (int)floorf(s.cam.y), (int)floorf(s.cam.z)) ? 136.0f : 84.0f; // dark cave walls only matter up close, or when you are down there
     for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque + (q.d < deepD ? q.c->nDeep : 0), u); }
     for (auto& q : vis) { int n = q.c->nCut + (q.d < deepD * 0.6f ? q.c->nCutDeep : 0); if (!n) continue; u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, n, u); }
     auto models = [&](bool late) { for (auto& m : s.models.d) if (!m.ghost && !m.mode && m.late == late && m.count) gfx::quadsTemp(gfx::P_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); }; models(false);

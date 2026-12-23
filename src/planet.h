@@ -20,6 +20,9 @@ struct Species { std::string name; int plan; float size; vec3 a, b; float neck, 
 enum PoiType { POI_RUIN, POI_WRECK, POI_MONOLITH, POI_DEADSPIRE, POI_GROVE, POI_POST, POI_COUNT };
 extern const char* POI_NAME[POI_COUNT];
 struct Poi { int type, x, y, z; };
+enum SpotKind { SPOT_MARKET, SPOT_SHIPS, SPOT_ERRANDS };
+struct Spot { int kind; ivec3 p; };                     // a counter inside a space base
+struct Person { vec3 a, b; float yaw; int look; float speed; }; // walks between a and b when speed is set
 struct Tree { int x, y, z, kind; uint32_t seed; };
 
 std::string makeName(uint32_t seed, int style); // 0 star, 1 planet, 2 creature
@@ -34,6 +37,7 @@ struct Planet {
     float base = 6, contAmp = 14, hillAmp = 8, mtnAmp = 0, mesa = 0, crater = 0, dune = 0, canyon = 0, over = 0, island = 0, snowLine = 999;
     int treeKind = 0, treeKind2 = 0; float treeDens = 1, plantDens = 0.1f, podDens = 0;
     std::vector<Species> fauna;
+    int station = 0; vec3 accent{1, 0.7f, 0.35f}; std::vector<Spot> spots; std::vector<Person> folk; // 0 a world, 1 a trading base, 2 an abandoned one, 3 your own
 
     // built by prepare()
     bool ready = false;
@@ -52,7 +56,8 @@ struct Planet {
 private:
     float lattice(int kind, int gx, int gy, int gz) const;
     bool solidAt(float h, int x, int y, int z, const float* g3) const;
-    void buildPoi(const Poi& p, uint32_t s);
+    void buildPoi(const Poi& p, uint32_t s); void buildBase();
     void stampTree(const Tree& t, int cx, int cz, uint8_t* b) const;
 };
 Planet makePlanet(uint32_t seed, Biome biome);
+Planet makeBase(uint32_t seed, int kind, const std::string& name, int exotic); // see bases.cpp
