@@ -12,7 +12,8 @@ struct ChunkData { uint8_t b[CS * CS * WH]; };
 struct Chunk {
     std::shared_ptr<const ChunkData> data;
     bool generating = false, meshing = false, dirty = true, urgent = false, hasMesh = false;
-    gfx::Buf vb = 0; int nOpaque = 0, nCut = 0, nWater = 0; float minY = 0, maxY = WH;
+    gfx::Buf vb = 0; int nOpaque = 0, nDeep = 0, nCut = 0, nCutDeep = 0, nWater = 0; // laid out in this order; deep faces see no daylight and are only drawn nearby
+    float minY = 0, maxY = WH;
 };
 struct RayHit { bool hit = false; ivec3 p, n; uint8_t block = 0; float dist = 0; };
 typedef std::unordered_map<int, std::unordered_map<uint16_t, uint8_t>> Edits; // chunk -> (cell -> block)
@@ -39,7 +40,7 @@ public:
     int meshed = 0, inFlight = 0; size_t quadsTotal = 0;
 private:
     struct Job { int type, cx, cz, epoch; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
-    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data; std::vector<TVert> v; int nO, nC, nW; float minY, maxY; };
+    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
     void worker();
     static void mesh(const Job& j, Done& d);
     void apply(Done& d);

@@ -131,7 +131,9 @@ static int creativetest(uint32_t seed) {
 }
 static int titleshot() { gPlat.pxW = 1470; gPlat.pxH = 912; g = new Game; g->viewDist = 5; for (int i = 0; i < 4; i++) { g->frame(1 / 60.0, in); in.endFrame(); } shot("title_a"); g->creativeNext = true; g->foes = 0; g->frame(1 / 60.0, in); shot("title_b"); g->screen = UI_HELP; g->frame(1 / 60.0, in); shot("title_help"); return 0; }
 static int benchtest() { g = new Game; g->skipIntro = true; g->viewDist = 4; g->frame(0.016, in); g->newGame(1234); auto now = [] { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }; double t0 = now(); int n = 0; for (int i = 0; i < 4; i++) { vec3 at(100.0f + 230 * i, 60, 700); g->world.finishAll(at, 5); n += 81; } printf("     %.1f ms a chunk, %d quads\n", (now() - t0) * 1000 / n, (int)g->world.quadsTotal); return 0; }
+static int quadtest() { for (int bio : {LUSH, FROZEN, PRISMATIC}) { g = new Game; g->skipIntro = true; g->viewDist = 4; g->frame(0.016, in); g->newGame(1234); g->stars[1].pbiome[1] = bio; g->enterPlanet(1, 1, {512, 90, 512}, false); long o = 0, c = 0, w = 0, od = 0, cd = 0; int n = 0; for (int i = 0; i < 6; i++) { vec3 at(100.0f + 150 * i, 60, 700); g->world.finishAll(at, 5); } for (auto& ch : g->world.chunks) if (ch.hasMesh) { o += ch.nOpaque; c += ch.nCut; w += ch.nWater; od += ch.nDeep; cd += ch.nCutDeep; n++; } printf("     biome %d: %d chunks, a chunk has %.0f solid, %.0f plant, %.0f water quads; dark %.0f solid, %.0f plant\n", bio, n, (double)o / n, (double)c / n, (double)w / n, (double)od / n, (double)cd / n); } return 0; }
 static int script(int c, char** v) {
+    if (c > 2 && std::string(v[2]) == "quads") return quadtest();
     if (c > 2 && std::string(v[2]) == "bench") return benchtest();
     if (c > 2 && std::string(v[2]) == "title") return titleshot();
     if (c > 2 && std::string(v[2]) == "creative") return creativetest((uint32_t)atoi(v[1]));

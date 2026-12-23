@@ -60,18 +60,19 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
         std::sort(vis.begin(), vis.end(), [](const Vis& a, const Vis& b) { return a.d < b.d; }); }
     f.misc.y = cut; if (!gfx::begin(f)) return; drawn = (int)vis.size(); DrawU u;
     gfx::target(gfx::T_SHADOW);
-    for (auto& q : shv) { u.a = {q.o, 0}; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut && q.d < 70) gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, q.c->nOpaque, q.c->nCut, u); }
+    for (auto& q : shv) { u.a = {q.o, 0}; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut && q.d < 70) gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, q.c->nOpaque + q.c->nDeep, q.c->nCut, u); }
     for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     gfx::target(gfx::T_SCENE);
-    for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); }
-    for (auto& q : vis) if (q.c->nCut) { u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque, q.c->nCut, u); }
+    float deepD = P && s.world && !s.world->lightAt((int)floorf(s.cam.x), (int)floorf(s.cam.y), (int)floorf(s.cam.z)) ? 136.0f : 84.0f; // dark cave walls only matter up close, or when you are down there
+    for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque + (q.d < deepD ? q.c->nDeep : 0), u); }
+    for (auto& q : vis) { int n = q.c->nCut + (q.d < deepD * 0.6f ? q.c->nCutDeep : 0); if (!n) continue; u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, n, u); }
     auto models = [&](bool late) { for (auto& m : s.models.d) if (!m.ghost && !m.mode && m.late == late && m.count) gfx::quadsTemp(gfx::P_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); }; models(false);
     for (auto& m : s.models.d) if (m.mode == 2 && m.count) gfx::quadsTemp(gfx::P_XRAY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); // enemies show through everything drawn so far
     for (auto& m : s.models.d) if (m.mode == 1 && m.count) gfx::quadsTemp(gfx::P_OUTLINE, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     models(true);
     if (P && farOk) for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) { vec3 o(wrapd(bx * 128.0f + 64 - s.cam.x) - 64, -s.cam.y, wrapd(bz * 128.0f + 64 - s.cam.z) - 64); float far2 = sqrtf(std::max(fabsf(o.x), fabsf(o.x + 128)) * std::max(fabsf(o.x), fabsf(o.x + 128)) + std::max(fabsf(o.z), fabsf(o.z + 128)) * std::max(fabsf(o.z), fabsf(o.z + 128))); if (far2 < cut) continue; if (!fr.box(o + vec3(0, 6 - far2 * far2 * curv, 0), o + vec3(128, 116, 128))) continue; u.model = translate(o); gfx::quads(gfx::P_FAR, farVb, (bz * 8 + bx) * 256, 256, u); }
     gfx::fullscreen(gfx::P_SKY, u, gfx::T_COUNT, gfx::T_COUNT, gfx::T_COUNT);
-    for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nCut, vis[i].c->nWater, u); }
+    for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nDeep + vis[i].c->nCut + vis[i].c->nCutDeep, vis[i].c->nWater, u); }
     for (auto& m : s.models.d) if (m.ghost && m.count) gfx::quadsTemp(gfx::P_GHOST, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     if (!s.palpha.empty()) { u.a = {0, 1, 0, 0}; gfx::quadsTemp(gfx::P_PALPHA, s.palpha.data(), sizeof(PVert), (int)s.palpha.size() / 4, u); }
     if (!s.padd.empty()) { u.a = {1, 3, 0, 0}; gfx::quadsTemp(gfx::P_PADD, s.padd.data(), sizeof(PVert), (int)s.padd.size() / 4, u); }

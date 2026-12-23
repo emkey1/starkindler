@@ -22,7 +22,7 @@ void World::worker() {
 void World::apply(Done& d) {
     inFlight--; if (d.epoch != epoch) return; Chunk& c = chunks[d.cz * NC + d.cx];
     if (d.type == 0) { c.data = d.data; c.generating = false; c.dirty = true; auto it = edits.find(d.cz * NC + d.cx); (void)it; return; }
-    c.meshing = false; gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nCut + c.nWater; c.vb = d.v.empty() ? 0 : gfx::newBuf(d.v.data(), d.v.size() * sizeof(TVert)); c.nOpaque = d.nO; c.nCut = d.nC; c.nWater = d.nW; c.minY = d.minY; c.maxY = d.maxY; if (!c.hasMesh) meshed++; c.hasMesh = true; quadsTotal += c.nOpaque + c.nCut + c.nWater;
+    c.meshing = false; gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater; c.vb = d.v.empty() ? 0 : gfx::newBuf(d.v.data(), d.v.size() * sizeof(TVert)); c.nOpaque = d.nO; c.nDeep = d.nOd; c.nCutDeep = d.nCd; c.nCut = d.nC; c.nWater = d.nW; c.minY = d.minY; c.maxY = d.maxY; if (!c.hasMesh) meshed++; c.hasMesh = true; quadsTotal += c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater;
 }
 void World::update(vec3 cam, int R) {
     if (!planet) return;
@@ -40,7 +40,7 @@ void World::update(vec3 cam, int R) {
         else if (o.y <= R * R) tryMesh(x, z);
     }
     if (!add.empty()) { { std::lock_guard<std::mutex> l(mu); for (size_t i = 0; i < add.size(); i++) if (i < urgentN) jobs.push_front(std::move(add[i])); else jobs.push_back(std::move(add[i])); } cv.notify_all(); }
-    static int tick = 0; if (++tick % 30 == 0) for (int i = 0; i < NC * NC; i++) { Chunk& c = chunks[i]; if (!c.data || c.meshing) continue; int dx = ((i % NC - ccx + NC * 3 / 2) & (NC - 1)) - NC / 2, dz = ((i / NC - ccz + NC * 3 / 2) & (NC - 1)) - NC / 2; if (dx * dx + dz * dz > (R + 4) * (R + 4)) { gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nCut + c.nWater; if (c.hasMesh) meshed--; c = Chunk(); } }
+    static int tick = 0; if (++tick % 30 == 0) for (int i = 0; i < NC * NC; i++) { Chunk& c = chunks[i]; if (!c.data || c.meshing) continue; int dx = ((i % NC - ccx + NC * 3 / 2) & (NC - 1)) - NC / 2, dz = ((i / NC - ccz + NC * 3 / 2) & (NC - 1)) - NC / 2; if (dx * dx + dz * dz > (R + 4) * (R + 4)) { gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater; if (c.hasMesh) meshed--; c = Chunk(); } }
 }
 bool World::readyAround(float x, float z, int r) const { int cx = (int)floorf(x / CS), cz = (int)floorf(z / CS); for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) if (!chunks[((cz + a) & (NC - 1)) * NC + ((cx + b) & (NC - 1))].hasMesh) return false; return true; }
 void World::finishAll(vec3 cam, int R) {
@@ -84,21 +84,21 @@ void World::mesh(const Job& j, Done& d) {
     flood(sky);
     for (size_t i = 0; i < N; i++) if (uint8_t l = BLOCKS[reg[i]].light) { blk[i] = l; q.push_back((int)i); }
     flood(blk);
-    static thread_local std::vector<TVert> vo, vc, vw; vo.clear(); vc.clear(); vw.clear(); float mn = WH, mxy = 0; const Planet* P = j.planet; bool lava = P->lava;
+    static thread_local std::vector<TVert> vo, vc, vw, vod, vcd; vo.clear(); vc.clear(); vw.clear(); vod.clear(); vcd.clear(); float mn = WH, mxy = 0; const Planet* P = j.planet; bool lava = P->lava;
     for (int y = 0; y < H; y++) for (int z = CS; z < 2 * CS; z++) for (int x = CS; x < 2 * CS; x++) {
-        int i = I(x, y, z); uint8_t b = reg[i]; if (!b) continue; const BlockDef& B = BLOCKS[b]; int lx = x - CS, lz = z - CS, wx = j.cx * CS + lx, wz = j.cz * CS + lz; uint32_t hs = hash3(wx, y, wz, 77); size_t before = vo.size() + vc.size() + vw.size();
+        int i = I(x, y, z); uint8_t b = reg[i]; if (!b) continue; const BlockDef& B = BLOCKS[b]; int lx = x - CS, lz = z - CS, wx = j.cx * CS + lx, wz = j.cz * CS + lz; uint32_t hs = hash3(wx, y, wz, 77); auto all = [&] { return vo.size() + vc.size() + vw.size() + vod.size() + vcd.size(); }; size_t before = all();
         if (B.flags & BF_PLANT) {
             float ox = ((hs & 15) - 7.5f) * 0.35f, oz = (((hs >> 4) & 15) - 7.5f) * 0.35f; uint8_t li = (uint8_t)(sky[i] << 4 | blk[i]), t = (uint8_t)(225 + (hs >> 8) % 30); float h = 0.85f + ((hs >> 12) & 7) * 0.04f;
-            for (int k = 0; k < 2; k++) for (int c = 0; c < 4; c++) { float u = (c == 0 || c == 3) ? 0.1f : 0.9f, v = c < 2 ? 0 : h; TVert t4; t4.x = (int16_t)((lx + u) * 32 + ox); t4.y = (int16_t)((y + v) * 32); t4.z = (int16_t)((lz + (k ? 1 - u : u)) * 32 + oz); t4.n = 6; t4.ao = c < 2 ? 190 : 255; t4.u = FUV[c][0]; t4.v = FUV[c][1]; t4.layer = B.side; t4.emis = B.emis; t4.r = t4.g = t4.b = t; t4.light = li; vc.push_back(t4); }
+            for (int k = 0; k < 2; k++) for (int c = 0; c < 4; c++) { float u = (c == 0 || c == 3) ? 0.1f : 0.9f, v = c < 2 ? 0 : h; TVert t4; t4.x = (int16_t)((lx + u) * 32 + ox); t4.y = (int16_t)((y + v) * 32); t4.z = (int16_t)((lz + (k ? 1 - u : u)) * 32 + oz); t4.n = 6; t4.ao = c < 2 ? 190 : 255; t4.u = FUV[c][0]; t4.v = FUV[c][1]; t4.layer = B.side; t4.emis = B.emis; t4.r = t4.g = t4.b = t; t4.light = li; (sky[i] ? vc : vcd).push_back(t4); }
         } else if (B.flags & BF_MODEL) {
             uint8_t li = (uint8_t)(sky[i] << 4 | blk[i]);
-            for (auto& m : blockModel(b)) for (int f = 0; f < 6; f++) for (int c = 0; c < 4; c++) { TVert t; int p[3]; for (int k = 0; k < 3; k++) p[k] = FC[f][c][k] ? m.b[k] : m.a[k]; t.x = (int16_t)(lx * 32 + p[0] * 2); t.y = (int16_t)(y * 32 + p[1] * 2); t.z = (int16_t)(lz * 32 + p[2] * 2); t.n = (uint8_t)f; t.ao = p[1] < 3 && f != 2 ? 170 : 255; int ua = f < 2 ? 2 : 0, va = (f == 2 || f == 3) ? 2 : 1; t.u = (uint8_t)std::min(16, std::max(0, p[ua])); t.v = (uint8_t)std::min(16, std::max(0, va == 1 ? 16 - p[1] : p[2])); t.layer = m.tex; t.emis = m.emis; t.r = t.g = t.b = 250; t.light = li; vo.push_back(t); }
+            for (auto& m : blockModel(b)) for (int f = 0; f < 6; f++) for (int c = 0; c < 4; c++) { TVert t; int p[3]; for (int k = 0; k < 3; k++) p[k] = FC[f][c][k] ? m.b[k] : m.a[k]; t.x = (int16_t)(lx * 32 + p[0] * 2); t.y = (int16_t)(y * 32 + p[1] * 2); t.z = (int16_t)(lz * 32 + p[2] * 2); t.n = (uint8_t)f; t.ao = p[1] < 3 && f != 2 ? 170 : 255; int ua = f < 2 ? 2 : 0, va = (f == 2 || f == 3) ? 2 : 1; t.u = (uint8_t)std::min(16, std::max(0, p[ua])); t.v = (uint8_t)std::min(16, std::max(0, va == 1 ? 16 - p[1] : p[2])); t.layer = m.tex; t.emis = m.emis; t.r = t.g = t.b = 250; t.light = li; (sky[i] ? vo : vod).push_back(t); }
         } else if (b == B_WATER) {
             bool top = y + 1 >= H || reg[i + W * W] != B_WATER; uint8_t li = (uint8_t)(sky[i] << 4 | blk[i]); if (lava) li |= 13;
             for (int f = 0; f < 6; f++) { if (f == 2 ? !top : false) continue; int ny = y + FN[f][1]; if (ny < 0) continue; uint8_t nb = ny >= H ? (uint8_t)B_AIR : reg[i + DI[f]]; if (nb == B_WATER || isOpaque(nb)) continue; if (f != 2 && f != 3 && !isPlant(nb) && nb != B_AIR && !(BLOCKS[nb].flags & (BF_CUTOUT | BF_MODEL))) continue;
                 for (int c = 0; c < 4; c++) { TVert t; t.x = (int16_t)((lx + FC[f][c][0]) * 32); t.y = (int16_t)((y + FC[f][c][1]) * 32 - (top && FC[f][c][1] ? 4 : 0)); t.z = (int16_t)((lz + FC[f][c][2]) * 32); t.n = (uint8_t)f; t.ao = 255; t.u = FUV[c][0]; t.v = FUV[c][1]; t.layer = TX_WATER; t.emis = 0; t.r = t.g = t.b = 255; t.light = li; vw.push_back(t); } }
         } else {
-            bool cut = B.flags & BF_CUTOUT; auto& out = cut ? vc : vo; float tint = 0.93f + (hs & 31) / 31.0f * 0.07f; float tr = tint, tg = tint, tb = tint;
+            bool cut = B.flags & BF_CUTOUT; float tint = 0.93f + (hs & 31) / 31.0f * 0.07f; float tr = tint, tg = tint, tb = tint;
             if (b == B_TOP || b == B_LEAF || b == B_LEAF2 || b == B_SAND || b == B_SNOW) { float n = gnoise2(wx / 16.0f, wz / 16.0f, 64, 4242) * 0.5f + gnoise2(wx / 64.0f, wz / 64.0f, 16, 4243) * 0.6f; float k = b == B_TOP ? 0.10f : 0.05f; tr *= 1 - k * 0.6f + n * k; tg *= 1 - k * 0.5f; tb *= 1 - k * 0.6f - n * k; }
             uint8_t R = (uint8_t)(sat(tr) * 255), G = (uint8_t)(sat(tg) * 255), Bc = (uint8_t)(sat(tb) * 255);
             for (int f = 0; f < 6; f++) {
@@ -110,11 +110,11 @@ void World::mesh(const Job& j, Done& d) {
                     bool vu = okv(ua, du), vv = okv(va, dv); int A = o + du * st[ua], C = o + dv * st[va], E = o + du * st[ua] + dv * st[va]; bool oa = vu && isOpaque(reg[A]), oc = vv && isOpaque(reg[C]), oe = vu && vv && isOpaque(reg[E]);
                     ao[c] = (oa && oc) ? 0 : 3 - oa - oc - oe; int s = sky[o], l = blk[o], n = 1; if (vu && !oa) { s += sky[A]; l += blk[A]; n++; } if (vv && !oc) { s += sky[C]; l += blk[C]; n++; } if (vu && vv && !oe && !(oa && oc)) { s += sky[E]; l += blk[E]; n++; } sl[c] = s * 16 / n; bl[c] = l * 16 / n;
                 }
-                static const uint8_t AO[4] = {70, 135, 198, 255}; uint8_t tx = f == 2 ? B.top : f == 3 ? B.bottom : B.side; int rot = (ao[0] + ao[2] < ao[1] + ao[3]) ? 1 : 0;
+                bool dark = sl[0] + 8 < 16 && sl[1] + 8 < 16 && sl[2] + 8 < 16 && sl[3] + 8 < 16; auto& out = cut ? (dark ? vcd : vc) : (dark ? vod : vo); static const uint8_t AO[4] = {70, 135, 198, 255}; uint8_t tx = f == 2 ? B.top : f == 3 ? B.bottom : B.side; int rot = (ao[0] + ao[2] < ao[1] + ao[3]) ? 1 : 0;
                 for (int c0 = 0; c0 < 4; c0++) { int c = (c0 + rot) & 3; TVert t; t.x = (int16_t)((lx + FC[f][c][0]) * 32); t.y = (int16_t)((y + FC[f][c][1]) * 32); t.z = (int16_t)((lz + FC[f][c][2]) * 32); t.n = (uint8_t)f; t.ao = AO[ao[c]]; t.u = FUV[c][0]; t.v = FUV[c][1]; t.layer = tx; t.emis = B.emis; t.r = R; t.g = G; t.b = Bc; t.light = (uint8_t)(std::min(15, (sl[c] + 8) / 16) << 4 | std::min(15, (bl[c] + 8) / 16)); out.push_back(t); }
             }
         }
-        if (vo.size() + vc.size() + vw.size() != before) { mn = std::min(mn, (float)y); mxy = std::max(mxy, y + 1.2f); }
+        if (all() != before) { mn = std::min(mn, (float)y); mxy = std::max(mxy, y + 1.2f); }
     }
-    d.nO = (int)vo.size() / 4; d.nC = (int)vc.size() / 4; d.nW = (int)vw.size() / 4; d.minY = mn; d.maxY = mxy; d.v.reserve(vo.size() + vc.size() + vw.size()); d.v.insert(d.v.end(), vo.begin(), vo.end()); d.v.insert(d.v.end(), vc.begin(), vc.end()); d.v.insert(d.v.end(), vw.begin(), vw.end());
+    d.nO = (int)vo.size() / 4; d.nOd = (int)vod.size() / 4; d.nC = (int)vc.size() / 4; d.nCd = (int)vcd.size() / 4; d.nW = (int)vw.size() / 4; d.minY = mn; d.maxY = mxy; d.v.reserve(vo.size() + vod.size() + vc.size() + vcd.size() + vw.size()); for (auto* l : {&vo, &vod, &vc, &vcd, &vw}) d.v.insert(d.v.end(), l->begin(), l->end());
 }
