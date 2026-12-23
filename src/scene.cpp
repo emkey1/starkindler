@@ -79,7 +79,7 @@ void Game::buildScene(Scene& s) {
     ModelBatch& b = s.models; if (!started) return;
     // the ship
     if (aboard || inSpace || (ship.sys == curSys && ship.planet == curPlanet)) { vec3 q = rel(ship.pos); if (length(q) < 260) { mat4 m = translate(q) * rotY(-ship.yaw) * rotX(ship.pitch) * rotZ(-ship.roll); addShip(b, m, inSpace || aboard ? 1 : skyAt(ship.pos + vec3(0, 3, 0)), aboard || inSpace ? 0.5f + 0.5f * sat(ship.speed / 60) : 0.08f, !ship.ok, 1); if (!ship.ok) { static Rng r(8); if (r.chance(0.12f)) parts.push_back({ship.pos + vec3(r.f(-0.6f, 0.6f), 1.8f, r.f(0.5f, 2.2f)), {r.f(-0.3f, 0.3f), 1.6f, r.f(-0.3f, 0.3f)}, {0.25f, 0.24f, 0.25f}, 3.2f, 3.2f, 0.42f, -0.2f, false}); } } }
-    if (inSpace) drawBases(s); else if (docked()) drawInside(s);
+    if (inSpace) drawBases(s); else if (docked()) drawInside(s); else drawSkyTraffic(s);
     if (!inSpace) {
         for (auto& m : mobs) { vec3 q = rel(m.pos); if (length(q) > 110) continue; float sk = skyAt(m.pos + vec3(0, 1, 0)); auto outlined = [&](vec3 col, float grow, float glow, float xray) { // a bright shell around it, and a silhouette wherever rock is in the way
                 size_t body = b.d.size(); if (m.kind == M_FAUNA) addFauna(b, m, q, sk); else addShade(b, m, q, sk); size_t end = b.d.size(); for (size_t i = body; i < end; i++) { b.d[i].late = true; if (xray > 0 && b.d[i].count) { ModelDraw see = b.d[i]; see.mode = 2; see.shadow = false; see.u.b = {col * 1.3f, xray}; b.d.push_back(see); } }
@@ -129,7 +129,7 @@ template <class F> void Game::serialize(F& f) {
     if (F::reading) { saved.clear(); for (uint32_t i = 0; i < n && f.ok; i++) { uint32_t k = 0; io(f, k); edits(saved[k]); } } else for (auto& s : saved) { uint32_t k = s.first; io(f, k); edits(s.second); }
 }
 // Everything 1.1 added sits after the old data, so older saves still load and older versions ignore it.
-void Game::clearExtras() { seen.clear(); wayOn = homeSet = petHave = riding = false; rideY = 0; bases.clear(); paint = 0; shellFor = 0; dockT = launchT = 0; creative = flying = false; job = Errand(); starT = 200; fallT = fallenT = 0; sold.clear(); mapDirty = true; tradePoi = -1; }
+void Game::clearExtras() { seen.clear(); wayOn = homeSet = petHave = riding = false; rideY = 0; mealT = 0; bases.clear(); paint = 0; shellFor = 0; dockT = launchT = 0; creative = flying = false; job = Errand(); starT = 200; fallT = fallenT = 0; sold.clear(); mapDirty = true; tradePoi = -1; }
 template <class F> void Game::extrasIO(F& f) {
     io(f, wayOn); io(f, way); io(f, wayWorld); io(f, homeSet); io(f, homeSys); io(f, homePlanet); io(f, homePos); io(f, petHave); io(f, petSeed); io(f, petBiome); io(f, petKind); io(f, petSize);
     uint32_t n = (uint32_t)seen.size(); io(f, n); if (F::reading) { seen.clear(); for (uint32_t i = 0; i < n && f.ok; i++) { uint32_t k = 0; io(f, k); io(f, seen[k]); } if (petHave) { if (petBiome < 0 || petBiome >= BIOME_COUNT) { petHave = false; return; } Planet p = makePlanet(petSeed, (Biome)petBiome); if (petKind >= 0 && petKind < (int)p.fauna.size()) petSp = p.fauna[(size_t)petKind]; else petHave = false; } } else for (auto& s : seen) { uint32_t k = s.first; io(f, k); io(f, s.second); }
@@ -157,6 +157,6 @@ void Game::frame(double dtD, Input& input) {
     }
     Input sub = input; float left = dt; int n = 0; while (left > 0.0005f && n++ < 8) { float h = std::min(left, 1 / 50.0f); tick(h, sub); left -= h; for (bool& b : sub.pressed) b = false; for (bool& b : sub.mpressed) b = false; sub.dx = sub.dy = sub.wheel = 0; }
     if (!started) world.update(camPos, viewDist); platCapture(captureWanted()); float danger = 0; for (auto& m : mobs) if (m.kind != M_FAUNA) danger = std::max(danger, sat(1 - length(vec3(wrapd(m.pos.x - pl.pos.x), m.pos.y - pl.pos.y, wrapd(m.pos.z - pl.pos.z))) / 30)); if (raid.active && raid.live) danger = std::max(danger, 0.5f);
-    audioState(docked() ? (int)LUSH : planet.biome, inSpace ? 0 : 1 - daylight(), danger, inSpace ? 1.0f : 0.0f, pl.jetting ? 1.0f : 0.0f, aboard || inSpace ? sat(ship.speed / 90) * 0.7f + 0.3f : 0, screen == UI_PAUSE ? volume * 0.4f : volume);
+    bool husk = docked() && planet.station == 2; audioState(husk ? (int)TOXIC : docked() ? (int)LUSH : planet.biome, inSpace ? 0 : husk ? 0.8f : docked() ? 0 : 1 - daylight(), danger, inSpace ? 1.0f : 0.0f, pl.jetting ? 1.0f : 0.0f, aboard || inSpace ? sat(ship.speed / 90) * 0.7f + 0.3f : 0, screen == UI_PAUSE ? volume * 0.4f : volume, docked() ? (husk ? 0.6f : 1.0f) : 0.0f);
     buildScene(scene); ui.clear(); buildUI(input); ren.draw(scene, ui);
 }

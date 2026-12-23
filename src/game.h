@@ -103,6 +103,7 @@ public:
     std::vector<Wraith> wraiths; std::vector<Bolt> bolts; float wraithT = 25, bayT = 0; int bayTurn = 0; void stepWraiths(float dt, Input& in); void drawWraiths(Scene& s); void uiSpaceThreats(); void towHome(); void stepBays(float dt); OwnBase* hereBase() { int i = curPlanet - AT_BASE - 1; return docked() && i >= 0 && i < (int)bases.size() ? &bases[(size_t)i] : nullptr; }
     bool shuttleTo(int sys); bool shuttleOk(int sys) const { return sealed() && planet.station == 1 && sys != curSys && stars[(size_t)sys].visited && (stars[(size_t)sys].lit || ownBaseAt(sys)); }
     int wardens() const { auto i = discovered.find(0xE8000000u); return i == discovered.end() ? 0 : (int)i->second; }
+    float mealT = 0; void drawSkyTraffic(Scene& s); vec3 baseInSky() const; std::string starBaseName() const; // a hot meal keeps you quick for a while
     int personNear() const; void talkTo(int i); bool seenBase() const { for (auto& l : codex) if (l.cat == "Space base") return true; return false; } int cracked() const { auto i = discovered.find(0xE7000000u); return i == discovered.end() ? 0 : (int)i->second; } bool ownBaseAt(int sys) const { for (auto& b : bases) if (b.sys == sys) return true; return false; }
     void drawBases(Scene& s); void drawBase(Scene& s, const SpaceBase& B); void drawInside(Scene& s); void addPerson(ModelBatch& b, vec3 at, float yaw, int look, float sky); void addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int paint); void uiShip();
     // creative mode: everything is free, nothing hurts, double-tap Space to fly
@@ -132,5 +133,5 @@ private:
 // sound: fire-and-forget events mixed on the audio thread
 enum Sfx { S_DIG, S_BREAK, S_PLACE, S_STEP, S_JUMP, S_HURT, S_PICK, S_CLICK, S_CRAFT, S_LASER, S_TURRET, S_SCAN, S_DISCOVER, S_KINDLE, S_ALARM, S_WARP, S_LAND, S_LAUNCH, S_DEATH, S_GROWL, S_CHIRP, S_SPLASH, S_DENY, S_COUNT };
 void sfx(Sfx s, float vol = 1, float pitch = 1, float pan = 0);
-void audioState(int biome, float night, float danger, float space, float jet, float engine, float volume); // called once per frame
+void audioState(int biome, float night, float danger, float space, float jet, float engine, float volume, float inside = 0); // called once per frame
 void audioMix(float* stereo, int frames, int rate);

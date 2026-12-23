@@ -20,7 +20,7 @@ struct Species { std::string name; int plan; float size; vec3 a, b; float neck, 
 enum PoiType { POI_RUIN, POI_WRECK, POI_MONOLITH, POI_DEADSPIRE, POI_GROVE, POI_POST, POI_COUNT };
 extern const char* POI_NAME[POI_COUNT];
 struct Poi { int type, x, y, z; };
-enum SpotKind { SPOT_MARKET, SPOT_SHIPS, SPOT_ERRANDS };
+enum SpotKind { SPOT_MARKET, SPOT_SHIPS, SPOT_ERRANDS, SPOT_BAR };
 struct Spot { int kind; ivec3 p; };                     // a counter inside a space base
 struct Person { vec3 a, b; float yaw; int look; float speed; }; // walks between a and b when speed is set
 struct Tree { int x, y, z, kind; uint32_t seed; };
