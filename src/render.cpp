@@ -5,6 +5,7 @@ void ModelBatch::begin(const mat4& m, float sky, float blk, float flash, float a
 static const int8_t BN[6][3] = {{127, 0, 0}, {-127, 0, 0}, {0, 127, 0}, {0, -127, 0}, {0, 0, 127}, {0, 0, -127}};
 static const uint8_t BC[6][4][3] = {{{1,0,1},{1,0,0},{1,1,0},{1,1,1}}, {{0,0,0},{0,0,1},{0,1,1},{0,1,0}}, {{0,1,1},{1,1,1},{1,1,0},{0,1,0}}, {{0,0,0},{1,0,0},{1,0,1},{0,0,1}}, {{0,0,1},{1,0,1},{1,1,1},{0,1,1}}, {{1,0,0},{0,0,0},{0,1,0},{1,1,0}}};
 void ModelBatch::box(vec3 a, vec3 b, vec3 c, float em, float al) {
+    if (inflate > 0) { a -= vec3(inflate); b += vec3(inflate); c = shell; em = shellGlow; }
     for (int f = 0; f < 6; f++) for (int k = 0; k < 4; k++) { EVert e; e.x = BC[f][k][0] ? b.x : a.x; e.y = BC[f][k][1] ? b.y : a.y; e.z = BC[f][k][2] ? b.z : a.z; e.nx = BN[f][0]; e.ny = BN[f][1]; e.nz = BN[f][2]; e.emis = (uint8_t)(sat(em) * 127); e.r = (uint8_t)(sat(c.x) * 255); e.g = (uint8_t)(sat(c.y) * 255); e.b = (uint8_t)(sat(c.z) * 255); e.a = (uint8_t)(sat(al) * 255); v.push_back(e); }
     d.back().count += 6;
 }
@@ -60,11 +61,14 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     f.misc.y = cut; if (!gfx::begin(f)) return; drawn = (int)vis.size(); DrawU u;
     gfx::target(gfx::T_SHADOW);
     for (auto& q : shv) { u.a = {q.o, 0}; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut && q.d < 70) gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, q.c->nOpaque, q.c->nCut, u); }
-    for (auto& m : s.models.d) if (m.shadow && m.count) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
+    for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     gfx::target(gfx::T_SCENE);
     for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); }
     for (auto& q : vis) if (q.c->nCut) { u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque, q.c->nCut, u); }
-    for (auto& m : s.models.d) if (!m.ghost && m.count) gfx::quadsTemp(gfx::P_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
+    auto models = [&](bool late) { for (auto& m : s.models.d) if (!m.ghost && !m.mode && m.late == late && m.count) gfx::quadsTemp(gfx::P_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); }; models(false);
+    for (auto& m : s.models.d) if (m.mode == 2 && m.count) gfx::quadsTemp(gfx::P_XRAY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); // enemies show through everything drawn so far
+    for (auto& m : s.models.d) if (m.mode == 1 && m.count) gfx::quadsTemp(gfx::P_OUTLINE, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
+    models(true);
     if (P && farOk) for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) { vec3 o(wrapd(bx * 128.0f + 64 - s.cam.x) - 64, -s.cam.y, wrapd(bz * 128.0f + 64 - s.cam.z) - 64); float far2 = sqrtf(std::max(fabsf(o.x), fabsf(o.x + 128)) * std::max(fabsf(o.x), fabsf(o.x + 128)) + std::max(fabsf(o.z), fabsf(o.z + 128)) * std::max(fabsf(o.z), fabsf(o.z + 128))); if (far2 < cut) continue; if (!fr.box(o + vec3(0, 6 - far2 * far2 * curv, 0), o + vec3(128, 116, 128))) continue; u.model = translate(o); gfx::quads(gfx::P_FAR, farVb, (bz * 8 + bx) * 256, 256, u); }
     gfx::fullscreen(gfx::P_SKY, u, gfx::T_COUNT, gfx::T_COUNT, gfx::T_COUNT);
     for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nCut, vis[i].c->nWater, u); }

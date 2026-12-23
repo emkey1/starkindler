@@ -204,6 +204,7 @@ static const char* GL_ENTITY_FS = V(
         vec3 c = al * lightAt(n, wp, uA.x, uA.y, 1.0, sh) + al * em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), uA.z);
         o = vec4(applyFog(c, wp), uA.w);
     });
+static const char* GL_XRAY_FS = V(in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; void main() { o = vec4(uB.rgb, uB.w); });
 static const char* GL_FAR_FS = V(
     in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o;
     void main() {
@@ -310,6 +311,7 @@ fragment vec4 entity_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], co
     vec3 c = al * lightAt(F, n, i.wp, D.a.x, D.a.y, 1.0, sh) + al * i.em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), D.a.z);
     return vec4(applyFog(F, c, i.wp), D.a.w);
 }
+fragment vec4 xray_fs(EOut i [[stage_in]], constant DrawT& D [[buffer(2)]]) { return vec4(D.b.rgb, D.b.w); }
 fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]]) {
     if (length(i.wp.xz) < F.misc.y) discard_fragment();
     vec3 n = normalize(i.nrm), al = i.col.rgb; al *= al;

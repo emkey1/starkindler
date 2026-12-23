@@ -41,7 +41,7 @@ struct Frame {            // std140-compatible: only vec4 and mat4
 struct DrawU { mat4 model; vec4 a, b; };
 
 namespace gfx {
-enum Pipe { P_TERRAIN, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_BRIGHT, P_BLUR, P_FINAL, P_COUNT };
+enum Pipe { P_TERRAIN, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_XRAY, P_OUTLINE, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_BRIGHT, P_BLUR, P_FINAL, P_COUNT };
 enum Target { T_SHADOW, T_SCENE, T_B0A, T_B0B, T_B1A, T_B1B, T_BACK, T_COUNT };
 typedef uint32_t Buf;
 Buf newBuf(const void* data, size_t bytes);

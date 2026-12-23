@@ -3,9 +3,10 @@
 #include "world.h"
 
 struct Body { vec3 pos; float radius; vec3 a, b, c; float seed, ring, sea; }; // camera-relative planet or moon
-struct ModelDraw { int first, count; DrawU u; bool shadow, ghost; };
+struct ModelDraw { int first, count; DrawU u; bool shadow, ghost; uint8_t mode = 0; bool late = false; }; // mode: 0 normal, 1 outline shell, 2 silhouette through walls
 struct ModelBatch {     // boxes collected each frame for creatures, ships, machines...
     std::vector<EVert> v; std::vector<ModelDraw> d;
+    float inflate = 0; vec3 shell; float shellGlow = 0; // while inflate > 0, boxes grow and take the shell colour
     void clear() { v.clear(); d.clear(); }
     void begin(const mat4& m, float sky, float blk, float flash = 0, float alpha = 1, vec3 tint = vec3(1), bool shadow = true);
     void box(vec3 a, vec3 b, vec3 col, float emis = 0, float alpha = 1);

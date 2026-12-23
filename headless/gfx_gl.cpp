@@ -54,7 +54,7 @@ bool glInitHeadless() {
 #define LD(T, n) n = (T)eglGetProcAddress(#n); if (!n) { fprintf(stderr, "missing %s\n", #n); return false; }
     FUNCS(LD)
     glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE); glGenVertexArrays(1, &vao); glBindVertexArray(vao);
-    mk(gfx::P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(gfx::P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(gfx::P_WATER, GL_TERRAIN_VS, GL_WATER_FS); mk(gfx::P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS); mk(gfx::P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS);
+    mk(gfx::P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(gfx::P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(gfx::P_WATER, GL_TERRAIN_VS, GL_WATER_FS); mk(gfx::P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS); mk(gfx::P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS); mk(gfx::P_XRAY, GL_ENTITY_VS, GL_XRAY_FS); mk(gfx::P_OUTLINE, GL_ENTITY_VS, GL_ENTITY_FS);
     mk(gfx::P_FAR, GL_ENTITY_VS, GL_FAR_FS); mk(gfx::P_SKY, GL_FULL_VS, GL_SKY_FS); mk(gfx::P_PADD, GL_PART_VS, GL_PART_FS); mk(gfx::P_PALPHA, GL_PART_VS, GL_PART_FS); mk(gfx::P_UI, GL_UI_VS, GL_UI_FS);
     mk(gfx::P_SH_TERRAIN, "layout(location=0) in vec3 p; void main(){ gl_Position = F.shadowVP * vec4(p/32.0+uA.xyz,1.0); }", "void main(){}", false);
     mk(gfx::P_SH_ENTITY, "layout(location=0) in vec3 p; void main(){ gl_Position = F.shadowVP * vec4((uModel*vec4(p,1.0)).xyz,1.0); }", "void main(){}", false);
@@ -87,10 +87,10 @@ void target(Target t) {
 }
 static void state(Pipe p, const DrawU& d) {
     glUseProgram(prog[p].id); if (prog[p].m >= 0) glUniformMatrix4fv(prog[p].m, 1, GL_FALSE, d.model.m); if (prog[p].a >= 0) glUniform4fv(prog[p].a, 1, &d.a.x); vec4 b = d.b; if (p == P_CUTOUT) b.x = 1; else if (p == P_TERRAIN) b.x = 0; if (prog[p].b >= 0) glUniform4fv(prog[p].b, 1, &b.x);
-    bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST;
+    bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_XRAY || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY || p == P_OUTLINE;
     if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND); if (p == P_PADD) glBlendFunc(GL_SRC_ALPHA, GL_ONE); else glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (depthT) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDepthMask(depthW ? GL_TRUE : GL_FALSE);
-    if (cull) { glEnable(GL_CULL_FACE); glCullFace(GL_BACK); glFrontFace(GL_CCW); } else glDisable(GL_CULL_FACE);
+    if (depthT) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(p == P_XRAY ? GL_GREATER : GL_LEQUAL); glDepthMask(depthW ? GL_TRUE : GL_FALSE);
+    if (cull) { glEnable(GL_CULL_FACE); glCullFace(p == P_OUTLINE ? GL_FRONT : GL_BACK); glFrontFace(GL_CCW); } else glDisable(GL_CULL_FACE);
     if (p == P_SH_TERRAIN || p == P_SH_ENTITY) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.0f); } else glDisable(GL_POLYGON_OFFSET_FILL);
 }
 static void attribs(Pipe p, size_t base) {
@@ -98,7 +98,7 @@ static void attribs(Pipe p, size_t base) {
     for (int i = 0; i < 4; i++) glDisableVertexAttribArray(i);
     switch (p) {
         case P_TERRAIN: case P_CUTOUT: case P_WATER: case P_SH_TERRAIN: A(0, 3, GL_SHORT, 16, 0); A(1, 2, GL_UNSIGNED_BYTE, 16, 6); A(2, 4, GL_UNSIGNED_BYTE, 16, 8); A(3, 4, GL_UNSIGNED_BYTE, 16, 12); break;
-        case P_ENTITY: case P_GHOST: case P_FAR: case P_SH_ENTITY: A(0, 3, GL_FLOAT, 20, 0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_BYTE, GL_FALSE, 20, (void*)(base + 12)); A(2, 4, GL_UNSIGNED_BYTE, 20, 16); break;
+        case P_ENTITY: case P_GHOST: case P_XRAY: case P_OUTLINE: case P_FAR: case P_SH_ENTITY: A(0, 3, GL_FLOAT, 20, 0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_BYTE, GL_FALSE, 20, (void*)(base + 12)); A(2, 4, GL_UNSIGNED_BYTE, 20, 16); break;
         case P_PADD: case P_PALPHA: A(0, 3, GL_FLOAT, 24, 0); A(1, 2, GL_FLOAT, 24, 12); A(2, 4, GL_UNSIGNED_BYTE, 24, 20); break;
         case P_UI: A(0, 2, GL_FLOAT, 24, 0); A(1, 2, GL_FLOAT, 24, 8); A(2, 4, GL_UNSIGNED_BYTE, 24, 16); A(3, 1, GL_FLOAT, 24, 20); break;
         default: break;

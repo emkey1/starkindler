@@ -13,7 +13,7 @@
 
 static id<MTLDevice> dev; static id<MTLCommandQueue> queue; static CAMetalLayer* layer;
 static id<MTLRenderPipelineState> pipes[gfx::P_COUNT];
-static id<MTLDepthStencilState> dsWrite, dsRead, dsNone;
+static id<MTLDepthStencilState> dsWrite, dsRead, dsNone, dsHidden;
 static id<MTLBuffer> quadIx, ring[3]; static size_t ringPos; static int slot;
 static id<MTLCommandBuffer> inflight[3], cmd;
 static id<MTLRenderCommandEncoder> enc;
@@ -48,13 +48,13 @@ bool gfxMetalInit(CAMetalLayer* l) {
     if (!lib) { lastError = std::string("shaders: ") + (e ? [[e localizedDescription] UTF8String] : "?"); return false; }
     const MTLPixelFormat H = MTLPixelFormatRGBA16Float, B = MTLPixelFormatBGRA8Unorm, X = MTLPixelFormatInvalid; bool ok = true;
     ok &= makePipe(lib, gfx::P_TERRAIN, @"terrain_vs", @"terrain_fs", H, true, 0) && makePipe(lib, gfx::P_CUTOUT, @"terrain_vs", @"cutout_fs", H, true, 0) && makePipe(lib, gfx::P_WATER, @"terrain_vs", @"water_fs", H, true, 1);
-    ok = ok && makePipe(lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
+    ok = ok && makePipe(lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(lib, gfx::P_XRAY, @"entity_vs", @"xray_fs", H, true, 1) && makePipe(lib, gfx::P_OUTLINE, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
     ok = ok && makePipe(lib, gfx::P_PADD, @"part_vs", @"part_fs", H, true, 2) && makePipe(lib, gfx::P_PALPHA, @"part_vs", @"part_fs", H, true, 1) && makePipe(lib, gfx::P_UI, @"ui_vs", @"ui_fs", B, false, 1);
     ok = ok && makePipe(lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0);
     ok = ok && makePipe(lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0);
     if (!ok) return false;
     MTLDepthStencilDescriptor* ds = [[MTLDepthStencilDescriptor alloc] init]; ds.depthCompareFunction = MTLCompareFunctionLessEqual; ds.depthWriteEnabled = YES; dsWrite = [dev newDepthStencilStateWithDescriptor:ds];
-    ds.depthWriteEnabled = NO; dsRead = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionAlways; dsNone = [dev newDepthStencilStateWithDescriptor:ds];
+    ds.depthWriteEnabled = NO; dsRead = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionGreater; dsHidden = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionAlways; dsNone = [dev newDepthStencilStateWithDescriptor:ds];
     std::vector<uint32_t> ix; ix.reserve(MAX_QUADS * 6); for (uint32_t q = 0; q < MAX_QUADS; q++) for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) ix.push_back(q * 4 + k);
     quadIx = [dev newBufferWithBytes:ix.data() length:ix.size() * 4 options:MTLResourceStorageModeShared];
     for (int i = 0; i < 3; i++) ring[i] = [dev newBufferWithLength:RING options:MTLResourceStorageModeShared];
@@ -106,7 +106,7 @@ void target(Target t) {
 }
 static void state(Pipe p, const DrawU& d) {
     [enc setRenderPipelineState:pipes[p]]; bool post = p >= P_BRIGHT || p == P_UI, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA;
-    [enc setDepthStencilState:post ? dsNone : (blend || p == P_SKY) ? dsRead : dsWrite]; [enc setCullMode:(p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST) ? MTLCullModeBack : MTLCullModeNone];
+    [enc setDepthStencilState:post ? dsNone : p == P_XRAY ? dsHidden : (blend || p == P_SKY) ? dsRead : dsWrite]; [enc setCullMode:p == P_OUTLINE ? MTLCullModeFront : (p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY) ? MTLCullModeBack : MTLCullModeNone];
     [enc setVertexBytes:&d length:sizeof d atIndex:2]; [enc setFragmentBytes:&d length:sizeof d atIndex:2];
 }
 void quads(Pipe p, Buf vb, int first, int n, const DrawU& d) {
