@@ -1,0 +1,48 @@
+// The voxel world of one planet: chunk streaming on worker threads, lighting, meshing, edits.
+#pragma once
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include "gfx.h"
+#include "planet.h"
+
+struct ChunkData { uint8_t b[CS * CS * WH]; };
+struct Chunk {
+    std::shared_ptr<const ChunkData> data;
+    bool generating = false, meshing = false, dirty = true, urgent = false, hasMesh = false;
+    gfx::Buf vb = 0; int nOpaque = 0, nCut = 0, nWater = 0; float minY = 0, maxY = WH;
+};
+struct RayHit { bool hit = false; ivec3 p, n; uint8_t block = 0; float dist = 0; };
+typedef std::unordered_map<int, std::unordered_map<uint16_t, uint8_t>> Edits; // chunk -> (cell -> block)
+
+class World {
+public:
+    World(); ~World();
+    void load(const Planet* p, const Edits& e);  // p must be prepared and outlive the world
+    void unload();
+    void update(vec3 cam, int radius);           // main thread, once per frame
+    bool readyAround(float x, float z, int r) const;
+    void finishAll(vec3 cam, int radius);        // blocks until everything in range is meshed (tests, loading)
+
+    uint8_t get(int x, int y, int z) const;
+    void set(int x, int y, int z, uint8_t b, bool record = true);
+    bool solid(int x, int y, int z) const { return isSolid(get(x, y, z)); }
+    int groundY(float x, float z, int from = WH - 1) const; // y of the first free cell above ground
+    int lightAt(int x, int y, int z) const;       // rough: is there open sky above?
+    RayHit raycast(vec3 o, vec3 d, float maxDist, bool plants = true) const;
+
+    const Planet* planet = nullptr;
+    Edits edits;
+    std::vector<Chunk> chunks;
+    int meshed = 0, inFlight = 0; size_t quadsTotal = 0;
+private:
+    struct Job { int type, cx, cz, epoch; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
+    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data; std::vector<TVert> v; int nO, nC, nW; float minY, maxY; };
+    void worker();
+    static void mesh(const Job& j, Done& d);
+    void apply(Done& d);
+    std::vector<std::thread> threads; std::mutex mu; std::condition_variable cv, cvDone; std::deque<Job> jobs; std::deque<Done> done; bool stop = false; int epoch = 0;
+    std::vector<ivec3> order; int orderR = -1;
+};

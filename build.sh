@@ -1,0 +1,11 @@
+#!/bin/bash
+# Builds Starkindler.app on a Mac. Needs the Xcode command line tools (xcode-select --install).
+set -e
+cd "$(dirname "$0")"
+APP=build/Starkindler.app; OBJ=build/obj-mac; mkdir -p "$OBJ" "$APP/Contents/MacOS" "$APP/Contents/Resources"
+FLAGS="-std=c++20 -O2 -fobjc-arc -mmacosx-version-min=11.0 -Wno-deprecated-declarations"
+ls src/*.cpp mac/*.mm | xargs -P "$(sysctl -n hw.ncpu)" -I{} sh -c "echo '  {}'; clang++ $FLAGS -c {} -o $OBJ/\$(basename {}).o"
+clang++ $FLAGS $OBJ/*.o -o "$APP/Contents/MacOS/Starkindler" -framework Cocoa -framework CoreGraphics -framework Metal -framework QuartzCore -framework AudioToolbox
+cp mac/Info.plist "$APP/Contents/Info.plist"; cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+codesign --force -s - "$APP"
+echo "Built $APP. Run it with: open $APP"

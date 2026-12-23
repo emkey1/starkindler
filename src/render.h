@@ -1,0 +1,31 @@
+// Scene rendering: camera, sun and sky, shadow map, terrain, models, particles, post effects.
+#pragma once
+#include "world.h"
+
+struct Body { vec3 pos; float radius; vec3 a, b, c; float seed, ring, sea; }; // camera-relative planet or moon
+struct ModelDraw { int first, count; DrawU u; bool shadow, ghost; };
+struct ModelBatch {     // boxes collected each frame for creatures, ships, machines...
+    std::vector<EVert> v; std::vector<ModelDraw> d;
+    void clear() { v.clear(); d.clear(); }
+    void begin(const mat4& m, float sky, float blk, float flash = 0, float alpha = 1, vec3 tint = vec3(1), bool shadow = true);
+    void box(vec3 a, vec3 b, vec3 col, float emis = 0, float alpha = 1);
+    void box(const mat4& m, vec3 a, vec3 b, vec3 col, float emis = 0, float alpha = 1);
+};
+struct Scene {
+    const Planet* planet = nullptr; World* world = nullptr; // null in open space
+    vec3 cam, fwd{0, 0, -1}, up{0, 1, 0}; float fov = 1.2f, time = 0, tod = 0.15f;
+    vec3 starCol{1, 0.96f, 0.88f}; float starSize = 0.045f, starDist = 1e6f; vec3 sunDir{0, 1, 0};
+    std::vector<Body> bodies; vec3 nebA, nebB; float hush = 0, storm = 0;
+    int viewDist = 10; float altitude = 0, flash = 0, exposure = 1; bool lamp = false, underwater = false; float hurt = 0; vec3 hurtCol{0.6f, 0.05f, 0.02f};
+    ModelBatch models; std::vector<PVert> padd, palpha;
+};
+class Renderer {
+public:
+    void setPlanet(const Planet* p);     // builds textures and the distant terrain
+    void draw(Scene& s, const std::vector<UVert>& ui);
+    mat4 vp; vec3 camRel(vec3 w, vec3 cam) const { return {wrapd(w.x - cam.x), w.y - cam.y, wrapd(w.z - cam.z)}; }
+    std::vector<uint8_t> tex; int drawn = 0; float curv = 0;
+    bool project(vec3 rel, float w, float h, float& x, float& y) const;
+private:
+    gfx::Buf farVb = 0; bool farOk = false;
+};

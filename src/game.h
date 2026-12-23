@@ -1,0 +1,96 @@
+// Game state and rules: player, inventory, ship, creatures, outposts, galaxy and the Hush.
+#pragma once
+#include <array>
+#include <functional>
+#include "platform.h"
+#include "render.h"
+
+struct Slot { uint8_t item = 0; int n = 0; };
+constexpr int INV = 36, HOT = 9, STACK = 99;
+
+struct Tech { const char* name; const char* desc; int cost; int pre; int branch; }; // branch 0 explorer, 1 builder, 2 warden
+enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TECH_N };
+extern const Tech TECHS[TECH_N];
+
+struct StarSys {
+    std::string name; vec2 pos; uint32_t seed = 0; vec3 col; int nPlanets = 0; uint32_t pseed[5] = {}; int pbiome[5] = {}; std::string pname[5];
+    bool visited = false, known = false, lit = false, core = false; float hush = 0; bool source = false; std::vector<int> links; int raids = 0;
+};
+struct Mach { uint8_t type; ivec3 p; int mode = 0; float cd = 0, yaw = 0, pitch = 0; };
+struct Outpost {
+    int sys = 0, planet = 0; ivec3 spire; bool kindled = false; float hp = 100, maxHp = 100; std::vector<Mach> m; std::string name;
+    float supply = 0, demand = 0, eff = 1, acc[8] = {}; int count(uint8_t t) const { int n = 0; for (auto& q : m) n += q.type == t; return n; }
+};
+struct Raid { bool active = false; int outpost = -1; float eta = 0; float strength = 0; int wave = 0, toSpawn = 0; float spawnCd = 0; bool live = false; };
+enum MobKind { M_FAUNA, M_CRAWLER, M_WISP, M_BRUTE };
+struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false; int stuck = 0; };
+struct Part { vec3 p, v; vec3 c; float life, max, size, grav; bool add; };
+struct Beam { vec3 a, b; vec3 c; float life, w; };
+struct Toast { std::string s; vec3 c; float t; };
+struct Marker { vec3 p; std::string s; vec3 c; float t; };
+
+struct Player {
+    vec3 pos, vel; float yaw = 0, pitch = 0, hp = 100, suit = 100, jet = 1, eye = 1.62f, walk = 0, hurtT = 99, step = 0, safe = 0, lastHit = 0, hitYaw = 0, hitT = 9; bool ground = false, water = false, headWater = false, jetting = false, lamp = false, sprint = false;
+    std::array<Slot, INV> inv; int sel = 0; float mine = 0, cool = 0, fallV = 0; ivec3 mineAt; bool mining = false; float swing = 0;
+};
+enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
+struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
+enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO };
+
+struct BodySpace { vec3 pos; float radius; int planet; };
+struct Quest { std::string title, hint; float progress = -1; };
+
+class Game {
+public:
+    Game();
+    // lifecycle
+    void newGame(uint32_t seed); bool save(); bool loadSave(); bool hasSave() const;
+    void frame(double dt, Input& in);
+    void tick(float dt, Input& in);               // simulation only, used by the bots too
+    void buildScene(Scene& s); void buildUI(Input& in);
+
+    // world access
+    World world; Planet planet; Renderer ren; std::vector<UVert> ui; Scene scene;
+    uint32_t seed = 1; float time = 0, tod = 0.10f, playTime = 0; bool started = false; Screen screen = UI_TITLE; int viewDist = 12;
+    Player pl; Ship ship; ShipMode mode = SH_PARKED; bool aboard = false; int curSys = 0, curPlanet = 0; bool inSpace = false; float fade = 0, storm = 0, stormT = 60; bool stormOn = false;
+    std::vector<StarSys> stars; std::vector<Outpost> posts; std::array<int, 256> vault{}; Raid raid; float cycleT = 0; int cycle = 0; int lumen = 0; std::array<bool, TECH_N> tech{};
+    std::unordered_map<uint32_t, Edits> saved; // per planet seed
+    std::unordered_map<uint32_t, float> discovered; // hashed ids
+    struct Log { std::string cat, name, text; }; std::vector<Log> codex;
+    std::vector<Mob> mobs; std::vector<Part> parts; std::vector<Beam> beams; std::vector<Toast> toasts; std::vector<Marker> markers; float scanT = 0; vec3 scanPos; int won = 0; float sens = 1, volume = 0.8f; int stat[8] = {}; // 0 blocks mined 1 placed 2 kills 3 discoveries 4 stars lit 5 launches 6 jumps 7 crafted
+    int consolePost = -1, mapSel = -1, craftCat = 0; Slot held; float shake = 0; int questDone = 0; float firstRaid = -1; bool everLit = false; int boardedPlanet = -1; vec3 camPos, camFwd{0, 0, -1}, camUp{0, 1, 0}; bool muteHints = false; std::string endText; float endT = 0; int gameSpeed = 1;
+    std::vector<BodySpace> spaceBodies;
+    // opening, first steps and one-time tips
+    bool skipIntro = false, lampAuto = true; int foes = 1; void setFoes(int v); void prefs(bool write); float foeDmg() const { return foes == 1 ? 0.45f : 1; } // enemies: 0 off, 1 gentle, 2 fierce
+    std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
+    int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
+    enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH };
+    void endIntro(); void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
+
+    // inventory
+    int count(uint8_t item) const; bool give(uint8_t item, int n, bool toast = true); bool take(uint8_t item, int n); bool canCraft(const Recipe& r) const; bool craft(int recipe, int times = 1); int have(uint8_t item) const; // backpack + vault when linked
+    bool vaultLinked() const;
+    // actions
+    void enterPlanet(int sys, int p, vec3 at, bool flying); void leaveToSpace(); bool warp(int sys); float jumpRange() const; bool canReach(int a, int b) const;
+    void boardShip(); void leaveShip(); void beginLanding(); void use(); RayHit aimUse() const; bool place(); void breakBlock(ivec3 p, bool drop); void scan(); void discover(uint32_t id, const char* cat, const std::string& name, const std::string& text, int reward);
+    int postAt(int sys, int pl) const; int postNear(vec3 p, float r) const; void refreshPost(Outpost& o); bool kindle(int post); void damageSpire(int post, float d); float defence(const Outpost& o) const; bool research(int t);
+    void hushStep(); void startRaid(int post); void resolveRaidAway(); void spawnShade(vec3 near, float strength, bool isRaid); void hurtPlayer(float d, const char* why); void respawn();
+    void toast(const std::string& s, vec3 c = vec3(1, 0.95f, 0.85f)); void burst(vec3 p, vec3 c, int n, float sp, float life, float size, bool add, float grav = 12); Quest quest() const; int litCount() const; int darkCount() const;
+    vec3 eyePos() const { return pl.pos + vec3(0, pl.eye, 0); } vec3 look() const { return vec3(sinf(pl.yaw) * cosf(pl.pitch), sinf(pl.pitch), -cosf(pl.yaw) * cosf(pl.pitch)); }
+    vec3 shipFwd() const { return vec3(sinf(ship.yaw) * cosf(ship.pitch), sinf(ship.pitch), -cosf(ship.yaw) * cosf(ship.pitch)); }
+    vec3 sunDir() const; float daylight() const { return smooth(-0.10f, 0.15f, sunDir().y); } int exoticOf(int biome) const { return I_EXO0 + biome; } int targetPlanet() const;
+    bool collide(vec3 p, float hw, float h) const; void moveBox(vec3& p, vec3& v, float hw, float h, float dt, bool& ground, bool stepUp) const; bool captureWanted() const { return started && screen == UI_NONE; }
+private:
+    void addShip(ModelBatch& b, const mat4& m, float sky, float glow, bool wreck, float gear); void addFauna(ModelBatch& b, const Mob& m, vec3 rel, float sky); void addShade(ModelBatch& b, const Mob& m, vec3 rel, float sky); float skyAt(vec3 p) const; void quadBeam(std::vector<PVert>& out, vec3 a, vec3 b, float w, vec3 c, float alpha) const; void bill(std::vector<PVert>& out, vec3 p, float sz, vec3 c, float alpha) const; void titlePlanet(); int titleState = 0; vec3 camR{1, 0, 0}, camU{0, 1, 0};
+    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt); void setupSpace(); void crash(); template <class F> void serialize(F& io); float spawnT = 0, dustT = 0, autosave = 0;
+    // ui helpers
+    void rect(float x, float y, float w, float h, vec4 c); void grad(float x, float y, float w, float h, vec4 a, vec4 b); void frameBox(float x, float y, float w, float h, vec4 c, float t = 1); float text(float x, float y, float s, const std::string& t, vec4 c, int align = 0, int font = 0); float textW(const std::string& t, float s, int font = 0) const; float wrap(float x, float y, float w, float s, const std::string& t, vec4 c, float lh = 1.3f); void icon(int item, float x, float y, float s, float a = 1); bool button(float x, float y, float w, float h, const std::string& t, bool on = true, bool hot = false); void panel(float x, float y, float w, float h, const char* title); bool over(float x, float y, float w, float h) const; void slot(int i, float x, float y, float s, bool sel); void bar(float x, float y, float w, float h, float v, vec4 c); void line(float x0, float y0, float x1, float y1, float w, vec4 c); void disc(float x, float y, float r, vec4 c, int n = 24);
+    void uiHud(); void uiTitle(); void uiPause(); void uiInv(); void uiTech(); void uiMap(); void uiCodex(); void uiConsole(); void uiEnd(); void uiHelp(); void uiVault(); void uiIntro(); void uiThreats(); void tri(float x0, float y0, float x1, float y1, float x2, float y2, vec4 c); void uiTutorial(); void introScene(Scene& s); float keyCap(float x, float y, const std::string& k, float s, vec4 c); void costRow(const std::vector<Ingr>& in, float x, float y); Input* in = nullptr; bool clickUsed = false, hudShadow = false; float invScroll = 0, codexScroll = 0; std::string tipT, tipB; void tooltip(); float W = 0, H = 0; void prompt(const std::string& key, const std::string& what, float y); void compass(); vec2 mapPos(int i, float cx, float cy, float R) const;
+};
+
+// sound: fire-and-forget events mixed on the audio thread
+enum Sfx { S_DIG, S_BREAK, S_PLACE, S_STEP, S_JUMP, S_HURT, S_PICK, S_CLICK, S_CRAFT, S_LASER, S_TURRET, S_SCAN, S_DISCOVER, S_KINDLE, S_ALARM, S_WARP, S_LAND, S_LAUNCH, S_DEATH, S_GROWL, S_CHIRP, S_SPLASH, S_DENY, S_COUNT };
+void sfx(Sfx s, float vol = 1, float pitch = 1, float pan = 0);
+void audioState(int biome, float night, float danger, float space, float jet, float engine, float volume); // called once per frame
+void audioMix(float* stereo, int frames, int rate);

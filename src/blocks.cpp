@@ -1,0 +1,224 @@
+#include "blocks.h"
+#define S BF_SOLID
+#define O (BF_SOLID | BF_OPAQUE)
+#define N BF_NATURAL
+const BlockDef BLOCKS[B_COUNT] = {
+    {"Air", 0, 0, 0, 0, 0, 0, 0, 0, 0, ""},
+    {"Stone", TX_STONE, TX_STONE, TX_STONE, O | N, 0, 0, 1.0f, B_STONE, 1, "Common rock. Cuts into brick."},
+    {"Dark Rock", TX_ROCK2, TX_ROCK2, TX_ROCK2, O | N, 0, 0, 1.3f, B_STONE, 1, "Dense banded rock."},
+    {"Subsoil", TX_SUB, TX_SUB, TX_SUB, O | N, 0, 0, 0.45f, B_SUB, 1, "Loose ground."},
+    {"Topsoil", TX_TOP, TX_TOPSIDE, TX_SUB, O | N, 0, 0, 0.5f, B_TOP, 1, "Living ground."},
+    {"Sand", TX_SAND, TX_SAND, TX_SAND, O | N, 0, 0, 0.4f, B_SAND, 1, "Melts into glass."},
+    {"Snow", TX_SNOW, TX_SNOWSIDE, TX_SUB, O | N, 0, 0, 0.35f, B_SNOW, 1, "Packed snow."},
+    {"Ice", TX_ICE, TX_ICE, TX_ICE, O | N, 0, 0, 0.7f, B_ICE, 1, "Clear old ice."},
+    {"Mantle", TX_BEDROCK, TX_BEDROCK, TX_BEDROCK, O, 0, 0, 1e9f, 0, 0, "Nothing digs through this."},
+    {"Water", TX_WATER, TX_WATER, TX_WATER, 0, 0, 0, 1e9f, 0, 0, ""},
+    {"Timber", TX_LOGTOP, TX_LOG, TX_LOGTOP, O | N, 0, 0, 0.8f, B_LOG, 1, "Cut into planks, or burn for fiber."},
+    {"Leaves", TX_LEAF, TX_LEAF, TX_LEAF, S | BF_CUTOUT | N, 0, 0, 0.2f, I_FIBER, 1, ""},
+    {"Leaves", TX_LEAF2, TX_LEAF2, TX_LEAF2, S | BF_CUTOUT | N, 0, 0, 0.2f, I_FIBER, 1, ""},
+    {"Giant Cap", TX_CAP, TX_CAP, TX_STALK, O | N, 0, 0, 0.35f, I_FIBER, 2, ""},
+    {"Stalk", TX_STALK, TX_STALK, TX_STALK, O | N, 0, 0, 0.5f, I_FIBER, 2, ""},
+    {"Spire Crystal", TX_CRYSTAL, TX_CRYSTAL, TX_CRYSTAL, O | N, 7, 70, 1.0f, B_CRYSTAL, 1, "Hums when you lean on it."},
+    {"Tuft", TX_TUFT, TX_TUFT, TX_TUFT, BF_PLANT | N, 0, 0, 0.05f, I_FIBER, 1, ""},
+    {"Bloom", TX_FLOWER, TX_FLOWER, TX_FLOWER, BF_PLANT | N, 0, 0, 0.05f, I_FIBER, 2, ""},
+    {"Fern", TX_FERN, TX_FERN, TX_FERN, BF_PLANT | N, 0, 0, 0.05f, I_FIBER, 1, ""},
+    {"Glowpod", TX_POD, TX_POD, TX_POD, BF_PLANT | N, 8, 120, 0.05f, I_FIBER, 2, ""},
+    {"Ember Shard", TX_SHARD, TX_SHARD, TX_SHARD, BF_PLANT | N, 11, 200, 0.3f, I_EMBER, 2, ""},
+    {"Ferrite Ore", TX_FERRITE, TX_FERRITE, TX_FERRITE, O | N, 0, 0, 1.3f, I_FERRITE, 2, ""},
+    {"Copper Ore", TX_COPPER, TX_COPPER, TX_COPPER, O | N, 0, 0, 1.3f, I_COPPER, 2, ""},
+    {"Ember Ore", TX_EMBER, TX_EMBER, TX_EMBER, O | N, 8, 180, 1.4f, I_EMBER, 3, ""},
+    {"Exotic Ore", TX_EXOTIC, TX_EXOTIC, TX_EXOTIC, O | N, 7, 150, 2.0f, I_EXO0, 2, ""},
+    {"Planks", TX_PLANK, TX_PLANK, TX_PLANK, O, 0, 0, 0.7f, B_PLANK, 1, "Light building block."},
+    {"Stone Brick", TX_BRICK, TX_BRICK, TX_BRICK, O, 0, 0, 1.6f, B_BRICK, 1, "Shades need time to claw through this."},
+    {"Glass", TX_GLASS, TX_GLASS, TX_GLASS, S | BF_CUTOUT, 0, 0, 0.3f, B_GLASS, 1, "Lets light in, keeps weather out."},
+    {"Lamp", TX_LAMP, TX_LAMP, TX_LAMP, O, 15, 105, 0.4f, B_LAMP, 1, "Bright. Shades avoid spawning near light."},
+    {"Hull Plate", TX_PLATE, TX_PLATE, TX_PLATE, O, 0, 0, 3.0f, B_PLATE, 1, "The toughest wall you can build."},
+    {"Floor Tile", TX_TILE, TX_TILE, TX_TILE, O, 0, 0, 1.0f, B_TILE, 1, "Clean and flat."},
+    {"Spire", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 15, 255, 3.0f, B_SPIRE, 1, "Founds an outpost. Kindle it to relight this star."},
+    {"Extractor", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 4, 160, 1.5f, B_EXTRACTOR, 1, "Mines into the shared Vault. Needs 2 power. Use it to pick the ore."},
+    {"Solar Array", TX_PANEL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 40, 1.0f, B_SOLAR, 1, "Supplies 3 power to its outpost."},
+    {"Refinery", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 7, 200, 1.5f, B_REFINERY, 1, "Turns Vault ferrite into alloy. Needs 2 power."},
+    {"Turret", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 3, 160, 1.5f, B_TURRET, 1, "Shoots Shades on sight. Needs 1 power."},
+    {"Ward Pylon", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 10, 200, 2.0f, B_PYLON, 1, "Heals you and slows Shades nearby. Needs 2 power."},
+    {"Vault Terminal", TX_CRATE, TX_CRATE, TX_CRATE, O, 0, 0, 1.0f, B_CRATE, 1, "Opens the shared Vault from anywhere on a lit world."},
+    {"Ancient Stone", TX_RUIN, TX_RUIN, TX_RUIN, O, 0, 0, 1.8f, B_RUIN, 1, "Older than the Hush."},
+    {"Glyph Stone", TX_GLYPH, TX_GLYPH, TX_GLYPH, O, 9, 200, 3.0f, B_RUIN, 1, "Use it to read the glyphs."},
+    {"Cache", TX_CACHE, TX_CACHE, TX_CACHE, O, 6, 160, 2.0f, 0, 0, "Use it to open."},
+    {"Monolith", TX_MONOLITH, TX_MONOLITH, TX_MONOLITH, O, 5, 120, 1e9f, 0, 0, "It is listening."},
+    {"Dead Spire", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1e9f, 0, 0, "Someone lit this once. Use it to repair."},
+    {"Wreck Hull", TX_HULL, TX_HULL, TX_HULL, O, 0, 0, 2.0f, I_ALLOY, 1, "Salvage."},
+    {"Open Cache", TX_CRATE, TX_CRATE, TX_CRATE, O, 0, 0, 1.0f, 0, 0, "Empty."},
+    {"Glyph Stone", TX_GLYPH_OFF, TX_GLYPH_OFF, TX_GLYPH_OFF, O, 0, 0, 2.0f, B_RUIN, 1, "Already read."},
+};
+#undef S
+#undef O
+#undef N
+
+static const char* EXO_NAMES[EXO_COUNT] = {"Verdant Sap", "Sun Amber", "Cryolite", "Pyre Glass", "Spore Gel", "Prism Shard", "Helion Dust", "Deep Pearl"};
+static const char* EXO_FROM[EXO_COUNT] = {"lush", "arid", "frozen", "volcanic", "toxic", "prismatic", "barren", "ocean"};
+const char* itemName(uint8_t it) {
+    if (it < B_COUNT) return BLOCKS[it].name;
+    if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return EXO_NAMES[it - I_EXO0];
+    switch (it) {
+        case I_FIBER: return "Fiber"; case I_FERRITE: return "Ferrite"; case I_COPPER: return "Copper"; case I_EMBER: return "Ember"; case I_ALLOY: return "Alloy";
+        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_ANYEXO: return "Any exotic";
+    }
+    return "?";
+}
+std::string itemTip(uint8_t it) {
+    if (it < B_COUNT) return BLOCKS[it].tip;
+    if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return std::string("Exotic. Mined on ") + EXO_FROM[it - I_EXO0] + " worlds.";
+    switch (it) {
+        case I_FIBER: return "From plants and leaves. Burns, binds and heals."; case I_FERRITE: return "Rust-red ore. The bones of every machine."; case I_COPPER: return "Green-streaked ore. Carries power.";
+        case I_EMBER: return "Warm orange crystal. Fuel for ships and spires."; case I_ALLOY: return "Ferrite hardened with fiber."; case I_CIRCUIT: return "Copper etched around an ember.";
+        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_HEART: return "Kindles the star at the galactic core.";
+    }
+    return "";
+}
+enum { TK_NONE = -1, TK_SOLAR = 0 };
+// cat: 0 build, 1 parts, 2 machines, 3 ship
+const std::vector<Recipe> RECIPES = {
+    {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
+    {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
+    {I_FIBER, 3, {{B_LOG, 1}}, -1, 1}, {I_ALLOY, 1, {{I_FERRITE, 3}, {I_FIBER, 2}}, -1, 1}, {I_CIRCUIT, 1, {{I_COPPER, 2}, {I_EMBER, 1}}, -1, 1}, {I_MEDGEL, 1, {{I_FIBER, 8}, {I_EMBER, 1}}, -1, 1},
+    {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
+    {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
+    {I_CELL, 1, {{I_EMBER, 3}, {I_FIBER, 3}}, -1, 3}, {I_WARP, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 2}, {I_ANYEXO, 3}}, -1, 3},
+    {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 3}, // plus five different exotics, checked in code
+};
+
+const std::vector<MBox>& blockModel(uint8_t b) {
+    static const std::vector<MBox> none;
+    static const std::vector<MBox> spire = {{{1,0,1},{15,3,15},TX_METAL_DARK,0},{{3,3,3},{13,5,13},TX_METAL,0},{{6,5,6},{10,16,10},TX_GLOW,255},{{4,5,4},{6,14,6},TX_METAL,0},{{10,5,4},{12,14,6},TX_METAL,0},{{4,5,10},{6,14,12},TX_METAL,0},{{10,5,10},{12,14,12},TX_METAL,0},{{3,13,3},{13,14,13},TX_METAL_DARK,0}};
+    static const std::vector<MBox> dead = {{{1,0,1},{15,3,15},TX_METAL_DARK,0},{{3,3,3},{13,5,13},TX_METAL_DARK,0},{{6,5,6},{10,13,10},TX_RUIN,0},{{4,5,4},{6,14,6},TX_METAL_DARK,0},{{10,5,4},{12,9,6},TX_METAL_DARK,0},{{4,5,10},{6,11,12},TX_METAL_DARK,0},{{10,5,10},{12,14,12},TX_METAL_DARK,0}};
+    static const std::vector<MBox> extractor = {{{1,0,1},{15,2,15},TX_METAL_DARK,0},{{2,2,2},{4,14,4},TX_METAL,0},{{12,2,2},{14,14,4},TX_METAL,0},{{2,2,12},{4,14,14},TX_METAL,0},{{12,2,12},{14,14,14},TX_METAL,0},{{1,13,1},{15,16,15},TX_METAL,0},{{6,0,6},{10,13,10},TX_COIL,120},{{5,6,5},{11,9,11},TX_METAL_DARK,0},{{6,16,6},{10,17,10},TX_GLOW,200}};
+    static const std::vector<MBox> solar = {{{6,0,6},{10,7,10},TX_METAL_DARK,0},{{0,7,0},{16,9,16},TX_METAL,0},{{1,9,1},{15,10,15},TX_PANEL,30}};
+    static const std::vector<MBox> refinery = {{{1,0,1},{15,10,15},TX_BRICK,0},{{0,0,0},{16,2,16},TX_METAL_DARK,0},{{4,2,0},{12,8,2},TX_EMBER,220},{{0,10,0},{16,12,16},TX_METAL,0},{{9,12,9},{14,17,14},TX_METAL_DARK,0},{{3,12,3},{7,15,7},TX_COIL,60}};
+    static const std::vector<MBox> turret = {{{2,0,2},{14,3,14},TX_METAL_DARK,0},{{5,3,5},{11,9,11},TX_METAL,0}};
+    static const std::vector<MBox> pylon = {{{3,0,3},{13,2,13},TX_METAL_DARK,0},{{6,2,6},{10,16,10},TX_METAL,0},{{5,5,5},{11,7,11},TX_GLOW,220},{{5,10,5},{11,12,11},TX_GLOW,220}};
+    switch (b) { case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
+    return none;
+}
+
+// ------------------------------------------------------------------ texture painter
+namespace {
+struct Px { float r, g, b, a; };
+struct Painter {
+    uint8_t* d; uint32_t seed;
+    void put(int x, int y, vec3 c, float a = 0) { uint8_t* p = d + ((y & 15) * 16 + (x & 15)) * 4; p[0] = (uint8_t)(sat(c.x) * 255); p[1] = (uint8_t)(sat(c.y) * 255); p[2] = (uint8_t)(sat(c.z) * 255); p[3] = (uint8_t)(sat(a) * 255); }
+    float h(int x, int y, int k = 0) const { return h01(hash3(x & 15, y & 15, k, seed)); }
+    float vn(float x, float y, int per, int k) const { // tileable value noise
+        int xi = (int)floorf(x), yi = (int)floorf(y); float fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        auto g = [&](int a, int b) { return h01(hash3(((a % per) + per) % per, ((b % per) + per) % per, k, seed)); };
+        return lerp(lerp(g(xi, yi), g(xi + 1, yi), fx), lerp(g(xi, yi + 1), g(xi + 1, yi + 1), fx), fy);
+    }
+    float mott(int x, int y, int k) const { return vn(x / 4.0f, y / 4.0f, 4, k) * 0.5f + vn(x / 2.0f, y / 2.0f, 8, k + 1) * 0.3f + h(x, y, k + 2) * 0.2f; }
+};
+}
+void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
+    out.assign(TEXN * TEXN * 4 * TX_COUNT, 0);
+    auto T = [&](int t) { return Painter{out.data() + t * TEXN * TEXN * 4, seed * 31 + (uint32_t)t * 977}; };
+    auto fill = [&](int t, auto fn) { Painter p = T(t); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) fn(p, x, y); };
+    auto rock = [&](Painter& p, int x, int y, vec3 c) { float m = p.mott(x, y, 1); float v = 0.74f + 0.42f * m; float cr = fabsf(p.vn(x / 3.2f, y / 2.7f, 5, 9) - 0.5f); if (cr < 0.045f) v *= 0.80f; return c * v; };
+    fill(TX_STONE, [&](Painter& p, int x, int y) { p.put(x, y, rock(p, x, y, P.stone)); });
+    fill(TX_ROCK2, [&](Painter& p, int x, int y) { float b = p.vn(x / 8.0f, y / 2.0f, 8, 3); p.put(x, y, lerp(P.rock2, P.stone, 0.25f * b) * (0.72f + 0.35f * b + 0.12f * p.h(x, y))); });
+    fill(TX_SUB, [&](Painter& p, int x, int y) { float m = p.mott(x, y, 1); vec3 c = P.sub * (0.76f + 0.4f * m); if (p.h(x, y, 7) > 0.94f) c = c * 1.25f; p.put(x, y, c); });
+    fill(TX_TOP, [&](Painter& p, int x, int y) { float m = p.mott(x, y, 1); vec3 c = P.top * (0.80f + 0.34f * m); if (p.h(x, y, 5) > 0.88f) c = c * 1.13f; p.put(x, y, c); });
+    fill(TX_TOPSIDE, [&](Painter& p, int x, int y) { int d = 4 + (int)(p.vn(x / 2.0f, 0, 8, 4) * 4); float m = p.mott(x, y, 1); vec3 c = y < d ? P.top * (0.78f + 0.34f * m) * (y == d - 1 ? 0.82f : 1) : P.sub * (0.76f + 0.4f * m); p.put(x, y, c); });
+    fill(TX_SAND, [&](Painter& p, int x, int y) { float r = sinf((y + 1.8f * sinf(x * TAU / 16)) * TAU / 5.333f) * 0.5f + 0.5f; p.put(x, y, P.sand * (0.86f + 0.08f * r + 0.12f * p.h(x, y))); });
+    fill(TX_SNOW, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.94f, 0.99f) * (0.93f + 0.09f * p.mott(x, y, 1))); });
+    fill(TX_SNOWSIDE, [&](Painter& p, int x, int y) { int d = 6 + (int)(p.vn(x / 2.0f, 0, 8, 4) * 4); float m = p.mott(x, y, 1); p.put(x, y, y < d ? vec3(0.90f, 0.94f, 0.99f) * (0.9f + 0.1f * m) : P.sub * (0.76f + 0.4f * m)); });
+    fill(TX_ICE, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 8.0f, 8, 2); p.put(x, y, P.ice * (0.85f + 0.22f * m + (fabsf(m - 0.5f) < 0.03f ? 0.15f : 0))); });
+    fill(TX_BEDROCK, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.16f, 0.15f, 0.18f) * (0.6f + 0.9f * p.mott(x, y, 1))); });
+    fill(TX_WATER, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1), 1); });
+    fill(TX_LOG, [&](Painter& p, int x, int y) { float g = p.vn(x / 1.6f, y / 8.0f, 10, 1); vec3 c = P.wood * (0.62f + 0.55f * g); if (p.vn(x / 2.0f, y / 5.3f, 8, 5) > 0.78f) c = c * 0.7f; p.put(x, y, c); });
+    fill(TX_LOGTOP, [&](Painter& p, int x, int y) { float r = sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)); float g = sinf(r * 2.2f) * 0.5f + 0.5f; p.put(x, y, r > 7.2f ? P.wood * 0.8f : lerp(P.wood, vec3(0.9f, 0.8f, 0.62f), 0.5f) * (0.75f + 0.28f * g)); });
+    auto leaf = [&](int t, vec3 c0) { fill(t, [&](Painter& p, int x, int y) { float m = p.vn(x / 2.0f, y / 2.0f, 8, 1) * 0.55f + p.h(x, y) * 0.45f; p.put(x, y, c0 * (0.55f + 0.65f * m), m > 0.27f ? 1 : 0); }); };
+    leaf(TX_LEAF, P.leaf); leaf(TX_LEAF2, P.leaf2);
+    fill(TX_CAP, [&](Painter& p, int x, int y) { float m = p.mott(x, y, 1); vec3 c = P.cap * (0.8f + 0.3f * m); float s = p.vn(x / 4.0f, y / 4.0f, 4, 8); if (s > 0.70f) c = lerp(c, vec3(1, 0.96f, 0.88f), 0.75f); p.put(x, y, c); });
+    fill(TX_STALK, [&](Painter& p, int x, int y) { float g = p.vn(x / 2.0f, y / 8.0f, 8, 1); p.put(x, y, lerp(P.cap, vec3(0.92f, 0.88f, 0.8f), 0.72f) * (0.72f + 0.35f * g)); });
+    fill(TX_CRYSTAL, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 4.0f, 8, 2); float f = m > 0.55f ? 1.15f : 0.8f; p.put(x, y, P.exo * f, m * 0.6f); });
+    auto blade = [&](int t, vec3 c0, int n, float hgt, float spread) { Painter p = T(t); for (int i = 0; i < n; i++) { float x0 = 2.5f + 11.0f * (i + 0.5f) / n, lean = (p.h(i, 1) - 0.5f) * spread, H = hgt * (0.6f + 0.4f * p.h(i, 2)); for (int k = 0; k < (int)H; k++) { float t2 = k / H; int x = (int)(x0 + lean * t2 * t2); if (x < 0 || x > 15) continue; p.put(x, 15 - k, c0 * (0.55f + 0.6f * t2) * (0.9f + 0.2f * p.h(i, 3)), 1); if (t2 < 0.45f && x < 15) p.put(x + 1, 15 - k, c0 * (0.5f + 0.5f * t2), 1); } } };
+    blade(TX_TUFT, P.plant, 7, 12, 7); blade(TX_FERN, lerp(P.plant, P.leaf, 0.6f), 9, 15, 13);
+    { Painter p = T(TX_FLOWER); for (int k = 0; k < 9; k++) p.put(7 + (k > 5), 15 - k, P.plant * 0.8f, 1); for (int k = 0; k < 3; k++) { p.put(5 + k, 12 - k / 2, P.plant, 1); p.put(9 + k, 11 + k / 2, P.plant, 1); }
+      for (int y = 1; y < 9; y++) for (int x = 3; x < 13; x++) { float dx = x - 7.7f, dy = y - 4.8f, r = sqrtf(dx * dx + dy * dy), a = atan2f(dy, dx); if (r < 2.4f + 1.7f * fabsf(cosf(a * 2.5f))) p.put(x, y, r < 1.4f ? vec3(1, 0.85f, 0.35f) : P.flower * (0.75f + 0.09f * r), 1); } }
+    { Painter p = T(TX_POD); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5, H = 6 + (int)(p.h(s, 1) * 5); for (int k = 0; k < H; k++) p.put(bx, 15 - k, P.plant * 0.6f, 1); for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) if (x * x + y * y < 6 && 15 - H + y >= 0) p.put(bx + x, 15 - H + y, lerp(P.flower, vec3(1), 0.35f), 1); } }
+    { Painter p = T(TX_SHARD); const int sx[3] = {7, 3, 12}, sh[3] = {14, 8, 9}; for (int s = 0; s < 3; s++) for (int k = 0; k < sh[s]; k++) { int w = (sh[s] - k) * 2 / sh[s] + (k < 2 ? 1 : 0); for (int x = -w; x <= w; x++) { float t = (float)k / sh[s]; p.put(sx[s] + x + (s == 1 ? -k / 5 : s == 2 ? k / 5 : 0), 15 - k, lerp(vec3(1, 0.42f, 0.10f), vec3(1, 0.86f, 0.45f), t * 0.7f + (x < 0 ? 0.25f : 0)), 1); } } }
+    auto ore = [&](int t, vec3 c, vec3 c2, float glow) { fill(t, [&](Painter& p, int x, int y) { vec3 b = rock(p, x, y, P.stone); float m = p.vn(x / 2.6667f, y / 2.6667f, 6, 21); if (m > 0.62f) { float hi = p.h(x, y, 3); p.put(x, y, lerp(c, c2, hi) * (m > 0.72f ? 1.12f : 0.85f), glow); } else p.put(x, y, m > 0.56f ? b * 0.62f : b, 0); }); };
+    ore(TX_FERRITE, {0.80f, 0.36f, 0.24f}, {0.95f, 0.58f, 0.40f}, 0); ore(TX_COPPER, {0.18f, 0.62f, 0.52f}, {0.92f, 0.62f, 0.32f}, 0); ore(TX_EMBER, {1.0f, 0.50f, 0.12f}, {1.0f, 0.80f, 0.36f}, 1); ore(TX_EXOTIC, P.exo, lerp(P.exo, vec3(1), 0.5f), 1);
+    fill(TX_PLANK, [&](Painter& p, int x, int y) { int row = y / 4; float g = p.vn((x + row * 5) / 8.0f, y / 1.0f, 16, 1); vec3 c = lerp(P.wood, vec3(0.86f, 0.70f, 0.48f), 0.55f) * (0.78f + 0.25f * g + 0.06f * (row & 1)); if (y % 4 == 3 || (x + row * 7) % 16 == 0) c = c * 0.62f; p.put(x, y, c); });
+    fill(TX_BRICK, [&](Painter& p, int x, int y) { int row = y / 4; int ox = (x + (row & 1) * 4) % 8; bool j = y % 4 == 3 || ox == 7; vec3 c = lerp(P.stone, vec3(0.62f), 0.35f); p.put(x, y, j ? c * 0.55f : c * (0.86f + 0.22f * h01(hash3((x + (row & 1) * 4) / 8, row, 5, p.seed)) + 0.08f * p.h(x, y))); });
+    fill(TX_GLASS, [&](Painter& p, int x, int y) { bool e = x == 0 || y == 0 || x == 15 || y == 15; bool s = (x + y == 9 || x + y == 10 || x + y == 21) && x > 1 && y > 1 && x < 14 && y < 14; p.put(x, y, e ? vec3(0.72f, 0.84f, 0.90f) : vec3(0.92f, 0.98f, 1.0f), (e || s) ? 1 : 0); });
+    fill(TX_LAMP, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; float r = 1 - sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)) / 12; p.put(x, y, e ? vec3(0.32f, 0.30f, 0.32f) * (0.8f + 0.3f * p.h(x, y)) : vec3(1.0f, 0.84f, 0.55f) * (0.7f + 0.4f * r), e ? 0 : 1); });
+    fill(TX_PLATE, [&](Painter& p, int x, int y) { bool e = x == 0 || y == 0, e2 = x == 15 || y == 15, r = (x == 2 || x == 13) && (y == 2 || y == 13); p.put(x, y, vec3(0.56f, 0.60f, 0.66f) * (e ? 1.22f : e2 ? 0.66f : r ? 0.6f : 0.94f + 0.08f * p.h(x, y))); });
+    fill(TX_TILE, [&](Painter& p, int x, int y) { bool j = x % 8 == 0 || y % 8 == 0; p.put(x, y, vec3(0.80f, 0.79f, 0.76f) * (j ? 0.74f : 0.95f + 0.07f * p.h(x, y) + (((x / 8 + y / 8) & 1) ? 0.03f : -0.03f))); });
+    fill(TX_METAL, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.70f, 0.72f, 0.76f) * (0.88f + 0.12f * p.vn(x / 8.0f, y / 1.0f, 16, 1) + (y == 0 ? 0.1f : 0))); });
+    fill(TX_METAL_DARK, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.30f, 0.32f, 0.37f) * (0.88f + 0.18f * p.vn(x / 8.0f, y / 1.0f, 16, 1))); });
+    fill(TX_PANEL, [&](Painter& p, int x, int y) { bool j = x % 4 == 0 || y % 4 == 0; p.put(x, y, j ? vec3(0.45f, 0.55f, 0.68f) : vec3(0.10f, 0.20f, 0.44f) * (0.9f + 0.5f * (x + y) / 30.0f), j ? 0 : 0.35f); });
+    fill(TX_COIL, [&](Painter& p, int x, int y) { bool b = (y / 2) & 1; p.put(x, y, b ? vec3(1.0f, 0.62f, 0.25f) : vec3(0.34f, 0.24f, 0.20f), b ? 1 : 0); });
+    fill(TX_GRILLE, [&](Painter& p, int x, int y) { p.put(x, y, (y % 3) ? vec3(0.4f, 0.42f, 0.46f) : vec3(0.12f)); });
+    fill(TX_GLOW, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1.0f, 0.80f, 0.42f) * (0.85f + 0.15f * p.h(x, y)), 1); });
+    fill(TX_CRATE, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; bool s = y >= 6 && y <= 8 && x > 4 && x < 11; p.put(x, y, s ? vec3(0.4f, 0.9f, 1.0f) : e ? vec3(0.42f, 0.45f, 0.52f) : vec3(0.62f, 0.65f, 0.70f) * (0.9f + 0.1f * p.h(x, y)), s ? 0.8f : 0); });
+    fill(TX_RUIN, [&](Painter& p, int x, int y) { float m = p.mott(x, y, 1); bool j = y % 8 == 7 || (x + (y / 8) * 8) % 16 == 15; p.put(x, y, lerp(vec3(0.62f, 0.60f, 0.54f), P.stone, 0.25f) * (j ? 0.55f : 0.78f + 0.36f * m)); });
+    auto glyph = [&](int t, vec3 g, float a) { fill(t, [&](Painter& p, int x, int y) { float m = p.mott(x, y, 1); vec3 b = lerp(vec3(0.50f, 0.49f, 0.46f), P.stone, 0.25f) * (0.7f + 0.36f * m); int gx = x < 8 ? x : 15 - x; bool on = (gx >= 2 && gx < 8 && y >= 2 && y < 14) && ((h01(hash3(gx / 2, y / 2, 3, seed)) > 0.52f) || gx == 7); p.put(x, y, on ? g : b, on ? a : 0); }); };
+    glyph(TX_GLYPH, {0.45f, 0.95f, 1.0f}, 1); glyph(TX_GLYPH_OFF, {0.24f, 0.28f, 0.30f}, 0);
+    fill(TX_CACHE, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13, l = y == 6 || y == 7, k = x > 5 && x < 10 && y > 4 && y < 10; p.put(x, y, k ? vec3(1.0f, 0.82f, 0.35f) : l ? vec3(0.2f) : e ? vec3(0.62f, 0.48f, 0.24f) : vec3(0.36f, 0.30f, 0.26f) * (0.9f + 0.2f * p.h(x, y)), k ? 1 : 0); });
+    fill(TX_MONOLITH, [&](Painter& p, int x, int y) { float m = p.vn(x / 4.0f, y / 4.0f, 4, 2); bool v = fabsf(m - 0.5f) < 0.04f; p.put(x, y, v ? vec3(0.75f, 0.45f, 1.0f) : vec3(0.09f, 0.08f, 0.12f) * (0.8f + 0.5f * p.h(x, y)), v ? 1 : 0); });
+    fill(TX_HULL, [&](Painter& p, int x, int y) { bool j = x % 8 == 0 || y % 8 == 0; float m = p.mott(x, y, 1); p.put(x, y, lerp(vec3(0.72f, 0.70f, 0.66f), vec3(0.45f, 0.26f, 0.16f), m > 0.55f ? 0.6f : 0.1f) * (j ? 0.6f : 0.95f)); });
+    fill(TX_RED, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1.0f, 0.25f, 0.2f), 1); });
+}
+
+// ------------------------------------------------------------------ item icons
+void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std::vector<uint8_t>& out) {
+    out.assign((size_t)ICON_W * ICON_H * 4, 0);
+    auto put = [&](int id, int x, int y, vec3 c, float a) { if (x < 0 || y < 0 || x >= ICON || y >= ICON) return; uint8_t* p = &out[(((id / ICON_COLS) * ICON + y) * ICON_W + (id % ICON_COLS) * ICON + x) * 4]; p[0] = (uint8_t)(sat(c.x) * 255); p[1] = (uint8_t)(sat(c.y) * 255); p[2] = (uint8_t)(sat(c.z) * 255); p[3] = (uint8_t)(sat(a) * 255); };
+    auto smp = [&](int t, float u, float v, float& a) { int x = std::min(15, std::max(0, (int)(u * 16))), y = std::min(15, std::max(0, (int)(v * 16))); const uint8_t* p = &tex[(t * 256 + y * 16 + x) * 4]; a = p[3] / 255.0f; return vec3(p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f); };
+    // Boxes are ray traced in an isometric view with 2x2 samples.
+    vec3 D = normalize(vec3(-1, -0.82f, -1)), R = normalize(cross(D, vec3(0, 1, 0))), U = cross(R, D);
+    for (int b = 1; b < B_COUNT; b++) {
+        const BlockDef& B = BLOCKS[b];
+        if (B.flags & BF_PLANT) { for (int y = 0; y < ICON; y++) for (int x = 0; x < ICON; x++) { float a; vec3 c = smp(B.side, (x + 0.5f) / ICON, (y + 0.5f) / ICON, a); if (a > 0.5f) put(b, x, y, c * 1.1f, 1); } continue; }
+        std::vector<MBox> boxes = blockModel((uint8_t)b); bool model = !boxes.empty();
+        if (b == B_TURRET) { boxes.push_back({{4, 9, 4}, {12, 14, 12}, TX_METAL_DARK, 0}); boxes.push_back({{12, 10, 7}, {18, 12, 9}, TX_GLOW, 200}); }
+        if (!model) boxes.push_back({{0, 0, 0}, {16, 16, 16}, 255, 0});
+        for (int y = 0; y < ICON; y++) for (int x = 0; x < ICON; x++) {
+            vec3 acc(0); float cov = 0;
+            for (int s = 0; s < 4; s++) {
+                float sx = ((x + (s & 1) * 0.5f + 0.25f) / ICON - 0.5f) * 1.78f, sy = (0.5f - (y + (s >> 1) * 0.5f + 0.25f) / ICON) * 1.78f;
+                vec3 o = vec3(0.5f) + R * sx + U * sy - D * 4; float best = 1e9f; vec3 bc; bool hit = false;
+                for (auto& m : boxes) {
+                    float t0 = -1e9f, t1 = 1e9f; int ax = 0; const float* oo = &o.x; const float* dd = &D.x;
+                    for (int k = 0; k < 3; k++) { float a = (m.a[k] / 16.0f - oo[k]) / dd[k], c = (m.b[k] / 16.0f - oo[k]) / dd[k]; if (a > c) std::swap(a, c); if (a > t0) { t0 = a; ax = k; } t1 = std::min(t1, c); }
+                    if (t0 > t1 || t0 >= best) continue;
+                    vec3 p = o + D * t0; float u = ax == 0 ? p.z : p.x, v = ax == 1 ? p.z : 1 - p.y; float a; vec3 c = smp(m.tex == 255 ? (ax == 1 ? B.top : B.side) : m.tex, u - floorf(u), v - floorf(v), a);
+                    if ((B.flags & BF_CUTOUT) && a < 0.5f) { if (b == B_GLASS) { c = vec3(0.75f, 0.88f, 0.95f); } else c = c * 0.6f; }
+                    best = t0; bc = c * (ax == 1 ? 1.12f : ax == 0 ? 0.70f : 0.90f); hit = true;
+                }
+                if (hit) { acc += bc; cov += 1; }
+            }
+            if (cov > 0) put(b, x, y, acc / cov, cov / 4 * (b == B_GLASS ? 0.75f : 1));
+        }
+    }
+    // Loose materials: simple shaded shapes from signed distance functions.
+    auto shape = [&](int id, vec3 c, vec3 c2, auto sdf) {
+        for (int y = 0; y < ICON; y++) for (int x = 0; x < ICON; x++) {
+            float px = (x + 0.5f) / ICON * 2 - 1, py = (y + 0.5f) / ICON * 2 - 1; int part = 0; float d = sdf(px, py, part); float a = sat(0.5f - d * ICON * 0.5f);
+            if (a > 0) { float l = 0.78f + 0.35f * sat(0.5f - py * 0.5f - px * 0.25f); float edge = sat((-d) * 14); vec3 k = part ? c2 : c; put(id, x, y, k * l * (0.62f + 0.38f * edge), a); }
+        }
+    };
+    auto rbox = [](float x, float y, float w, float h, float r) { float dx = fabsf(x) - w + r, dy = fabsf(y) - h + r; return sqrtf(std::max(dx, 0.f) * std::max(dx, 0.f) + std::max(dy, 0.f) * std::max(dy, 0.f)) + std::min(std::max(dx, dy), 0.f) - r; };
+    auto gem = [](float x, float y, int& part) { float d = std::max(fabsf(x) * 0.80f + fabsf(y) * 0.52f - 0.42f, fabsf(x) - 0.52f); part = (x > 0) ^ (y > -0.12f); return d; };
+    auto lump = [](float x, float y, int& part, uint32_t s) { float a = atan2f(y, x), r = 0.60f + 0.10f * sinf(a * 3 + s) + 0.07f * sinf(a * 5 + s * 2.0f); part = sinf(x * 9 + s) * sinf(y * 8 + s * 1.7f) > 0.35f; return sqrtf(x * x + y * y) - r; };
+    shape(I_FIBER, {0.52f, 0.78f, 0.36f}, {0.36f, 0.60f, 0.26f}, [&](float x, float y, int& p) { float d = 9; for (int i = -2; i <= 2; i++) { float cx = i * 0.20f + y * i * -0.16f; d = std::min(d, std::max(fabsf(x - cx) - 0.085f, fabsf(y) - 0.70f + fabsf((float)i) * 0.07f)); if (fabsf(x - cx) < 0.05f && (i & 1)) p = 1; } float b = rbox(x, y - 0.12f, 0.42f, 0.10f, 0.04f); if (b < 0) { p = 1; } return std::min(d, b); });
+    shape(I_FERRITE, {0.78f, 0.38f, 0.26f}, {0.96f, 0.62f, 0.44f}, [&](float x, float y, int& p) { return lump(x, y, p, 1); });
+    shape(I_COPPER, {0.24f, 0.66f, 0.56f}, {0.95f, 0.66f, 0.36f}, [&](float x, float y, int& p) { return lump(x, y, p, 4); });
+    shape(I_EMBER, {1.0f, 0.52f, 0.14f}, {1.0f, 0.84f, 0.42f}, [&](float x, float y, int& p) { return gem(x, y, p); });
+    shape(I_ALLOY, {0.66f, 0.72f, 0.82f}, {0.86f, 0.90f, 0.97f}, [&](float x, float y, int& p) { float X = x + y * 0.35f; float d = rbox(X, y, 0.66f, 0.36f, 0.06f); p = y < -0.08f; return d; });
+    shape(I_CIRCUIT, {0.14f, 0.50f, 0.38f}, {1.0f, 0.80f, 0.36f}, [&](float x, float y, int& p) { float d = rbox(x, y, 0.62f, 0.62f, 0.08f); p = (rbox(x, y, 0.22f, 0.22f, 0.02f) < 0) || (fabsf(fmodf(fabsf(x) + 0.02f, 0.30f) - 0.15f) < 0.04f && fabsf(y) > 0.30f && fabsf(y) < 0.56f); return d; });
+    shape(I_CELL, {0.55f, 0.60f, 0.68f}, {1.0f, 0.62f, 0.22f}, [&](float x, float y, int& p) { float d = std::min(rbox(x, y + 0.05f, 0.34f, 0.62f, 0.12f), rbox(x, y + 0.72f, 0.14f, 0.10f, 0.03f)); p = rbox(x, y - 0.02f, 0.20f, 0.36f, 0.06f) < 0; return d; });
+    shape(I_WARP, {0.42f, 0.44f, 0.62f}, {0.72f, 0.56f, 1.0f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + y * y); float d = std::max(r - 0.72f, 0.0f - r); p = fabsf(r - 0.44f) < 0.12f || r < 0.14f; return d; });
+    shape(I_MEDGEL, {0.90f, 0.92f, 0.95f}, {0.95f, 0.32f, 0.36f}, [&](float x, float y, int& p) { float d = rbox(x, y, 0.62f, 0.50f, 0.14f); p = (fabsf(x) < 0.10f && fabsf(y) < 0.30f) || (fabsf(y) < 0.10f && fabsf(x) < 0.30f); return d; });
+    shape(I_HEART, {1.0f, 0.78f, 0.36f}, {1.0f, 0.97f, 0.80f}, [&](float x, float y, int& p) { float a = atan2f(y, x), r = sqrtf(x * x + y * y); float d = r - 0.46f - 0.26f * powf(fabsf(cosf(a * 4)), 6); p = r < 0.34f; return d; });
+    for (int i = 0; i < EXO_COUNT; i++) shape(I_EXO0 + i, exo[i], lerp(exo[i], vec3(1), 0.45f), [&](float x, float y, int& p) { float q = 0.35f * i; float X = x * cosf(q) - y * sinf(q), Y = x * sinf(q) + y * cosf(q); if (i % 3 == 0) return gem(X, Y, p); if (i % 3 == 1) { float d = std::max(fabsf(X), fabsf(Y) * 0.62f + fabsf(X) * 0.5f) - 0.44f; p = X > 0; return d; } float r = sqrtf(x * x + y * y); p = x * -0.6f - y > 0.18f; return r - 0.52f; });
+    shape(I_ANYEXO, {0.80f, 0.60f, 1.0f}, {0.55f, 0.95f, 0.95f}, [&](float x, float y, int& p) { return gem(x, y, p); });
+}
