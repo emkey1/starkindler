@@ -1,3 +1,4 @@
+#include <map>
 #include <set>
 namespace gfx { extern bool gSkipDraw; }
 #include <time.h>
@@ -200,6 +201,8 @@ static int docktest(uint32_t seed) {
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "run") return runtest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "ore") { // how much of each ore lies within a short walk of where you wake
+        g = new Game; g->skipIntro = true; g->viewDist = 4; g->frame(0.016, in); int s0 = atoi(v[1]), n = c > 3 ? atoi(v[3]) : 10; for (int k = 0; k < n; k++) { g->newGame((uint32_t)(s0 + k)); g->world.finishAll(g->pl.pos, 5); std::map<int, int> m; int X = (int)g->pl.pos.x, Y = (int)g->pl.pos.y, Z = (int)g->pl.pos.z; for (int y = -25; y <= 20; y++) for (int z = -60; z <= 60; z++) for (int x = -60; x <= 60; x++) { uint8_t d = BLOCKS[g->world.get(X + x, Y + y, Z + z)].drop; if (d == I_COPPER || d == I_FERRITE || d == I_EMBER) m[d]++; } int need[3] = {24, 30, 14}; int got[3] = {m[I_COPPER], m[I_FERRITE], m[I_EMBER]}; bool ok = true; for (int q = 0; q < 3; q++) ok &= got[q] >= need[q]; CHECK(ok, "seed %d: copper %d, ferrite %d, ember %d within 60 m", s0 + k, got[0], got[1], got[2]); } return fails; }
     if (c > 2 && std::string(v[2]) == "kits") return kittest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "spawn") return spawntest((uint32_t)atoi(v[1]), c > 3 ? atoi(v[3]) : 20);
     if (c > 2 && std::string(v[2]) == "bases") return basetest((uint32_t)atoi(v[1]));
