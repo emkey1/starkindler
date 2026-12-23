@@ -127,7 +127,9 @@ static int creativetest(uint32_t seed) {
     float y0 = G.pl.pos.y; for (int k = 0; k < 2; k++) { in.pressed[K_SPACE] = in.down[K_SPACE] = true; step(1); in.down[K_SPACE] = false; step(2); } CHECK(G.flying, "double-tap Space flies"); in.down[K_SPACE] = true; step(60); in.down[K_SPACE] = false; float y1 = G.pl.pos.y; step(60); CHECK(y1 > y0 + 12 && fabsf(G.pl.pos.y - y1) < 2.5f, "rises %.0f and hovers", y1 - y0); G.pl.pitch = -0.5f; render("c1_fly"); in.down['C'] = true; step(200); in.down['C'] = false; step(40); CHECK(!G.flying && G.pl.ground, "lands again");
     CHECK(G.save(), "saves"); G.creative = false; CHECK(G.loadSave() && G.creative, "creative survives a save"); G.pl.pos = G.ship.pos + vec3(4.5f, 0.2f, 0); G.boardShip(); CHECK(G.aboard, "boards without a cell"); G.creativeNext = false; G.newGame(seed + 1); CHECK(!G.creative && !G.ship.ok && G.lumen < 100, "a normal journey is normal again"); printf("%s: %d failures\n", fails ? "CREATIVE TEST FAILED" : "CREATIVE TEST PASSED", fails); return fails;
 }
+static int titleshot() { gPlat.pxW = 1470; gPlat.pxH = 912; g = new Game; g->viewDist = 5; for (int i = 0; i < 4; i++) { g->frame(1 / 60.0, in); in.endFrame(); } shot("title_a"); g->creativeNext = true; g->foes = 0; g->frame(1 / 60.0, in); shot("title_b"); g->screen = UI_HELP; g->frame(1 / 60.0, in); shot("title_help"); return 0; }
 static int script(int c, char** v) {
+    if (c > 2 && std::string(v[2]) == "title") return titleshot();
     if (c > 2 && std::string(v[2]) == "creative") return creativetest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "load") return loadtest();
     if (c > 2 && std::string(v[2]) == "extras") return extras((uint32_t)atoi(v[1]));
