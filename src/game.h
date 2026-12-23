@@ -78,7 +78,7 @@ public:
     std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
-    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT };
     void endIntro(); void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
 
     // exploring: what you have seen of each world, and a waypoint
