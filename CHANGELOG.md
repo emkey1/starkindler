@@ -8,6 +8,10 @@ Added
 - Your own space base: craft a Base Core, unfold it in open space, and build on it. Drone Bays send ore to the Vault.
 - Asteroids and a ship laser, traffic around bases, and wraiths near dark stars (none with enemies off).
 - Ship upgrades you can see, and six paint jobs.
+- The ring run, a timed course around every trading base.
+- Distress calls from stranded haulers.
+- Every base pays double for one thing at a time, shown on the star map.
+- From the ground you can see the base in orbit and ships passing. Hot meals at the canteen.
 - Shuttles between lit stars, contracts that take you to other bases, and warden patrols that turn back raids.
 - Building kits: cabin, glass dome, deck and bridge. Clear panes.
 

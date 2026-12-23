@@ -63,6 +63,11 @@ nothing hunts you while a menu is open.
 - **Your own base.** Craft a Base Core, press B in open space, dock, and build. It looks from outside the way you built it, its
   Vault terminal always works, the Hush creeps in at less than half speed there, and each Drone Bay you place sends ore to
   the Vault from the asteroids.
+- **The ring run.** Fly through the gold ring beside a base and the clock starts: ten rings, best time kept, Lumen at the end.
+- **Distress calls.** Now and then a stranded hauler asks for a part. Bring it and they pay well.
+- **Prices differ.** Each base pays double for one thing at a time. The star map says what.
+- **From the ground** the base of the first world hangs in the sky, and traffic passes overhead. A hot meal at the canteen
+  makes you faster and heals you quicker for ten minutes.
 - **Shuttles** run from any trading base to lit stars you have visited, for 15 Lumen. **Warden patrols** from the contracts
   desk turn back the next raid.
 - **Asteroids** crack under the ship's laser and give ferrite, copper, ember or the local exotic.
@@ -114,6 +119,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
     ./build/lin/sk 777 bases     # docking, the inside of a base, asteroids, wraiths, building your own
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
     ./build/lin/sk 777 kits      # every building kit, facing every way
+    ./build/lin/sk 777 run       # flies the ring run at eight stars, then checks prices
     ./build/lin/sk 9000 spawn    # nobody starts a journey stuck in a block
     SAVEDIR=dir ./build/lin/sk 1 load   # loads a save made by any earlier version
     ./build/lin/sk 12 gallery    # one picture of every biome
