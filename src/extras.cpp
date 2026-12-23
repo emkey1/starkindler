@@ -83,11 +83,12 @@ std::vector<Offer> Game::offers(int poi) const { // new goods every fifteen minu
     static const int S[4][3] = {{I_FERRITE, 20, 10}, {I_COPPER, 16, 12}, {I_EMBER, 12, 14}, {I_FIBER, 24, 8}}; int s = r.i(0, 3), t = (s + 1 + r.i(0, 2)) % 4; sell((uint8_t)S[s][0], S[s][1], S[s][2]); sell((uint8_t)S[t][0], S[t][1], S[t][2]); sell(ex, 3, 24);
     uint8_t e1 = other(), e2 = other(); swap(ex, 2, e1, 1); if (e2 != e1) swap(ex, 4, e2, 3);
     static const int G[6][4] = {{I_COPPER, 8, I_CELL, 1}, {I_ALLOY, 8, I_WARP, 1}, {I_FIBER, 10, I_MEDGEL, 2}, {I_COPPER, 10, I_CIRCUIT, 3}, {I_FERRITE, 12, I_ALLOY, 4}, {I_FERRITE, 8, I_EMBER, 6}}; int g = r.i(0, 5), h = (g + 1 + r.i(0, 4)) % 6; swap((uint8_t)G[g][0], G[g][1], (uint8_t)G[g][2], G[g][3]); swap((uint8_t)G[h][0], G[h][1], (uint8_t)G[h][2], G[h][3]);
-    int k = (int)(hash3((int)planet.seed, poi, 0, 0x6E) % GEAR_N); for (int i = 0; i < GEAR_N && owns(k); i++) k = (k + 1) % GEAR_N; if (!owns(k)) { Offer o; o.cost = GEAR_COST[k]; o.gear = k + 1; v.push_back(o); } if (!charted()) { Offer o; o.cost = 15; o.gear = 9; v.push_back(o); } return v;
+    int k = (int)(hash3((int)planet.seed, poi, 0, 0x6E) % GEAR_N); for (int i = 0; i < GEAR_N && owns(k); i++) k = (k + 1) % GEAR_N; if (!owns(k)) { Offer o; o.cost = GEAR_COST[k]; o.gear = k + 1; v.push_back(o); } if (docked() && poi == 1 && foes) { Offer o; o.cost = 60; o.gear = 10; v.push_back(o); } if (!docked() && !charted()) { Offer o; o.cost = 15; o.gear = 9; v.push_back(o); } return v;
 }
 bool Game::trade(int poi, int i) {
     auto v = offers(poi); if (i < 0 || i >= (int)v.size()) return false; const Offer o = v[(size_t)i]; uint32_t key = hash3((int)planet.seed, poi * 64 + i, (int)(playTime / 900), 0x50); if (o.cost && lumen < o.cost) { sfx(S_DENY); return false; } if (o.a && have(o.a) < o.an) { sfx(S_DENY); return false; } if (!o.gear && sold[key] >= 3) { sfx(S_DENY); return false; }
     if (o.a) take(o.a, o.an); lumen += o.gain - o.cost; if (o.b) give(o.b, o.bn); if (!o.gear) sold[key]++; if (o.gain) toast(std::to_string(o.gain) + " Lumen earned.", {0.55f, 0.9f, 1});
+    if (o.gear == 10) { discovered[0xE8000000u] += 1; toast("A patrol is standing by. They will meet the next raid for you.", {0.8f, 0.95f, 1}); sfx(S_CRAFT, 0.8f); return true; }
     if (o.gear == 9) { discovered[hash2((int)planet.seed, 77, 0xC4A27)] = 1; toast("Every landmark on " + planet.name + " is on your map. Press N.", {0.8f, 0.95f, 1}); } else if (o.gear) { discovered[0xE2000000u + (uint32_t)(o.gear - 1)] = 1; toast(std::string(GEAR_NAME[o.gear - 1]) + ". " + GEAR_TEXT[o.gear - 1], {1, 0.85f, 0.5f}); sfx(S_KINDLE, 0.4f); } sfx(S_CRAFT, 0.8f); return true;
 }
 

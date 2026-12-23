@@ -42,7 +42,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     if (P && P->biome == FROZEN) amb = amb * 0.72f; f.sunDir = {key, shadow}; f.sunCol = {sunC, day}; f.ambCol = {amb, 0.35f + 0.65f * day}; f.zenith = {zen, space ? 1.0f : std::max(std::max(1 - day * 1.15f, 1 - air) * (1 - s.storm), up)}; f.horizon = {hor, P ? P->clouds * (s.storm > 0 ? lerp(1, 1.5f, s.storm) : 1) : 0};
     float R = s.viewDist * 16.0f, farD = 470; float alt = std::max(0.0f, s.altitude); curv = P ? 1 / (2 * clampf(118000 / std::max(1.0f, alt), 340, 1900)) : 0; float hi = P ? smooth(35, 250, alt) : 0; float fd = P ? P->fogDensity : 0;
     f.fogP = {lerp(lerp(120, 24, std::max(fd, s.storm)), 330, hi), lerp(lerp(farD, 210, std::max(fd * 0.8f, s.storm)), 1150, hi), curv, P && P->air > 0 ? (0.10f + 0.5f * fd) * smooth(300, 60, alt) : 0}; if (P && P->air < 0.5f) f.fogP = {5000, 9000, curv, 0}; if (!P) f.fogP = {20000, 40000, 0, 0};
-    f.water = P ? vec4(lin(P->water), P->waterAlpha) : vec4(0, 0, 0, 1); if (P && P->lava) f.water = {P->water, 2}; f.fog = {hor, 0};
+    f.water = P ? vec4(lin(P->water), P->waterAlpha) : orbit ? vec4(0.02f, 0.13f, 0.20f, 0.62f) : vec4(0, 0, 0, 1); if (P && P->lava) f.water = {P->water, 2}; f.fog = {hor, 0};
     if (s.underwater && P) { f.fogP = {0, P->lava ? 3.0f : 26.0f, curv, 0}; vec3 w = P->lava ? vec3(1.2f, 0.3f, 0.04f) : lin(P->water) * (0.9f + day) + amb * 0.05f; f.fog = {w, 0}; f.misc.x = 1; }
     f.trueSun = {s.sunDir, s.starSize}; f.starCol = {lin(s.starCol) * (space ? 1.0f : smooth(-0.10f, 0.05f, sy) * (1 - s.storm)), space ? 1.0f : air * (0.5f + 0.7f * low)};
     f.view = {(float)gPlat.pxW, (float)gPlat.pxH, 1.0f, s.flash}; f.lamp = s.lamp ? vec4(1.15f, 1.05f, 0.85f, 28) : vec4(0.10f, 0.095f, 0.08f, 7);
