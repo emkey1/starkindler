@@ -88,6 +88,7 @@ public:
     bool petHave = false, riding = false; uint32_t petSeed = 0; int petBiome = 0, petKind = 0; float petSize = 1, rideY = 0; Species petSp; const Species& spec(const Mob& m) const { return m.pet ? petSp : planet.fauna[(size_t)m.species]; }
     void clearExtras(); void stepPets(float dt); void stepPet(Mob& m, float dt); int petTarget() const; void befriend(int i); bool luring() const { return !aboard && !inSpace && pl.inv[(size_t)pl.sel].item == I_FIBER; }
     // waystations, gear, doors and beds
+    std::vector<std::pair<ivec3, uint8_t>> unfold; size_t unfoldAt = 0; void kitCells(uint8_t kit, ivec3& o, int& dir, std::vector<std::pair<ivec3, uint8_t>>& out) const; bool placeKit(); void stepUnfold(); // prefab buildings
     int tradePoi = -1; std::unordered_map<uint32_t, int> sold; std::vector<Offer> offers(int poi) const; bool trade(int poi, int i); std::string postName(int poi) const; bool charted() const { return discovered.count(hash2((int)planet.seed, 77, 0xC4A27)) > 0; }
     bool owns(int g) const { return discovered.count(0xE2000000u + (uint32_t)g) > 0; } float reach() const { return owns(G_LENS) ? 8.5f : 5.5f; }
     Errand job; Errand jobAt(int poi) const; std::string jobText(const Errand& j) const; bool jobReady() const; void finishJob(); void stepJob(); int creaturesKnown() const { int n = 0; for (auto& l : codex) n += l.cat == "Creature"; return n; }

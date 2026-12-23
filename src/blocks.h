@@ -27,7 +27,7 @@ enum Tex : uint8_t {
 };
 
 enum Item : uint8_t { // ids below B_COUNT are the block itself
-    I_NONE = 0, I_FIBER = 100, I_FERRITE, I_COPPER, I_EMBER, I_ALLOY, I_CIRCUIT, I_CELL, I_WARP, I_MEDGEL, I_HEART, I_CORE,
+    I_NONE = 0, I_FIBER = 100, I_FERRITE, I_COPPER, I_EMBER, I_ALLOY, I_CIRCUIT, I_CELL, I_WARP, I_MEDGEL, I_HEART, I_CORE, I_CABIN, I_DOME, I_DECK, I_BRIDGE,
     I_EXO0 = 120, // one exotic per biome: 120..127
     I_ANYEXO = 200
 };
@@ -52,6 +52,7 @@ extern const std::vector<Recipe> RECIPES;
 const char* itemName(uint8_t it);
 std::string itemTip(uint8_t it);
 inline bool isPlaceable(uint8_t it) { return it > 0 && it < B_COUNT; }
+inline bool isKit(uint8_t it) { return it >= I_CABIN && it <= I_BRIDGE; } // a whole building in one item
 
 // A machine or prop made of small boxes inside one block; units are 1/16 block.
 struct MBox { int8_t a[3], b[3]; uint8_t tex, emis; };

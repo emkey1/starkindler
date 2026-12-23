@@ -75,7 +75,7 @@ const char* itemName(uint8_t it) {
     if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return EXO_NAMES[it - I_EXO0];
     switch (it) {
         case I_FIBER: return "Fiber"; case I_FERRITE: return "Ferrite"; case I_COPPER: return "Copper"; case I_EMBER: return "Ember"; case I_ALLOY: return "Alloy";
-        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_CORE: return "Base Core"; case I_ANYEXO: return "Any exotic";
+        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_CORE: return "Base Core"; case I_CABIN: return "Cabin Kit"; case I_DOME: return "Glass Dome Kit"; case I_DECK: return "Deck Kit"; case I_BRIDGE: return "Bridge Kit"; case I_ANYEXO: return "Any exotic";
     }
     return "?";
 }
@@ -85,7 +85,7 @@ std::string itemTip(uint8_t it) {
     switch (it) {
         case I_FIBER: return "From plants and leaves. Burns, binds and heals."; case I_FERRITE: return "Rust-red ore. The bones of every machine."; case I_COPPER: return "Green-streaked ore. Carries power.";
         case I_EMBER: return "Warm orange crystal. Fuel for ships and spires."; case I_ALLOY: return "Ferrite hardened with fiber."; case I_CIRCUIT: return "Copper etched around an ember.";
-        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_CORE: return "Unfolds into a space base of your own. Press B with it in open space."; case I_HEART: return "Kindles the star at the galactic core.";
+        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_CABIN: return "Right-click to unfold a cabin with a door, a lamp and a bunk. Good shelter on harsh worlds."; case I_DOME: return "Right-click to unfold a glass dome with a small garden."; case I_DECK: return "Right-click to unfold a level platform, eleven blocks across, with lamps."; case I_BRIDGE: return "Right-click to unfold eighteen blocks of bridge straight ahead."; case I_CORE: return "Unfolds into a space base of your own. Press B with it in open space."; case I_HEART: return "Kindles the star at the galactic core.";
     }
     return "";
 }
@@ -94,7 +94,7 @@ enum { TK_NONE = -1, TK_SOLAR = 0 };
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
-    {B_PANE, 2, {{B_GLASS, 2}}, -1, 0}, {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
+    {I_CABIN, 1, {{B_LOG, 8}, {I_FIBER, 6}, {I_ALLOY, 1}}, -1, 0}, {I_DOME, 1, {{B_GLASS, 8}, {I_ALLOY, 3}, {I_EMBER, 2}}, -1, 0}, {I_DECK, 1, {{B_STONE, 12}, {I_ALLOY, 2}}, -1, 0}, {I_BRIDGE, 1, {{B_STONE, 8}, {I_ALLOY, 1}}, -1, 0}, {B_PANE, 2, {{B_GLASS, 2}}, -1, 0}, {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
     {I_FIBER, 3, {{B_LOG, 1}}, -1, 1}, {I_ALLOY, 1, {{I_FERRITE, 3}, {I_FIBER, 2}}, -1, 1}, {I_CIRCUIT, 1, {{I_COPPER, 2}, {I_EMBER, 1}}, -1, 1}, {I_MEDGEL, 1, {{I_FIBER, 8}, {I_EMBER, 1}}, -1, 1},
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
@@ -247,6 +247,10 @@ void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std:
     shape(I_CELL, {0.55f, 0.60f, 0.68f}, {1.0f, 0.62f, 0.22f}, [&](float x, float y, int& p) { float d = std::min(rbox(x, y + 0.05f, 0.34f, 0.62f, 0.12f), rbox(x, y + 0.72f, 0.14f, 0.10f, 0.03f)); p = rbox(x, y - 0.02f, 0.20f, 0.36f, 0.06f) < 0; return d; });
     shape(I_WARP, {0.42f, 0.44f, 0.62f}, {0.72f, 0.56f, 1.0f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + y * y); float d = std::max(r - 0.72f, 0.0f - r); p = fabsf(r - 0.44f) < 0.12f || r < 0.14f; return d; });
     shape(I_MEDGEL, {0.90f, 0.92f, 0.95f}, {0.95f, 0.32f, 0.36f}, [&](float x, float y, int& p) { float d = rbox(x, y, 0.62f, 0.50f, 0.14f); p = (fabsf(x) < 0.10f && fabsf(y) < 0.30f) || (fabsf(y) < 0.10f && fabsf(x) < 0.30f); return d; });
+    shape(I_CABIN, {0.62f, 0.44f, 0.28f}, {0.85f, 0.45f, 0.25f}, [&](float x, float y, int& p) { float roof = std::max(fabsf(x) * 0.62f + y * -1.0f - 0.62f, y + 0.02f); roof = std::max(fabsf(x) * 0.75f - (y + 0.74f) * 0.9f, y + 0.05f); float wall = rbox(x, y - 0.32f, 0.50f, 0.38f, 0.02f), door = rbox(x, y - 0.42f, 0.13f, 0.28f, 0.01f); p = roof < wall || door < 0; return std::min(roof, wall); });
+    shape(I_DOME, {0.55f, 0.82f, 0.95f}, {0.45f, 0.75f, 0.45f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + (y - 0.35f) * (y - 0.35f)); p = y > 0.22f || fabsf(x) < 0.05f; return std::max(r - 0.80f, y - 0.42f); });
+    shape(I_DECK, {0.74f, 0.75f, 0.78f}, {0.45f, 0.80f, 1.0f}, [&](float x, float y, int& p) { float s = fabsf(x) * 0.5f + fabsf(y - 0.1f) - 0.42f; float l = std::min(rbox(fabsf(x) - 0.66f, y + 0.12f, 0.06f, 0.20f, 0.02f), rbox(x, y + 0.42f, 0.06f, 0.14f, 0.02f)); p = l < s; return std::min(s, l); });
+    shape(I_BRIDGE, {0.74f, 0.75f, 0.78f}, {0.40f, 0.42f, 0.48f}, [&](float x, float y, int& p) { float top = rbox(x, y + 0.12f, 0.86f, 0.10f, 0.02f), r = sqrtf(x * x + (y - 0.62f) * (y - 0.62f)); float arch = std::max(fabsf(r - 0.62f) - 0.09f, y - 0.45f); p = arch < top; return std::min(top, arch); });
     shape(I_CORE, {0.80f, 0.84f, 0.90f}, {0.35f, 0.80f, 1.0f}, [&](float x, float y, int& p) { float r = sqrtf(x * x + y * y); p = r < 0.26f; return std::min(std::max(fabsf(r - 0.56f) - 0.09f, -1.0f), std::min(r - 0.32f, rbox(x, y, 0.62f, 0.07f, 0.02f))); });
     shape(I_HEART, {1.0f, 0.78f, 0.36f}, {1.0f, 0.97f, 0.80f}, [&](float x, float y, int& p) { float a = atan2f(y, x), r = sqrtf(x * x + y * y); float d = r - 0.46f - 0.26f * powf(fabsf(cosf(a * 4)), 6); p = r < 0.34f; return d; });
     for (int i = 0; i < EXO_COUNT; i++) shape(I_EXO0 + i, exo[i], lerp(exo[i], vec3(1), 0.45f), [&](float x, float y, int& p) { float q = 0.35f * i; float X = x * cosf(q) - y * sinf(q), Y = x * sinf(q) + y * cosf(q); if (i % 3 == 0) return gem(X, Y, p); if (i % 3 == 1) { float d = std::max(fabsf(X), fabsf(Y) * 0.62f + fabsf(X) * 0.5f) - 0.44f; p = X > 0; return d; } float r = sqrtf(x * x + y * y); p = x * -0.6f - y > 0.18f; return r - 0.52f; });
