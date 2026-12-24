@@ -68,6 +68,10 @@ The shipwright sells three more: the **Kestrel** (fast, turns well, warps a quar
 Vault, wherever you land) and the **Bastion** (cuts more than twice as fast and takes half damage). Fittings and paint move
 with you. V switches to the cockpit.
 
+**Running into things hurts.** The hull gauge sits beside the throttle. A gentle nudge costs nothing, a head-on crash at cruising
+speed about a third of the hull. It mends itself slowly, and at once when you dock. At zero a tug takes you to the nearest base.
+A warning shows when something is in the way, and the pulse drive brakes by itself.
+
 ### Exploring
 
 - **Waystations** (blue houses on the planet map) are home to a Keeper who trades ore for Lumen, exotics from other
@@ -147,6 +151,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
+    ./build/lin/sk 777 hits      # running into everything there is, and the two volume settings
     ./build/lin/sk 777 looks     # screens worth a look, and the speed of the dark
     ./build/lin/sk 1 resume      # coming back to an old save made while docked: the first screens and goals
     ./build/lin/sk 777 small     # pictures of every crowded screen at 960 x 600, or at the size you add
@@ -170,6 +175,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/guide.cpp`, `src/map.cpp` | Finding stars: the sky, the next star, the goals; the star map |
 | `src/captains.cpp` | Hiring captains, their orders, routes, risks and outcomes |
+| `src/hits.cpp` | Hull damage: what is solid in space, how hard you hit it, the warnings |
 | `src/ships.cpp` | The four ships, the cockpit, the shipyard page |
 | `src/scene.cpp` | Models, cameras, particles, saves, frame loop |
 | `src/render.*`, `src/shaders.h` | Sky, sun, shadows, fog, bloom; shaders shared by Metal and OpenGL |

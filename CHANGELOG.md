@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4
+
+Added
+- Ships take damage when they run into things: asteroids, bases, other ships, wraiths, and cliffs or treetops at speed. The
+  faster you hit, the worse it is, and the Bastion shrugs off half. The hull gauge sits beside the throttle. The hull mends
+  itself slowly, and at once when you dock. At zero a tug takes you to the nearest base.
+- A warning when something is in your way, and the pulse drive brakes by itself.
+- Flying too close to a star burns the hull.
+- You can fly through the wheel of a space base, between the spokes. Before, an invisible bubble kept you out.
+- Separate volumes for music and for the environment (effects, engines and wind).
+- Trade screens show how much you have of everything they ask for, and so do the shipwright, errands, distress calls and
+  repair prompts.
+
 ## 1.3
 
 Finding stars

@@ -76,7 +76,8 @@ public:
     std::unordered_map<uint32_t, Edits> saved; // per planet seed
     std::unordered_map<uint32_t, float> discovered; // hashed ids
     struct Log { std::string cat, name, text; }; std::vector<Log> codex;
-    std::vector<Mob> mobs; std::vector<Part> parts; std::vector<Beam> beams; std::vector<Toast> toasts; std::vector<Marker> markers; float scanT = 0; vec3 scanPos; int won = 0; float sens = 1, volume = 0.8f; int stat[8] = {}; // 0 blocks mined 1 placed 2 kills 3 discoveries 4 stars lit 5 launches 6 jumps 7 crafted
+    std::vector<Mob> mobs; std::vector<Part> parts; std::vector<Beam> beams; std::vector<Toast> toasts; std::vector<Marker> markers; float scanT = 0; vec3 scanPos; int won = 0; float sens = 1, volume = 0.8f, music = 0.8f; // volume is everything but the music
+    int stat[8] = {}; // 0 blocks mined 1 placed 2 kills 3 discoveries 4 stars lit 5 launches 6 jumps 7 crafted
     int consolePost = -1, mapSel = -1, craftCat = 0; Slot held; float shake = 0, spawnT = 0; int questDone = 0; float firstRaid = -1; bool everLit = false; int boardedPlanet = -1; vec3 camPos, camFwd{0, 0, -1}, camUp{0, 1, 0}; bool muteHints = false; std::string endText; float endT = 0; int gameSpeed = 1;
     std::vector<BodySpace> spaceBodies;
     // opening, first steps and one-time tips
@@ -84,7 +85,7 @@ public:
     std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
-    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN, TIP_HULL };
     void endIntro(); void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
 
     // exploring: what you have seen of each world, and a waypoint
@@ -106,7 +107,7 @@ public:
     std::vector<SpaceBase> spaceBases; std::vector<OwnBase> bases; std::vector<Rock> rocks; float dockT = 0, launchT = 0; int dockAt = -1; vec3 dockP[4]; int paint = 0; bool ownShip = true; float laserT = 0; int aimRock = -1; struct Block3 { vec3 p; vec3 c; float em; float w; }; std::vector<Block3> shell; uint32_t shellFor = 0;
     bool docked() const { return !inSpace && curPlanet >= AT_BASE; } bool sealed() const { return docked() && planet.station != 3; } bool hasMod(int m) const { return discovered.count(0xE4000000u + (uint32_t)m) > 0; } bool hasPaint(int m) const { return !m || discovered.count(0xE5000000u + (uint32_t)m) > 0; }
     void setupSpace(); void setupBases(); int nearBase(float& dist) const; void startDock(int i); void stepDock(float dt); void enterBase(int index, bool arriving); void leaveBase(); void stepLaunch(float dt); bool deployBase(); void stepRocks(float dt, Input& in); void buildShell(const SpaceBase& B);
-    std::vector<Wraith> wraiths; std::vector<Bolt> bolts; float wraithT = 25, bayT = 0; int bayTurn = 0; void stepWraiths(float dt, Input& in); void drawWraiths(Scene& s); void uiSpaceThreats(); void towHome(); void stepBays(float dt); OwnBase* hereBase() { int i = curPlanet - AT_BASE - 1; return docked() && i >= 0 && i < (int)bases.size() ? &bases[(size_t)i] : nullptr; }
+    std::vector<Wraith> wraiths; std::vector<Bolt> bolts; float wraithT = 25, bayT = 0; int bayTurn = 0; void stepWraiths(float dt, Input& in); void drawWraiths(Scene& s); void uiSpaceThreats(); void towHome(const char* why = nullptr); void stepBays(float dt); OwnBase* hereBase() { int i = curPlanet - AT_BASE - 1; return docked() && i >= 0 && i < (int)bases.size() ? &bases[(size_t)i] : nullptr; }
     bool shuttleTo(int sys); bool shuttleOk(int sys) const { return sealed() && planet.station == 1 && sys != curSys && stars[(size_t)sys].visited && (stars[(size_t)sys].lit || ownBaseAt(sys)); }
     int wardens() const { auto i = discovered.find(0xE8000000u); return i == discovered.end() ? 0 : (int)i->second; }
     // finding your way between stars: see guide.cpp
@@ -116,9 +117,13 @@ public:
     std::vector<Captain> caps; int capSel = -1; int capMax() const; bool captainFor(int sys) const; float guardAt(int sys) const; std::vector<int> starPath(int a, int b, float& len, int& darks) const; float capTravel(const Captain& c, int sys) const; float capWork(const Captain& c, int order) const; float capRisk(const Captain& c, int order, int sys) const; void capCost(const Captain& c, int sys, int& alloy, int& circuit, int& ember) const; bool capCan(const Captain& c, int order, int sys, std::string& why) const;
     int stock(uint8_t it) const; void spend(uint8_t it, int n); bool sendCaptain(int i, int order, int sys); void recallCaptain(int i); void lightFrom(int sys, const std::string& by); int campWorld(int sys) const; void scoutCamp(int sys); void capDone(Captain& c); void stepCaptains(float dt); void raidMet(int sys, bool held); int adriftHere() const; void rescueCaptain(int i); std::string capStatus(const Captain& c) const; vec2 capPos(const Captain& c, vec2& dir) const; bool capForHire(Captain& c) const; int capFee() const; bool hireCaptain(); void seeCaptain(); void uiCaptain(); vec3 capShip(int i) const; void drawCaptains(Scene& s);
     // ships: see ships.cpp
-    vec4 promptBox{}, promptWas{}; int hull = 0, shipTab = 0; bool cockpit = false; bool hasHull(int k) const { return !k || discovered.count(0xEB000000u + (uint32_t)k) > 0; } bool flyHull(int k); void refitPad(); bool holdNear() const; void drawCockpit(Scene& s); void preview(const ModelBatch& b, float X, float Y, float size, float yaw, float pitch); void uiHulls(float x, float y, float w, float h);
+    vec4 promptBox{}, promptWas{};
+    // your ship's hull, and running into things: see hits.cpp
+    struct Craft { vec3 p, d; float speed, size, fade; int kind, paint; bool freighter; }; std::vector<Craft> traffic() const; float hullHp = 100, hullT = 99, hullCd = 0, heat = 0, cutT = 0; vec3 knock;
+    void hurtShip(float d, const char* why); void mendShip(float dt); void bump(vec3 n, float closing, vec3 at, const char* why); void stepHits(vec3 from); void hitGround(float depth); float shipSize() const; float roadAhead(float far, const char** what) const; bool nearestOfBase(const SpaceBase& B, vec3 p, float reach, vec3& out) const; void crackRock(size_t i, float far); void uiHull(float x, float y);
+    int hull = 0, shipTab = 0; bool cockpit = false; bool hasHull(int k) const { return !k || discovered.count(0xEB000000u + (uint32_t)k) > 0; } bool flyHull(int k); void refitPad(); bool holdNear() const; void drawCockpit(Scene& s); void preview(const ModelBatch& b, float X, float Y, float size, float yaw, float pitch); void uiHulls(float x, float y, float w, float h);
     int pace = 2; void setPace(int v) { pace = (v + 4) % 4; prefs(true); } // how fast the dark spreads: 0 not at all, 1 slowly, 2 normally, 3 fast
-    int sosWho = -1; vec3 sosP; float sosT = 0; int sosKind = -1; void stepSos(float dt, Input& in); std::string sosNeeds() const; // a stranded hauler now and then
+    int sosWho = -1; vec3 sosP; float sosT = 0; int sosKind = -1; void stepSos(float dt, Input& in); std::string sosNeeds() const, sosHave() const; // a stranded hauler now and then
     int runI = -1; float runT = 0, runIdle = 0; vec3 runPrev{1e9f}; vec3 ringAt(int i, vec3* dir = nullptr) const; void stepRun(float dt); void drawRun(Scene& s); void uiRun(); Offer wantedAt(int sys) const; // the ring run, and what each base pays double for
     float mealT = 0; void drawSkyTraffic(Scene& s); vec3 baseInSky() const; std::string starBaseName() const; // a hot meal keeps you quick for a while
     int personNear() const; void stepFolk(float dt); void keepOut(vec3& p, float dt) const; void talkTo(int i); bool seenBase() const { for (auto& l : codex) if (l.cat == "Space base") return true; return false; } int cracked() const { auto i = discovered.find(0xE7000000u); return i == discovered.end() ? 0 : (int)i->second; } bool ownBaseAt(int sys) const { for (auto& b : bases) if (b.sys == sys) return true; return false; }
@@ -151,5 +156,5 @@ private:
 // sound: fire-and-forget events mixed on the audio thread
 enum Sfx { S_DIG, S_BREAK, S_PLACE, S_STEP, S_JUMP, S_HURT, S_PICK, S_CLICK, S_CRAFT, S_LASER, S_TURRET, S_SCAN, S_DISCOVER, S_KINDLE, S_ALARM, S_WARP, S_LAND, S_LAUNCH, S_DEATH, S_GROWL, S_CHIRP, S_SPLASH, S_DENY, S_COUNT };
 void sfx(Sfx s, float vol = 1, float pitch = 1, float pan = 0);
-void audioState(int biome, float night, float danger, float space, float jet, float engine, float volume, float inside = 0); // called once per frame
+void audioState(int biome, float night, float danger, float space, float jet, float engine, float volume, float music, float inside = 0); // called once per frame
 void audioMix(float* stereo, int frames, int rate);
