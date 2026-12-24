@@ -49,8 +49,9 @@ nothing hunts you while a menu is open.
 ### Finding and lighting stars
 
 A star is a sun with its own planets. In space every star you know of hangs in the sky with its name on: gold is lit, violet
-is dark. The gold ring marks the next one to light, and an arrow points to it when it is out of view. Point at a star and hold
-E to warp there, which takes a Warp Cell. Then land on any of its planets, plant a Spire and kindle it.
+is dark. The gold ring marks the next one to light, and an arrow points to it when it is out of view. If that star is
+several warps away, the ring moves along the way one stop at a time. A blue ring marks a parcel's address, or any lit star you
+asked for with "Point me there" on the star map. Point at a star and hold E to warp there, which takes a Warp Cell. Then land on any of its planets, plant a Spire and kindle it.
 
 ### Captains
 
@@ -147,6 +148,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
     ./build/lin/sk 777 looks     # screens worth a look, and the speed of the dark
+    ./build/lin/sk 1 resume      # coming back to an old save made while docked: the first screens and goals
     ./build/lin/sk 777 small     # pictures of every crowded screen at 960 x 600, or at the size you add
     ./build/lin/sk 777 crew      # crew and drones at 16 bases: nobody passes through anything, or gets stuck
     ./build/lin/sk 777 run       # flies the ring run at eight stars, then checks prices

@@ -5,9 +5,11 @@
 Finding stars
 - In space, stars hang in the sky with their names on: gold is lit, violet is dark. Point at one and hold E to warp there.
 - A gold ring and an arrow mark the next star to light, and the goal says what to do about it one step at a time, from making
-  a Warp Cell to kindling the Spire. Choose a different star on the star map if you like.
+  a Warp Cell to kindling the Spire. Choose a different star on the star map if you like. If it is several warps away, the
+  ring leads you there one stop at a time.
+- "Point me there" on the star map puts a blue ring on any lit star. A parcel's address gets one by itself.
 - The sun in each system is named and shows its state: a lit star blazes, an unlit one is an ember, a dark one is violet.
-- At night the same stars show in the sky of every planet.
+- At night the same stars show in the sky of every planet, ring included.
 - A clearer star map, with your warp range, the next star, and a list of what it takes to light the star you pick.
 
 Added
@@ -21,7 +23,7 @@ Added
 
 Fixed
 - Errand text ran out of its box.
-- Planet names in space were printed over the planets.
+- Planet names in space were printed over the planets, and names on the star map over each other.
 - Placing a block did nothing when you stood in tall grass and looked through it.
 
 ## 1.2.1

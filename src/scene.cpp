@@ -120,7 +120,7 @@ template <class F> void Game::serialize(F& f) {
     if (F::reading) { saved.clear(); for (uint32_t i = 0; i < n && f.ok; i++) { uint32_t k = 0; io(f, k); edits(saved[k]); } } else for (auto& s : saved) { uint32_t k = s.first; io(f, k); edits(s.second); }
 }
 // Everything 1.1 added sits after the old data, so older saves still load and older versions ignore it.
-void Game::clearExtras() { seen.clear(); wayOn = homeSet = petHave = riding = false; rideY = 0; mealT = 0; bases.clear(); paint = 0; hull = 0; caps.clear(); capSel = -1; course = -1; aimStar = -1; warpT = 0; sosWho = sosKind = -1; shellFor = 0; dockT = launchT = 0; creative = flying = false; job = Errand(); starT = 200; fallT = fallenT = 0; sold.clear(); mapDirty = true; tradePoi = -1; }
+void Game::clearExtras() { seen.clear(); wayOn = homeSet = petHave = riding = false; rideY = 0; mealT = 0; bases.clear(); paint = 0; hull = 0; caps.clear(); capSel = -1; course = trip = -1; aimStar = -1; warpT = 0; sosWho = sosKind = -1; shellFor = 0; dockT = launchT = 0; creative = flying = false; job = Errand(); starT = 200; fallT = fallenT = 0; sold.clear(); mapDirty = true; tradePoi = -1; }
 template <class F> void Game::extrasIO(F& f) {
     io(f, wayOn); io(f, way); io(f, wayWorld); io(f, homeSet); io(f, homeSys); io(f, homePlanet); io(f, homePos); io(f, petHave); io(f, petSeed); io(f, petBiome); io(f, petKind); io(f, petSize);
     uint32_t n = (uint32_t)seen.size(); io(f, n); if (F::reading) { seen.clear(); for (uint32_t i = 0; i < n && f.ok; i++) { uint32_t k = 0; io(f, k); io(f, seen[k]); } if (petHave) { if (petBiome < 0 || petBiome >= BIOME_COUNT) { petHave = false; return; } Planet p = makePlanet(petSeed, (Biome)petBiome); if (petKind >= 0 && petKind < (int)p.fauna.size()) petSp = p.fauna[(size_t)petKind]; else petHave = false; } } else for (auto& s : seen) { uint32_t k = s.first; io(f, k); io(f, s.second); }
@@ -128,7 +128,7 @@ template <class F> void Game::extrasIO(F& f) {
 template <class F> void Game::basesIO(F& f, bool bays) { io(f, paint); if (paint < 0 || paint >= PAINT_N) paint = 0; ioV(f, bases, [&](OwnBase& b) { io(f, b.sys); io(f, b.pos); io(f, b.seed); ioS(f, b.name); if (bays) io(f, b.bays); }); }
 // 1.3: the star you chose, your ship, and your captains
 template <class F> void Game::crewIO(F& f) {
-    int N = (int)stars.size(); auto ok = [&](int i, int lo) { return i >= lo && i < N; }; io(f, course); if (course >= N) course = -1; io(f, hull); hull = clampi(hull, 0, HULL_N - 1);
+    int N = (int)stars.size(); auto ok = [&](int i, int lo) { return i >= lo && i < N; }; io(f, course); if (course >= N) course = -1; io(f, trip); if (trip >= N) trip = -1; io(f, hull); hull = clampi(hull, 0, HULL_N - 1);
     ioV(f, caps, [&](Captain& c) { ioS(f, c.name); io(f, c.seed); io(f, c.trait); io(f, c.rank); io(f, c.paint); io(f, c.home); io(f, c.target); io(f, c.order); io(f, c.state); io(f, c.trips); io(f, c.paid); io(f, c.t); io(f, c.span); io(f, c.risk); io(f, c.failed); io(f, c.hurt); ioV(f, c.way, [&](int& k) { io(f, k); if (F::reading) k = clampi(k, 0, N - 1); }); if (F::reading) { c.trait = clampi(c.trait, 0, TRAIT_N - 1); c.paint = clampi(c.paint, 0, PAINT_N - 1); c.order = clampi(c.order, 0, ORDER_N - 1); if (!ok(c.home, 0)) c.home = 1; if (!ok(c.target, 0) && c.state != CA_IDLE && c.state != CA_REPAIR) { c.state = CA_IDLE; c.order = 0; c.target = -1; } } });
 }
 static std::string savePath() { return gPlat.saveDir + "/world.sav"; }
