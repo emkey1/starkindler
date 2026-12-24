@@ -82,7 +82,7 @@ for (let i = 0; i < 26; i++) KEYS["Key" + String.fromCharCode(65 + i)] = 65 + i;
 
 async function main(wasm) {
   const $ = (id) => document.getElementById(id), canvas = $("view"), stop = (why, more) => { $("load").hidden = false; $("load").className = "bad"; $("say").textContent = why; $("more").textContent = more || ""; $("bar").hidden = true; };
-  if (!matchMedia("(any-pointer: fine)").matches) return stop("Starkindler needs a keyboard and a mouse or trackpad.", "Open this page on a computer to play."); // a phone, most likely
+  const has = (q) => matchMedia(`(any-pointer: ${q})`).matches; if (has("coarse") && !has("fine")) return stop("Starkindler needs a keyboard and a mouse or trackpad.", "Open this page on a computer to play."); // a phone, most likely
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) return stop("This browser cannot draw the game.", "It needs WebGL 2. Any current Chrome, Edge, Firefox or Safari has it, unless graphics acceleration is turned off in the browser's settings.");
   if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return stop("This graphics chip cannot draw the game.", "It has no way to draw into half-float pictures, which the lighting needs.");
