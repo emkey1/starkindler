@@ -82,6 +82,7 @@ for (let i = 0; i < 26; i++) KEYS["Key" + String.fromCharCode(65 + i)] = 65 + i;
 
 async function main(wasm) {
   const $ = (id) => document.getElementById(id), canvas = $("view"), stop = (why, more) => { $("load").hidden = false; $("load").className = "bad"; $("say").textContent = why; $("more").textContent = more || ""; $("bar").hidden = true; };
+  if (!matchMedia("(any-pointer: fine)").matches) return stop("Starkindler needs a keyboard and a mouse or trackpad.", "Open this page on a computer to play."); // a phone, most likely
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) return stop("This browser cannot draw the game.", "It needs WebGL 2. Any current Chrome, Edge, Firefox or Safari has it, unless graphics acceleration is turned off in the browser's settings.");
   if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return stop("This graphics chip cannot draw the game.", "It has no way to draw into half-float pictures, which the lighting needs.");
@@ -129,6 +130,7 @@ async function main(wasm) {
     if (dead) return; if (away && !$("saves").open && now - last < 60) return void requestAnimationFrame(turn); // easy on the battery while you are doing something else
     const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; measure(); const t0 = performance.now(); try { ex.frame(dt); } catch (e) { dead = true; console.error(e); stop("The game ran into a problem and stopped.", String(e.message || e) + (said.length ? " · " + said.slice(-3).join(" · ") : "")); return; } hum(); const t = performance.now() - t0; stats.total++; stats.frames++; stats.cpu += t; stats.worst = Math.max(stats.worst, dt * 1000);
     if (now - stats.since > 1000) { stats.fps = stats.frames * 1000 / (now - stats.since); stats.ms = stats.cpu / stats.frames; stats.max = stats.worst; stats.frames = stats.cpu = stats.worst = 0; stats.since = now; if (!$("fps").hidden) $("fps").textContent = `${stats.fps.toFixed(0)} frames a second, game ${stats.ms.toFixed(1)} ms, slowest ${stats.max.toFixed(0)} ms, ${cw}×${ch}, ${page.workers()} workers`; }
+    if ($("share").hidden === (ex.playing() === 4)) $("share").hidden = !$("share").hidden; // on claude.ai the title screen carries the button that shares the page; anywhere else the tag stays empty
     $("hint").hidden = !(want && !locked && now - asked > 400 && document.hasFocus()); requestAnimationFrame(turn); };
   if (params.has("fps")) $("fps").hidden = false; addEventListener("keydown", (e) => { if (e.code === "F3") { $("fps").hidden = !$("fps").hidden; } }); lib.hidden = true; if (window === window.top) canvas.focus(); window.starkindler = { ex, stats, page, saved, crew, gl, get locked() { return locked; } }; requestAnimationFrame(turn);
 }

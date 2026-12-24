@@ -27,6 +27,8 @@ dialog button { font: inherit; min-height: 44px; padding: 8px 18px; margin: 4px 
 dialog button:hover, dialog button:focus-visible { background: #e39a3c; color: #14100a; outline: none; }
 dialog button:disabled { opacity: 0.4; cursor: default; }
 #tell { min-height: 1.5em; margin: 8px 0 0; color: #ffd9a0; }
+#share { position: fixed; right: 18px; top: 18px; --claude-color: #f2ede4; --claude-background: #1c1e2acc; --claude-radius: 0px; }
+#share[hidden] { display: none; }
 #fps { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); padding: 2px 10px; background: #000a; font-size: 13px; pointer-events: none; white-space: nowrap; }
 </style>
 </head>
@@ -34,6 +36,7 @@ dialog button:disabled { opacity: 0.4; cursor: default; }
 <canvas id="view" tabindex="0" aria-label="Starkindler, a game played with keyboard and mouse"></canvas>
 <div id="load"><h1>Starkindler</h1><p id="say">Lighting the first star…</p><div id="bar"><i></i></div><p id="more">Version /*VERSION*/. You need a keyboard and a mouse or trackpad.</p></div>
 <div id="hint" hidden>Click to look around</div>
+<claude-share id="share" hidden></claude-share>
 <div id="fps" hidden></div>
 <dialog id="saves" aria-labelledby="savesTitle">
 <h2 id="savesTitle">Your journey</h2>
