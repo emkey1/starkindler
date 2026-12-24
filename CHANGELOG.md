@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1
+
+- Point at anything in the Craft list and a card names every ingredient, how many it takes and how many you have. Where any
+  exotic will do, it says which ones there are.
+- The icons that had no name have one now when you point at them: what a captain needs to light a star, what grows on a planet,
+  what an errand pays, and what a ship fitting takes.
+- The card stands beside the list instead of covering it, and the rows have a little more room.
+
 ## 1.5
 
 Journeys

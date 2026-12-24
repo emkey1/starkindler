@@ -228,6 +228,10 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
     ./build/lin/sk 777 hits      # running into everything there is, and the two volume settings
     ./build/lin/sk 777 carry     # opening saves from elsewhere: plain, zipped, cut short, damaged, or no save at all
+    ./build/lin/sk 777 cards     # pointing at a recipe, or at an icon by itself, names everything it takes
+    ./build/lin/sk 777 journeys  # several journeys side by side: new ones, switching, deleting, undoing
+    ./build/lin/sk 777 old       # a journey saved by each version there has been still opens and plays
+    ./build/lin/sk 777 updates   # the update screen, from "there is a newer one" to "it could not be installed"
     ./build/lin/sk 777 looks     # screens worth a look, and the speed of the dark
     ./build/lin/sk 1 resume      # coming back to an old save made while docked: the first screens and goals
     ./build/lin/sk 777 small     # pictures of every crowded screen at 960 x 600, or at the size you add
