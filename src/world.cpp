@@ -31,13 +31,13 @@ World::~World() {}
 int World::helpers() const { return std::max(1, platWorkers()); }
 void World::forget() { jobs.clear(); done.clear(); epoch++; inFlight = 0; } // answers still on their way carry the old number and are thrown away
 Pack World::pack(const Job& j) {
-    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station);
+    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic);
     if (j.type == JOB_MESH) for (auto& n : j.n) o.raw(n->b, sizeof n->b); else { o.put((int)j.ed.size()); for (auto& e : j.ed) { o.put(e.first); o.put(e.second); } } return o;
 }
 std::vector<uint8_t> World::runPacked(Unpack in) {
-    static Planet P; static bool have = false; // the worker's own copy of the planet everybody is on
-    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); in.get<int>();
-    if (!have || P.seed != seed || P.biome != bio) { P = makePlanet(seed, bio); if (j.type == JOB_GROW) P.prepare(); have = true; } else if (j.type == JOB_GROW && !P.ready) P.prepare(); j.planet = &P;
+    static Planet P; static bool have = false; // the worker's own copy of the planet, or base, everybody is on
+    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); int station = in.get<int>(), exotic = in.get<int>();
+    if (!have || P.seed != seed || P.biome != bio || P.station != station) { P = station ? makeBase(seed, station, "", exotic) : makePlanet(seed, bio); if (j.type == JOB_GROW) P.prepare(); have = true; } else if (j.type == JOB_GROW && !P.ready) P.prepare(); j.planet = &P;
     if (j.type == JOB_MESH) for (auto& n : j.n) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); n = c; } else for (int k = in.get<int>(); k > 0; k--) { uint16_t i = in.get<uint16_t>(); uint8_t b = in.get<uint8_t>(); j.ed.push_back({i, b}); }
     Done d; run(j, d); Pack o; o.put(d.type); o.put(d.cx); o.put(d.cz); o.put(d.epoch); if (d.type == JOB_GROW) o.raw(d.data->b, sizeof d.data->b); else { for (int v : {d.nO, d.nOd, d.nC, d.nCd, d.nW}) o.put(v); o.put(d.minY); o.put(d.maxY); o.put((int)d.v.size()); o.raw(d.v.data(), d.v.size() * sizeof(TVert)); } return std::move(o.b);
 }
@@ -51,6 +51,7 @@ void World::collect() {
     for (int n = 0; !done.empty() && (n < 8 || alone); n++) { Done d = std::move(done.front()); done.pop_front(); apply(d); } pump();
 }
 void World::submit(std::vector<Job>& add, size_t urgent) { for (size_t i = 0; i < add.size(); i++) if (i < urgent) jobs.push_front(std::move(add[i])); else jobs.push_back(std::move(add[i])); pump(); }
+std::vector<uint8_t> runJob(const uint8_t* job, size_t n) { Unpack in{job, job + n}; int kind = JOB_GROW; if (n >= 4) memcpy(&kind, job, 4); if (kind == JOB_CAMP) { in.get<int>(); return campJob(in); } return World::runPacked(in); }
 void World::lend() {} // a page cannot stop and wait for its workers, so finishAll does the work itself
 #endif
 

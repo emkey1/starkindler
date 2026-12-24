@@ -1,9 +1,9 @@
 // Captains: pilots you hire at space bases and send out from the star map to light stars, haul ore, survey and stand guard.
 #include <algorithm>
-#include <future>
 #include <map>
 #include <queue>
 #include "game.h"
+#include "jobs.h"
 #include "uikit.h"
 
 const char* TRAIT_NAME[TRAIT_N] = {"Quick", "Careful", "Strong back", "Lamplighter", "Sharp eye"};
@@ -50,11 +50,22 @@ static Camp campSite(uint32_t seed, Biome b) { // dry, level ground for a Spire 
     Planet p = makePlanet(seed, b); p.prepare(); Rng r(seed ^ 0xCA9); float best = -1e9f; vec3 at(512, 0, 512); for (int i = 0; i < 700; i++) { float x = floorf(r.f(20, WSIZE - 20)), z = floorf(r.f(20, WSIZE - 20)), h = p.hmAt(x, z), s = 0; for (int k = 0; k < 8; k++) s -= fabsf(p.hmAt(x + 5 * cosf(k * PI / 4), z + 5 * sinf(k * PI / 4)) - h); if (h < SEA + 2) s -= 100; if (h > 100) s -= 60; for (auto& q : p.pois) if (hypotf(wrapd(q.x - x), wrapd(q.z - z)) < 26) s -= 50; if (s > best) { best = s; at = {x, 0, z}; } }
     auto top = [&](int x, int z) { return ivec3{x, p.topSolid(x, z) + 1, z}; }; int x = (int)at.x, z = (int)at.z; return {top(x, z), {top(x + 3, z + 1), top(x - 3, z + 1), top(x, z - 4)}};
 }
-static std::map<uint32_t, std::future<Camp>> scouting; // working out the ground takes a moment, so it happens on another thread while they fly
+// working out the ground takes a moment, so it happens away from the main thread while they fly
+#ifndef __wasm__
+static std::map<uint32_t, std::future<Camp>> scouting;
+static void lookAhead(uint32_t id, Biome b) { if (!scouting.count(id)) scouting[id] = std::async(std::launch::async, [id, b] { return campSite(id, b); }); }
+static Camp lookedUp(uint32_t id, Biome b) { lookAhead(id, b); Camp c = scouting[id].get(); scouting.erase(id); return c; }
+#else
+static std::map<uint32_t, Camp> camps; static std::map<uint32_t, bool> asked;
+std::vector<uint8_t> campJob(Unpack in) { uint32_t id = in.get<uint32_t>(); Biome b = (Biome)in.get<int>(); Pack o; o.put((int)JOB_CAMP); o.put(id); o.put(campSite(id, b)); return std::move(o.b); }
+void campFound(Unpack in) { uint32_t id = in.get<uint32_t>(); camps[id] = in.get<Camp>(); }
+static void lookAhead(uint32_t id, Biome b) { if (camps.count(id) || asked.count(id)) return; Pack o; o.put((int)JOB_CAMP); o.put(id); o.put((int)b); if (platSend(o.b)) asked[id] = true; }
+static Camp lookedUp(uint32_t id, Biome b) { asked.erase(id); auto it = camps.find(id); if (it == camps.end()) return campSite(id, b); Camp c = it->second; camps.erase(it); return c; }
+#endif
 int Game::campWorld(int sys) const { const StarSys& s = stars[(size_t)sys]; int p = 0; for (int k = s.nPlanets - 1; k >= 0; k--) if (postAt(sys, k) < 0 && (s.pbiome[k] == LUSH || s.pbiome[k] == OCEAN || s.pbiome[k] == PRISMATIC || p == 0)) p = k; return p; }
-void Game::scoutCamp(int sys) { const StarSys& s = stars[(size_t)sys]; int p = campWorld(sys); uint32_t id = s.pseed[p]; Biome b = (Biome)s.pbiome[p]; if (!scouting.count(id)) scouting[id] = std::async(std::launch::async, [id, b] { return campSite(id, b); }); }
+void Game::scoutCamp(int sys) { const StarSys& s = stars[(size_t)sys]; int p = campWorld(sys); lookAhead(s.pseed[p], (Biome)s.pbiome[p]); }
 void Game::lightFrom(int sys, const std::string& by) { // a Spire, a Solar Array, an Extractor and a Turret, really standing on one of its worlds
-    StarSys& s = stars[(size_t)sys]; int p = campWorld(sys); scoutCamp(sys); Camp site = scouting[s.pseed[p]].get(); scouting.erase(s.pseed[p]); ivec3 *m = site.more, at = site.at; static const uint8_t T[3] = {B_SOLAR, B_EXTRACTOR, B_TURRET};
+    StarSys& s = stars[(size_t)sys]; int p = campWorld(sys); Camp site = lookedUp(s.pseed[p], (Biome)s.pbiome[p]); ivec3 *m = site.more, at = site.at; static const uint8_t T[3] = {B_SOLAR, B_EXTRACTOR, B_TURRET};
     bool here = !inSpace && curSys == sys && curPlanet == p; auto put = [&](ivec3 q, uint8_t b) { if (q.y < 2 || q.y >= WH - 2) return; if (here) world.set(q.x, q.y, q.z, b); else saved[s.pseed[p]][(q.z / CS) * NC + q.x / CS][(uint16_t)Planet::idx(q.x % CS, q.y, q.z % CS)] = b; };
     Outpost o; o.sys = sys; o.planet = p; o.spire = at; o.name = s.pname[p] + " Camp"; put(at, B_SPIRE); for (int k = 0; k < 3; k++) { put(m[k], T[k]); Mach q; q.type = T[k]; q.p = m[k]; q.mode = T[k] == B_EXTRACTOR ? 3 : 0; o.m.push_back(q); } o.kindled = true; o.hp = o.maxHp; refreshPost(o); posts.push_back(o); discovered[s.pseed[p]] = 1;
     s.known = true; if (!s.lit) { s.lit = true; s.hush = 0; stat[4]++; lumen += 30; if (!everLit) { everLit = true; firstRaid = 600; } } if (curSys == sys && inSpace) for (auto& B : spaceBases) if (B.kind == 2) { B.kind = 1; B.name = starBaseName(); } toast(by + " has lit " + s.name + ".  +30 Lumen", {1, 0.85f, 0.45f}); sfx(S_KINDLE, 0.7f);

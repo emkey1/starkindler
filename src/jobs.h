@@ -30,4 +30,5 @@ std::vector<uint8_t> runJob(const uint8_t* job, size_t n);   // what a Web Worke
 int platWorkers();                                           // how many there are, 0 when the page may not have any
 bool platSend(const std::vector<uint8_t>& job);              // hands one over; false when they all have enough to do
 double platSeconds();
+std::vector<uint8_t> campJob(Unpack in); void campFound(Unpack in); // captains.cpp
 #endif

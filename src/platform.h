@@ -30,6 +30,7 @@ struct Platform {
     float scale = 1;            // pixels per point
     float renderScale = 1;      // 1 = native resolution
     bool captured = false, focused = true, quit = false;
+    bool web = false;           // running in a browser page, which nobody quits from the inside
     std::string saveDir = ".";
     float w() const { return pxW / scale; }
     float h() const { return pxH / scale; }
