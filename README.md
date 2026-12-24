@@ -197,8 +197,8 @@ GitHub Pages (`.github/workflows/pages.yml`), and builds and plays the Mac versi
 
 `./scripts/publish.sh` then makes the Mac download. It builds and signs the app with Xcode (`Xcode/Starkindler.xcodeproj`, written by
 `tools/make_xcodeproj.py`), has Apple notarize it, makes the disk image, creates the GitHub release with the notes from the
-changelog, and updates the Homebrew cask. That takes the maker's Apple developer account, so it runs on his Mac. From then on the
-app offers the new version to everybody who has it, and `release.yml` adds the browser version to the release as one file.
+changelog, and updates the Homebrew cask. That takes the maker's Apple developer account, so it runs on the maker's Mac. From then on
+the app offers the new version to everybody who has it, and `release.yml` adds the browser version to the release as one file.
 
 `tests/update_test.sh` tries the updater against a make-believe GitHub: forged, damaged and half-finished downloads, full disks,
 and what is left behind after each. `tests/publish_test.sh` does the same for the publishing script.

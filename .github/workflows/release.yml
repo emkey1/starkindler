@@ -1,5 +1,5 @@
 # Attaches the browser version to a release, as one page that opens from disk. The Mac app is already there by then: it has to be
-# signed with its maker's own account, so scripts/publish.sh makes it on his Mac and creates the release with it.
+# signed with its maker's own account, so scripts/publish.sh makes it on the maker's Mac and creates the release with it.
 name: Release
 
 on:
