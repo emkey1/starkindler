@@ -67,7 +67,7 @@ enum : GLenum { GL_DEPTH_BUFFER_BIT = 0x100, GL_COLOR_BUFFER_BIT = 0x4000, GL_TR
     GL_TEXTURE_2D_ARRAY = 0x8C1A, GL_DEPTH_COMPONENT32F = 0x8CAC, GL_FRAMEBUFFER_COMPLETE = 0x8CD5, GL_COLOR_ATTACHMENT0 = 0x8CE0, GL_DEPTH_ATTACHMENT = 0x8D00, GL_FRAMEBUFFER = 0x8D40, GL_INVALID_INDEX = 0xFFFFFFFFu };
 constexpr GLboolean GL_FALSE = 0, GL_TRUE = 1;
 #define GL_ES_PAGE 1
-#define GL_FACING GL_CCW
+#define GL_FACING GL_CW // turning the picture over (see vertexSource) turns the triangles round as well
 #include "../src/gfx_gl.inc"
 __attribute__((export_name("drawSetup"), used)) extern "C" void drawSetup() { glSetup(); }
 namespace gfx { void requestCapture() {} bool takeCapture(int&, int&, uint8_t*&) { return false; } }
