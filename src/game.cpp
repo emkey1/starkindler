@@ -219,8 +219,10 @@ void Game::breakBlock(ivec3 q, bool drop) {
 bool Game::place() {
     if (sealed()) { toast("You can only build on a base of your own.", {1, 0.7f, 0.5f}); sfx(S_DENY); return false; }
     Slot& s = pl.inv[pl.sel]; if (!s.item) return false; if (isKit(s.item)) return placeKit(); if (!isPlaceable(s.item)) { if (s.item == I_MEDGEL && pl.hp < 99) { take(I_MEDGEL, 1); pl.hp = std::min(100.0f, pl.hp + 50); sfx(S_PICK); } return false; }
-    RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit) return false; ivec3 q = isPlant(h.block) ? h.p : ivec3{h.p.x + h.n.x, h.p.y + h.n.y, h.p.z + h.n.z}; uint8_t cur = world.get(q.x, q.y, q.z); if (q.y >= WH - 1 || (cur != B_AIR && cur != B_WATER && !isPlant(cur))) return false;
-    if (isSolid(s.item)) { vec3 c(q.x + 0.5f, (float)q.y, q.z + 0.5f); if (fabsf(wrapd(c.x - pl.pos.x)) < 0.8f && fabsf(wrapd(c.z - pl.pos.z)) < 0.8f && pl.pos.y < q.y + 1 && pl.pos.y + 1.78f > q.y) return false; }
+    auto onMe = [&](ivec3 c) { return isSolid(s.item) && fabsf(wrapd(c.x + 0.5f - pl.pos.x)) < 0.8f && fabsf(wrapd(c.z + 0.5f - pl.pos.z)) < 0.8f && pl.pos.y < c.y + 1 && pl.pos.y + 1.78f > c.y; };
+    RayHit h = world.raycast(eyePos(), look(), reach()); if (h.hit && isPlant(h.block) && onMe(h.p)) h = world.raycast(eyePos(), look(), reach(), false); // see past the grass you stand in
+    if (!h.hit) return false; ivec3 q = isPlant(h.block) ? h.p : ivec3{h.p.x + h.n.x, h.p.y + h.n.y, h.p.z + h.n.z}; uint8_t cur = world.get(q.x, q.y, q.z); if (q.y >= WH - 1 || (cur != B_AIR && cur != B_WATER && !isPlant(cur))) return false;
+    if (onMe(q)) return false;
     uint8_t b = s.item; if (b == B_SPIRE && docked()) { toast("A Spire needs a world under it.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) return false; }
     int post = -1; if (isMachine(b) && b != B_SPIRE && b != B_CRATE) { post = postNear(vec3((float)q.x, (float)q.y, (float)q.z), 26); if (post < 0) { toast("Machines need a Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } }
     if (b == B_BAY) { OwnBase* o = hereBase(); if (!o) { toast("A Drone Bay belongs on a space base of your own.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } o->bays++; }

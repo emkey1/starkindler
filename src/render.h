@@ -15,7 +15,7 @@ struct ModelBatch {     // boxes collected each frame for creatures, ships, mach
 struct Scene {
     const Planet* planet = nullptr; World* world = nullptr; // null in open space
     vec3 cam, fwd{0, 0, -1}, up{0, 1, 0}; float fov = 1.2f, time = 0, tod = 0.15f;
-    vec3 starCol{1, 0.96f, 0.88f}; float starSize = 0.045f, starDist = 1e6f; vec3 sunDir{0, 1, 0};
+    vec3 starCol{1, 0.96f, 0.88f}; float starSize = 0.045f, starDist = 1e6f; vec3 starFace{-1, 0, 0}; float starGlow = 1; /* how the sun's own disc looks, when it differs from the light it gives */ vec3 sunDir{0, 1, 0};
     std::vector<Body> bodies; vec3 nebA, nebB; float hush = 0, storm = 0;
     int viewDist = 10; float altitude = 0, flash = 0, exposure = 1; bool lamp = false, underwater = false; float hurt = 0; vec3 hurtCol{0.6f, 0.05f, 0.02f};
     ModelBatch models; std::vector<PVert> padd, palpha;

@@ -44,7 +44,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     f.fogP = {lerp(lerp(120, 24, std::max(fd, s.storm)), 330, hi), lerp(lerp(farD, 210, std::max(fd * 0.8f, s.storm)), 1150, hi), curv, P && P->air > 0 ? (0.10f + 0.5f * fd) * smooth(300, 60, alt) : 0}; if (P && P->air < 0.5f) f.fogP = {5000, 9000, curv, 0}; if (!P) f.fogP = {20000, 40000, 0, 0};
     f.water = P ? vec4(lin(P->water), P->waterAlpha) : orbit ? vec4(0.02f, 0.13f, 0.20f, 0.62f) : vec4(0, 0, 0, 1); if (P && P->lava) f.water = {P->water, 2}; f.fog = {hor, 0};
     if (s.underwater && P) { f.fogP = {0, P->lava ? 3.0f : 26.0f, curv, 0}; vec3 w = P->lava ? vec3(1.2f, 0.3f, 0.04f) : lin(P->water) * (0.9f + day) + amb * 0.05f; f.fog = {w, 0}; f.misc.x = 1; }
-    f.trueSun = {s.sunDir, s.starSize}; f.starCol = {lin(s.starCol) * (space ? 1.0f : smooth(-0.10f, 0.05f, sy) * (1 - s.storm)), space ? 1.0f : air * (0.5f + 0.7f * low)};
+    f.trueSun = {s.sunDir, s.starSize}; f.starCol = {(s.starFace.x >= 0 ? lin(s.starFace) * s.starGlow : lin(s.starCol)) * (space || s.starFace.x >= 0 ? 1.0f : smooth(-0.10f, 0.05f, sy) * (1 - s.storm)), space ? 1.0f : air * (0.5f + 0.7f * low)};
     f.view = {(float)gPlat.pxW, (float)gPlat.pxH, 1.0f, s.flash}; f.lamp = s.lamp ? vec4(1.15f, 1.05f, 0.85f, 28) : vec4(0.10f, 0.095f, 0.08f, 7);
     f.nebA = {s.nebA, space ? 1.0f : 0.0f}; f.nebB = {s.nebB, s.starDist}; f.misc.z = 1 - 0.7f * s.hush; f.misc.w = s.exposure;
     for (int i = 0; i < MAX_BODIES && i < (int)s.bodies.size(); i++) { Body& b = s.bodies[i]; f.bodyPos[i] = {b.pos, b.radius}; f.bodyA[i] = {lin(b.a), b.seed}; f.bodyB[i] = {lin(b.b), b.ring}; f.bodyC[i] = {lin(b.c), b.sea}; }

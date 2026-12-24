@@ -5,8 +5,9 @@
 
 vec2 Game::mapPos(int i, float cx, float cy, float R) const { return {cx + stars[(size_t)i].pos.x * R, cy + stars[(size_t)i].pos.y * R}; }
 
+void Game::mapFrame(float& left, float& cx, float& cy, float& R) const { const float sw = 336; left = std::min(250.0f, W * 0.19f); cx = left + (W - sw - left) / 2; cy = H / 2 + 4; R = std::min((W - sw - left) / 2 - 34, H / 2 - 56); }
 void Game::uiMap() {
-    rect(0, 0, W, H, {0.01f, 0.012f, 0.03f, 0.95f}); float sw = 336, lw = std::min(250.0f, W * 0.19f), cx = lw + (W - sw - lw) / 2, cy = H / 2 + 4, R = std::min((W - sw - lw) / 2 - 34, H / 2 - 56); int next = nextStar(); if (capSel >= (int)caps.size()) capSel = -1;
+    rect(0, 0, W, H, {0.01f, 0.012f, 0.03f, 0.95f}); float sw = 336, lw, cx, cy, R; mapFrame(lw, cx, cy, R); int next = nextStar(); if (capSel >= (int)caps.size()) capSel = -1;
     auto at = [&](vec2 p) { return vec2{cx + p.x * R, cy + p.y * R}; }; auto isDark = [&](const StarSys& s) { return s.hush >= 1 && !s.lit; };
     // the lines, and how far you can warp
     for (size_t i = 0; i < stars.size(); i++) for (int k : stars[i].links) if ((int)i < k) { const StarSys &a = stars[i], &b = stars[(size_t)k]; vec2 p = at(a.pos), q = at(b.pos); bool da = isDark(a), db = isDark(b), th = foes >= 0 && pace && ((da && !db) || (db && !da)), gl = a.lit && b.lit; bool kn = a.known || b.known; line(p.x, p.y, q.x, q.y, gl ? 2.5f : th ? 2.0f : 1, gl ? al(AMB, 0.75f) : th ? al(PUR, 0.35f + 0.25f * sinf(time * 3)) : vec4(1, 1, 1, kn ? 0.16f : 0.05f)); }

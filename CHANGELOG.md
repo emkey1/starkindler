@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3
+
+Finding stars
+- In space, stars hang in the sky with their names on: gold is lit, violet is dark. Point at one and hold E to warp there.
+- A gold ring and an arrow mark the next star to light, and the goal says what to do about it one step at a time, from making
+  a Warp Cell to kindling the Spire. Choose a different star on the star map if you like.
+- The sun in each system is named and shows its state: a lit star blazes, an unlit one is an ember, a dark one is violet.
+- At night the same stars show in the sky of every planet.
+- A clearer star map, with your warp range, the next star, and a list of what it takes to light the star you pick.
+
+Added
+- Captains. Hire a pilot at any trading base and send them from the star map to light a star, haul ore, survey or stand
+  guard. Trips take time and can go wrong; a captain adrift can be rescued or towed. Every star you light lets you lead one
+  more, up to six.
+- Three ships to buy from the shipwright: the Kestrel (fast, warps farther), the Drover (carries your Vault) and the Bastion
+  (twin cannons, heavy armour). Swap between the ones you own at any trading base.
+- A cockpit view for every ship. Press V.
+- A setting for how fast the dark spreads, including Off.
+
+Fixed
+- Errand text ran out of its box.
+- Planet names in space were printed over the planets.
+- Placing a block did nothing when you stood in tall grass and looked through it.
+
 ## 1.2.1
 
 Fixed
