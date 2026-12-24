@@ -22,7 +22,21 @@ extern const char* POI_NAME[POI_COUNT];
 struct Poi { int type, x, y, z; };
 enum SpotKind { SPOT_MARKET, SPOT_SHIPS, SPOT_ERRANDS, SPOT_BAR };
 struct Spot { int kind; ivec3 p; };                     // a counter inside a space base
-struct Person { vec3 a, b; float yaw; int look; float speed; }; // walks between a and b when speed is set
+struct Person { // walks between a and b when speed is set
+    vec3 a, b; float yaw; int look; float speed;
+    vec3 p; std::vector<vec3> way; size_t leg = 0; bool begun = false, home = false; float wait = 0, held = 0, jam = 0, beep = 0, pace = 0; // where they are, and the route they are on
+};
+struct Hull { vec3 at; float turn; }; // a ship standing on a pad, nose towards -z before the turn
+struct Berth { vec3 p; float r; }; // somebody to walk around, and how much room to give them
+struct FloorMap { // where there is room to walk inside a space base, in half-metre cells
+    static constexpr int W = 80, H = 160, BW = 40, BH = 80; static constexpr float X0 = 492, Z0 = 472;
+    struct Slab { vec3 c, u, v; float hu, hv, top; }; // the body or the wings of a parked ship, seen from above
+    std::vector<uint8_t> solid, open, tight; std::vector<Slab> slabs; std::vector<vec3> posts; // blocks two high, free cells, free cells beside something, ships, people standing still
+    void addHull(const Hull& h); bool clear(vec3 p, float r) const; void build(vec3 hub); vec3 nearest(vec3 p) const;
+    std::vector<vec3> route(vec3 a, vec3 b, const std::vector<Berth>& avoid) const;
+    static vec3 mid(int c) { return {X0 + (c % W + 0.5f) * 0.5f, 41, Z0 + (c / W + 0.5f) * 0.5f}; }
+    static int cell(vec3 p) { return std::clamp((int)floorf((p.z - Z0) * 2), 0, H - 1) * W + std::clamp((int)floorf((p.x - X0) * 2), 0, W - 1); }
+};
 struct Tree { int x, y, z, kind; uint32_t seed; };
 
 std::string makeName(uint32_t seed, int style); // 0 star, 1 planet, 2 creature
@@ -37,7 +51,7 @@ struct Planet {
     float base = 6, contAmp = 14, hillAmp = 8, mtnAmp = 0, mesa = 0, crater = 0, dune = 0, canyon = 0, over = 0, island = 0, snowLine = 999;
     int treeKind = 0, treeKind2 = 0; float treeDens = 1, plantDens = 0.1f, podDens = 0;
     std::vector<Species> fauna;
-    int station = 0; vec3 accent{1, 0.7f, 0.35f}; std::vector<Spot> spots; std::vector<Person> folk; // 0 a world, 1 a trading base, 2 an abandoned one, 3 your own
+    int station = 0; vec3 accent{1, 0.7f, 0.35f}; std::vector<Spot> spots; std::vector<Person> folk; std::vector<Hull> hulls; FloorMap floor; // 0 a world, 1 a trading base, 2 an abandoned one, 3 your own
 
     // built by prepare()
     bool ready = false;

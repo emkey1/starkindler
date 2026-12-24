@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+Fixed
+- Cargo drones and crew slid along straight lines through crates, parked ships and each other. They now plan a way around
+  whatever is there, wait a moment if you or somebody else steps in front of them, then go around.
+- You and your companion could walk through parked ships and people inside a base. Not any more.
+
 ## 1.2
 
 Added

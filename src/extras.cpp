@@ -53,7 +53,7 @@ void Game::stepPet(Mob& m, float dt) {
     float gl = hypotf(goal.x, goal.z); vec3 h = gl > 0.05f ? vec3(goal.x / gl, 0, goal.z / gl) : vec3(0); float mv = gl > keep ? sp : 0; if (gl > 0.4f) { float df = fmodf(atan2f(h.x, -h.z) - m.yaw + PI * 5, TAU) - PI; m.yaw += df * std::min(1.0f, 7 * dt); }
     m.vel.x = damp(m.vel.x, h.x * mv, 7, dt); m.vel.z = damp(m.vel.z, h.z * mv, 7, dt);
     if (fly) { float up = (foe ? foe->pos.y + 0.4f : pl.pos.y + (S.plan == 3 ? 2.4f : 1.0f)) + 0.35f * sinf(m.t * 1.3f); m.vel.y = clampf((up - m.pos.y) * 2.2f, -7, 7); } else { m.vel.y -= planet.gravity * dt; if (S.plan == 1 && m.ground && mv > 0) m.vel.y = 6.0f; if (world.get((int)floorf(m.pos.x), (int)floorf(m.pos.y + 0.4f), (int)floorf(m.pos.z)) == B_WATER) m.vel.y = 3; }
-    vec3 o = m.pos; float bs = std::min(m.size, 1.15f); moveBox(m.pos, m.vel, 0.30f * bs, 0.8f * bs, dt, m.ground, true); if (mv > 0 && hypotf(wrapd(o.x - m.pos.x), wrapd(o.z - m.pos.z)) < mv * dt * 0.2f) { m.stuck++; if (m.ground && m.stuck % 25 == 10) m.vel.y = sqrtf(2 * planet.gravity * 2.4f); } else m.stuck = std::max(0, m.stuck - 2);
+    vec3 o = m.pos; float bs = std::min(m.size, 1.15f); moveBox(m.pos, m.vel, 0.30f * bs, 0.8f * bs, dt, m.ground, true); if (docked()) keepOut(m.pos, dt); if (mv > 0 && hypotf(wrapd(o.x - m.pos.x), wrapd(o.z - m.pos.z)) < mv * dt * 0.2f) { m.stuck++; if (m.ground && m.stuck % 25 == 10) m.vel.y = sqrtf(2 * planet.gravity * 2.4f); } else m.stuck = std::max(0, m.stuck - 2);
 }
 
 // ---- doors, bunks, counters and creatures: everything E does that is not a machine -------------------------------------

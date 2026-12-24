@@ -121,7 +121,7 @@ vec3 Planet::mapColor(float x, float z, float h) const {
 }
 
 void Planet::prepare() {
-    if (ready) return; if (station) { hm.assign(256 * 256, 2.0f); pois.clear(); stamps.clear(); spots.clear(); folk.clear(); trees.assign(NC * NC, {}); buildBase(); ready = true; return; } hm.resize(256 * 256); for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) hm[z * 256 + x] = surf(x * 4.0f, z * 4.0f);
+    if (ready) return; if (station) { hm.assign(256 * 256, 2.0f); pois.clear(); stamps.clear(); spots.clear(); folk.clear(); hulls.clear(); floor = FloorMap(); trees.assign(NC * NC, {}); buildBase(); ready = true; return; } hm.resize(256 * 256); for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) hm[z * 256 + x] = surf(x * 4.0f, z * 4.0f);
     Rng r(seed ^ 0x51ED); pois.clear();
     for (int gz = 0; gz < 5; gz++) for (int gx = 0; gx < 5; gx++) { // one point of interest per 205 m cell
         for (int tries = 0; tries < 12; tries++) {

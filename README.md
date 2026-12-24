@@ -119,6 +119,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
     ./build/lin/sk 777 bases     # docking, the inside of a base, asteroids, wraiths, building your own
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
     ./build/lin/sk 777 kits      # every building kit, facing every way
+    ./build/lin/sk 777 crew      # crew and drones at 16 bases: nobody passes through anything, or gets stuck
     ./build/lin/sk 777 run       # flies the ring run at eight stars, then checks prices
     ./build/lin/sk 9000 spawn    # nobody starts a journey stuck in a block
     SAVEDIR=dir ./build/lin/sk 1 load   # loads a save made by any earlier version
@@ -135,6 +136,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
 | `src/game.*` | Rules: player, ship, creatures, outposts, galaxy, the Hush, goals |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
+| `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/scene.cpp` | Models, cameras, particles, saves, frame loop |
 | `src/render.*`, `src/shaders.h` | Sky, sun, shadows, fog, bloom; shaders shared by Metal and OpenGL |
 | `src/ui.cpp` | HUD and every menu |
