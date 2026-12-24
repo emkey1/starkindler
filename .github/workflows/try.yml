@@ -6,10 +6,10 @@ on:
 jobs:
   look:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: ./build.sh > /dev/null 2>&1; ls build
+      - run: ./build.sh; ls build
       - run: |
           show() { sips -Z 1100 -s format jpeg -s formatOptions 60 "$1" --out /tmp/x.jpg > /dev/null; echo "PICTURE $2"; base64 -b 400 -i /tmp/x.jpg; echo "END"; }
           scripts/publish.sh --image build/Starkindler.app /tmp/Starkindler.dmg; open /tmp/Starkindler.dmg; sleep 10; screencapture -x /tmp/a.png; show /tmp/a.png disk
