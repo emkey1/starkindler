@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4
+
+In the browser
+- Starkindler now also runs in a browser, as one page with everything inside it. It is built from the same source as the Mac
+  version, passes the same tests, grows the same worlds, and carries the same version number.
+- Journeys move between the two. "Save file" in the browser, and "Show Save File in Finder" and "Open Save File" in the Mac's
+  Starkindler menu, use the same file. Opening one keeps the journey you were on as `world.sav.old`.
+
+Added
+- Ships take damage when they run into things: asteroids, bases, other ships, wraiths, and cliffs or treetops at speed. The
+  faster you hit, the worse it is, and the Bastion shrugs off half. The hull gauge sits beside the throttle. The hull mends
+  itself slowly, and at once when you dock. At zero a tug takes you to the nearest base.
+- A warning when something is in your way, and the pulse drive brakes by itself.
+- Flying too close to a star burns the hull.
+- You can fly through the wheel of a space base, between the spokes. Before, an invisible bubble kept you out.
+- Separate volumes for music and for the environment (effects, engines and wind).
+- Trade screens show how much you have of everything they ask for, and so do the shipwright, errands, distress calls and
+  repair prompts.
+
+Fixed
+- A damaged save could stop the game. What can be mended is mended, and the rest is refused.
+- Research, the codex and crafting did not fit a short window.
+- Names of landmarks were printed over each other.
+- Pieces of a cracked asteroid filled the view with grey squares when they flew past the camera.
+
 ## 1.3
 
 Finding stars

@@ -30,6 +30,7 @@ struct Platform {
     float scale = 1;            // pixels per point
     float renderScale = 1;      // 1 = native resolution
     bool captured = false, focused = true, quit = false;
+    bool web = false;           // running in a browser page, which nobody quits from the inside
     std::string saveDir = ".";
     float w() const { return pxW / scale; }
     float h() const { return pxH / scale; }
@@ -39,9 +40,11 @@ extern Platform gPlat;
 void platCapture(bool on);
 void platToggleFullscreen();
 void platQuit();
+void platSaves();             // show the person where their save is, so they can copy it or bring one in
 
 // Implemented by the game, called by the platform layer.
 void appInit();
 void appFrame(double dt, Input& in);
 void appAudio(float* stereo, int frames, int rate); // called on the audio thread
+void appOpenSave(const char* path); // the person picked a save file to go on from
 void appShutdown();
