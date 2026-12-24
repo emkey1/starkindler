@@ -17,6 +17,13 @@ jobs:
       - run: ./build.sh
       - name: The updater, with the real tools, on a disk image made here
         run: ./tests/update_test.sh
+      - name: The app people have now, fetched from the newest release and put in place by the updater itself
+        run: |
+          T=$(mktemp -d); app="$T/Starkindler.app"; mkdir -p "$app/Contents/MacOS"; echo old > "$app/Contents/MacOS/Starkindler"; mkdir "$T/save"
+          env -u TOOLS SAVE="$T/save" APP="$app" HAVE=0.1 build/update_test look install | tee "$T/said"
+          if grep -q "in an hour" "$T/said"; then echo "::notice::GitHub was too busy to say what the newest release is, so this was not tried."; exit 0; fi
+          grep -q "^done" "$T/said"; plutil -p "$app/Contents/Info.plist" | grep Version; codesign -dvv "$app" 2>&1 | grep "Authority\|Team\|Timestamp\|flags"; spctl --assess --type execute -vv "$app"; xcrun stapler validate "$app"; lipo -archs "$app/Contents/MacOS/Starkindler"
+          sleep 15; pgrep -fl "$app/Contents/MacOS/Starkindler"; ls -A "$T"; pkill -f "$app/Contents/MacOS/Starkindler" || true # it opened by itself
       - name: The publishing script, with stand-ins for Xcode, Apple, GitHub and Homebrew
         run: ./tests/publish_test.sh
       - name: The Xcode project that makes the signed app
