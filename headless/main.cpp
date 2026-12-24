@@ -9,6 +9,6 @@ void platCapture(bool on) { gPlat.captured = on; } void platToggleFullscreen() {
 static void shot(const std::string& name) { std::vector<uint8_t> p; glReadBack(p); mkdir("/tmp/shots", 0755); FILE* f = fopen(("/tmp/shots/" + name + ".ppm").c_str(), "wb"); fprintf(f, "P6\n%d %d\n255\n", gPlat.pxW, gPlat.pxH); for (size_t i = 0; i < p.size(); i += 4) fwrite(&p[i], 1, 3, f); fclose(f); printf("shot %s\n", name.c_str()); fflush(stdout); }
 #include "script.inc"
 int main(int c, char** v) {
-    gPlat.pxW = 1280; gPlat.pxH = 800; mkdir("/tmp/sksave", 0755); gPlat.saveDir = getenv("SAVEDIR") ? getenv("SAVEDIR") : "/tmp/sksave"; if (!glInitHeadless()) { puts("no GL"); return 1; }
+    gPlat.pxW = 1280; gPlat.pxH = 800; mkdir("/tmp/sksave", 0755); gPlat.saveDir = getenv("SAVEDIR") ? getenv("SAVEDIR") : "/tmp/sksave"; if (!glInitHeadless()) { puts("no GL"); return 1; } Game::watch = true; // every test that takes a picture also checks that the words in it fit
     int r = script(c, v); fflush(stdout); std::_Exit(r);
 }

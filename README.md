@@ -127,6 +127,7 @@ planet or on your own base.
 1. **Mend the ship** with 4 Alloy and 2 Circuits, then build a **Spire** and **kindle** it with 10 Ember.
    A lit star keeps Shades away and links every world around it to one shared **Vault**.
 2. **Outposts work while you are away.** Extractors fill the Vault, Solar Arrays power them, the Refinery makes alloy.
+   Press E on a Spire to see how its outpost does, and to make machines for it.
    Everything within 26 blocks of a Spire belongs to it.
 3. **The Hush spreads** from three dark stars along the lines on the star map, a little every minute. Lit stars slow it.
    It raids what you have lit. If you are there you fight; if you are not, turrets, pylons and power decide it.
@@ -229,6 +230,8 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 hits      # running into everything there is, and the two volume settings
     ./build/lin/sk 777 carry     # opening saves from elsewhere: plain, zipped, cut short, damaged, or no save at all
     ./build/lin/sk 777 cards     # pointing at a recipe, or at an icon by itself, names everything it takes
+    ./build/lin/sk 777 outpost   # an idle outpost put to work from its Spire: make a machine, place it, and what comes next
+    ./build/lin/sk 777 fits      # no words run out of their panel or over each other, on any screen, in five window sizes
     ./build/lin/sk 777 journeys  # several journeys side by side: new ones, switching, deleting, undoing
     ./build/lin/sk 777 old       # a journey saved by each version there has been still opens and plays
     ./build/lin/sk 777 updates   # the update screen, from "there is a newer one" to "it could not be installed"

@@ -68,7 +68,8 @@ public:
     struct About { bool there = false, whole = false, creative = false; int64_t when = 0; float played = 0; int lit = 0, dark = 0, lumen = 0; std::string world, star; }; // what the list says about one, without loading it
     static constexpr int SLOTS = 6; int journey = 1, dropped = 0; std::array<About, SLOTS + 1> shelf; bool shelfOld = true; static std::string placeOf(int i); void lookAtShelf(); int latest(); int freeSlot(); bool dropSlot(int i); bool undropSlot(); int undoRow(); std::string aboutText(int i, bool all), aboutName(int i); std::string whenText(int64_t when) const;
     enum { NOT_A_SAVE, OPENED, NO_ROOM }; int bringIn(const uint8_t* d, size_t n); // the page knows the answers by number
-    std::string tipT, tipB; struct Need { uint8_t item; int n, have; std::string head; }; std::vector<Need> tipIn; /* what it takes */ vec4 tipBy; /* the row it is about, for a card that stands beside the list */ vec4 tipCard; /* where the last one was drawn */
+    std::string tipT, tipB; struct Need { uint8_t item; int n, have; std::string head; }; std::vector<Need> tipIn; /* what it takes */ vec4 tipBy; /* the row it is about, for a card that stands beside the list */ vec4 tipCard; /* where the last one was drawn */ std::string madeOf(uint8_t item) const; void placeHint(); std::string postSays;
+    struct Word { vec4 at, in; std::string t; }; static inline bool watch = false; std::vector<Word> words; std::vector<vec4> panels; /* for the tests: what is written where, to find words that run out of their panel or over each other */
     void aside(Screen s); void updates(); std::string shelfSays; void tell(const std::string& s) { if (started) toast(s, {1, 0.7f, 0.5f}); else shelfSays = s; }
     void frame(double dt, Input& in);
     void tick(float dt, Input& in);               // simulation only, used by the bots too
@@ -143,7 +144,7 @@ public:
     // actions
     void enterPlanet(int sys, int p, vec3 at, bool flying); void leaveToSpace(); bool warp(int sys); float jumpRange() const; bool canReach(int a, int b) const;
     void boardShip(); void leaveShip(); void beginLanding(); void use(); RayHit aimUse() const; bool place(); void breakBlock(ivec3 p, bool drop); void scan(); void discover(uint32_t id, const char* cat, const std::string& name, const std::string& text, int reward);
-    int postAt(int sys, int pl) const; int postNear(vec3 p, float r) const; void refreshPost(Outpost& o); bool kindle(int post); void damageSpire(int post, float d); float defence(const Outpost& o) const; bool research(int t);
+    int postAt(int sys, int pl) const; int postNear(vec3 p, float r) const; void refreshPost(Outpost& o); bool kindle(int post); void damageSpire(int post, float d); float defence(const Outpost& o) const; float raidSize(int post) const; static float mineRate(int mode) { return mode == 3 ? 0.022f : mode == 2 ? 0.10f : 0.16f; } /* a second, with full power */ std::string mineText(const Outpost& o) const; bool aimCell(ivec3& q) const; bool rightNew = false, rightDone = false; /* the right button: a press not dealt with yet, and one that has done its work */ bool inHand(uint8_t item); bool research(int t);
     void hushStep(); void startRaid(int post); void resolveRaidAway(); void spawnShade(vec3 near, float strength, bool isRaid); void hurtPlayer(float d, const char* why); void respawn();
     void toast(const std::string& s, vec3 c = vec3(1, 0.95f, 0.85f)); void burst(vec3 p, vec3 c, int n, float sp, float life, float size, bool add, float grav = 12); Quest quest() const; int litCount() const; int darkCount() const;
     vec3 eyePos() const { return pl.pos + vec3(0, pl.eye + rideY, 0); } vec3 look() const { return vec3(sinf(pl.yaw) * cosf(pl.pitch), sinf(pl.pitch), -cosf(pl.yaw) * cosf(pl.pitch)); }

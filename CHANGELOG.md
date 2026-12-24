@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.2
+
+- The screen you get at a Spire says what the outpost could do with next, and has the machines right there. Point at one to see
+  what it does and what it takes, press Make or Place, and you are holding it.
+- A machine or a building kit you craft goes straight into your hand. Before, it could land anywhere in your pack while you
+  went on holding something else.
+- With a machine in hand, the game says whether it can stand where you point, or how far you are from the Spire.
+- One right-click places one machine, however long you press. Picking a machine up takes two seconds, so a stray click no
+  longer does it.
+- "Defence" names the raids that really come. It used to show nearly twice their strength on Gentle.
+- On Gentle, Shades leave your machines alone. On Fierce, you are told when they break one.
+- What an outpost mines a minute is on its screen.
+- The hint to put an outpost to work stays until you have placed an Extractor yourself.
+- When you are short of a part, the card says what that part is made of.
+- No more words that run out of their box.
+
 ## 1.5.1
 
 - Point at anything in the Craft list and a card names every ingredient, how many it takes and how many you have. Where any

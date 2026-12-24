@@ -20,4 +20,4 @@ static void serve() {
     static bool busy = false; if (busy) return; busy = true; auto jobs = std::move(post); post.clear(); for (auto& j : jobs) { auto a = runJob(j.data(), j.size()); Unpack in{a.data(), a.data() + a.size()}; if (a[0] == JOB_CAMP) { in.get<int>(); campFound(in); } else if (g) g->world.receive(in); } busy = false;
 }
 extern "C" __attribute__((export_name("nap"), used)) void nap() { serve(); } // while the test sleeps, the worker gets on with it
-int main(int c, char** v) { gPlat.pxW = 1280; gPlat.pxH = 800; gPlat.saveDir = "/save"; int r = script(c, v); fflush(stdout); return r; }
+int main(int c, char** v) { Game::watch = true; gPlat.pxW = 1280; gPlat.pxH = 800; gPlat.saveDir = "/save"; int r = script(c, v); fflush(stdout); return r; }
