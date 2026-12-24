@@ -46,5 +46,6 @@ OUT(sound) float* sound(int frames, int rate) { static std::vector<float> b; b.r
 OUT(room) uint8_t* room(int n) { box.resize((size_t)n); return box.data(); }                     // where the page puts a job or an answer
 OUT(work) const uint8_t* work(int n) { reply = runJob(box.data(), (size_t)n); return reply.data(); } // in a worker
 OUT(workSize) int workSize() { return (int)reply.size(); }
+OUT(lost) void lost() { if (G) G->world.retry(); }                                               // a worker died with jobs in hand
 OUT(answer) void answer(int n) { Unpack in{box.data(), box.data() + n}; int kind = -1; if (n >= 4) memcpy(&kind, box.data(), 4); if (kind == JOB_CAMP) { in.get<int>(); campFound(in); } else if (G) G->world.receive(in); }
 }

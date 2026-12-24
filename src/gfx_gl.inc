@@ -79,9 +79,6 @@ void freeBuf(Buf i) { if (!i || !bufs[i].id) return; GlBuf& b = bufs[i]; gBytes 
 void setTerrainTex(int s, int layers, const uint8_t* p) {
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, texT); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, s, s, layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-#ifdef GL_ES_PAGE
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, 0x84FE, 4); // the same sharpness at a slant as in the Mac version
-#endif
 }
 void setUITex(int slot, int w, int h, const uint8_t* p) { glActiveTexture(slot < 2 ? GL_TEXTURE2 + (GLenum)slot : GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, texUI[slot]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
 #ifndef GL_ES_PAGE

@@ -49,6 +49,8 @@ private:
     std::deque<Job> jobs; std::deque<Done> done; int epoch = 0;
 #ifdef __wasm__
     static Pack pack(const Job& j); void pump(); bool alone = false;
+public:
+    void retry(); // a Web Worker has died, and whatever it was doing with it
 #else
     void worker(); std::vector<std::thread> threads; std::mutex mu; std::condition_variable cv, cvDone; bool stop = false;
 #endif

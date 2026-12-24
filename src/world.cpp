@@ -30,6 +30,7 @@ extern "C" int __cxa_thread_atexit(void (*)(void*), void*, void*) { return 0; } 
 World::World() { chunks.resize(NC * NC); }
 World::~World() {}
 int World::helpers() const { return std::max(1, platWorkers()); }
+void World::retry() { forget(); for (auto& c : chunks) { if (c.meshing) c.dirty = true; c.generating = c.meshing = false; } }
 void World::forget() { jobs.clear(); done.clear(); epoch++; inFlight = 0; } // answers still on their way carry the old number and are thrown away
 Pack World::pack(const Job& j) {
     Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic);
@@ -84,7 +85,7 @@ void World::update(vec3 cam, int R) {
 bool World::readyAround(float x, float z, int r) const { int cx = (int)floorf(x / CS), cz = (int)floorf(z / CS); for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) if (!chunks[((cz + a) & (NC - 1)) * NC + ((cx + b) & (NC - 1))].hasMesh) return false; return true; }
 void World::finishAll(vec3 cam, int R) {
 #ifdef __wasm__
-    forget(); for (auto& c : chunks) { if (c.meshing) c.dirty = true; c.generating = c.meshing = false; } struct Alone { bool& a; Alone(bool& x) : a(x) { a = true; } ~Alone() { a = false; } } alone_(alone);
+    retry(); struct Alone { bool& a; Alone(bool& x) : a(x) { a = true; } ~Alone() { a = false; } } alone_(alone);
 #endif
     for (int i = 0; i < 100000; i++) { update(cam, R); int before = inFlight; if (before == 0) { bool pend = false; int ccx = (int)floorf(cam.x / CS), ccz = (int)floorf(cam.z / CS); for (auto& o : order) { Chunk& c = chunks[((ccz + o.z) & (NC - 1)) * NC + ((ccx + o.x) & (NC - 1))]; if (!c.data || (o.y <= R * R && (!c.hasMesh || c.dirty))) { pend = true; break; } } if (!pend) return; continue; }
         lend(); }
