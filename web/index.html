@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Starkindler</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,/*ICON*/">
 <meta name="claude:search" content="Starkindler is a voxel exploration and strategy game that runs in the browser. You crash-land on a small round world, mine, craft, build, mend your ship, fly to other planets and space bases, and relight the stars before the dark takes them. Keyboard and mouse, drawn with WebGL, in the spirit of Minecraft and No Man's Sky.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -17,7 +18,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; o
 #bar i { display: block; width: 40%; height: 100%; background: #ffb14a; animation: slide 1.1s ease-in-out infinite alternate; }
 @keyframes slide { from { transform: translateX(-30%); } to { transform: translateX(180%); } }
 @media (prefers-reduced-motion: reduce) { #bar i { animation: none; width: 100%; } }
-#hint { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 10px 18px; background: #000b; border: 1px solid #ffb14a88; pointer-events: none; white-space: nowrap; }
+#hint { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); padding: 10px 18px; background: #000b; border: 1px solid #ffb14a88; pointer-events: none; white-space: nowrap; }
 dialog { max-width: 30rem; padding: 26px 28px; border: 0; border-left: 4px solid #ffb14a; background: #0b0d18; color: inherit; }
 dialog::backdrop { background: #000a; }
 dialog h2 { margin: 0 0 10px; color: #ffb14a; font-size: 24px; line-height: 1.2; }
@@ -37,8 +38,8 @@ dialog button:disabled { opacity: 0.4; cursor: default; }
 <dialog id="saves" aria-labelledby="savesTitle">
 <h2 id="savesTitle">Your journey</h2>
 <p>This browser keeps it. The Mac app uses the same kind of file, so you can carry a journey from one to the other.</p>
-<p>On the Mac, choose Show Save File in Finder from the Starkindler menu. The file is world.sav.</p>
-<button id="out">Save it to a file</button><button id="in">Open a save file</button><button id="shut">Close</button><input id="file" type="file" hidden aria-label="A Starkindler save file">
+<p>On the Mac, look in the Starkindler menu for Show Save File in Finder and Open Save File.</p>
+<button id="out">Save it to a file</button><button id="in">Open a save file</button><button id="back" hidden>Go back to the one before</button><button id="shut">Close</button><input id="file" type="file" hidden aria-label="A Starkindler save file">
 <p id="tell" role="status"></p>
 </dialog>
 <script>

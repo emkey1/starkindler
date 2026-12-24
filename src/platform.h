@@ -46,4 +46,5 @@ void platSaves();             // show the person where their save is, so they ca
 void appInit();
 void appFrame(double dt, Input& in);
 void appAudio(float* stereo, int frames, int rate); // called on the audio thread
+void appOpenSave(const char* path); // the person picked a save file to go on from
 void appShutdown();

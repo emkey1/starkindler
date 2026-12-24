@@ -42,9 +42,15 @@ static void applyCapture() {
 void platCapture(bool on) { gWantCapture = on; applyCapture(); }
 void platToggleFullscreen() { [gWindow toggleFullScreen:nil]; }
 void platQuit() { gPlat.quit = true; }
-void platSaves() { // in Finder, so that a journey can move to the browser version and back
-    id cls = (id)objc_getClass("NSWorkspace"); if (!cls) return; id ws = ((id(*)(id, SEL))objc_msgSend)(cls, sel_registerName("sharedWorkspace")); NSString* f = [NSString stringWithUTF8String:(gPlat.saveDir + "/world.sav").c_str()];
-    ((signed char(*)(id, SEL, id, id))objc_msgSend)(ws, sel_registerName("selectFile:inFileViewerRootedAtPath:"), f, @"");
+// Two things the menu does by asking the system directly, so that a journey can move to the browser version and back.
+static id ask(id to, const char* what) { return to ? ((id(*)(id, SEL))objc_msgSend)(to, sel_registerName(what)) : nil; }
+void platSaves() {
+    NSString* f = [NSString stringWithUTF8String:(gPlat.saveDir + "/world.sav").c_str()];
+    if (id ws = ask((id)objc_getClass("NSWorkspace"), "sharedWorkspace")) { auto show = [&](id file, id root) { return ((signed char(*)(id, SEL, id, id))objc_msgSend)(ws, sel_registerName("selectFile:inFileViewerRootedAtPath:"), file, root); }; if (!show(f, @"")) show(nil, [NSString stringWithUTF8String:gPlat.saveDir.c_str()]); } // the folder, if nothing has been saved yet
+}
+static void openSave() {
+    id panel = ask((id)objc_getClass("NSOpenPanel"), "openPanel"); if (!panel) return; ((void(*)(id, SEL, id))objc_msgSend)(panel, sel_registerName("setMessage:"), @"Choose a Starkindler save: world.sav, or the zip the browser version gives you. The journey you are on is kept as world.sav.old.");
+    if (((long(*)(id, SEL))objc_msgSend)(panel, sel_registerName("runModal")) != 1) return; id path = ask(ask(panel, "URL"), "path"); if (const char* p = path ? [(NSString*)path UTF8String] : nullptr) appOpenSave(p);
 }
 
 @interface GameView : NSView
@@ -95,6 +101,7 @@ void platSaves() { // in Finder, so that a journey can move to the browser versi
 - (void)windowDidResignKey:(NSNotification*)n { gPlat.focused = false; gIn.releaseAll(); applyCapture(); }
 - (void)toggleFull:(id)s { platToggleFullscreen(); }
 - (void)showSave:(id)s { platSaves(); }
+- (void)openSave:(id)s { openSave(); }
 @end
 
 static void audioCallback(void*, AudioQueueRef q, AudioQueueBufferRef b) {
@@ -134,6 +141,7 @@ int main(int, const char**) {
         NSMenuItem* fs = [m addItemWithTitle:@"Toggle Full Screen" action:@selector(toggleFull:) keyEquivalent:@"f"];
         fs.target = del; fs.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
         NSMenuItem* sv = [m addItemWithTitle:@"Show Save File in Finder" action:@selector(showSave:) keyEquivalent:@""]; sv.target = del;
+        NSMenuItem* op = [m addItemWithTitle:@"Open Save File…" action:@selector(openSave:) keyEquivalent:@"o"]; op.target = del;
         [m addItem:[NSMenuItem separatorItem]];
         [m addItemWithTitle:@"Quit Starkindler" action:@selector(terminate:) keyEquivalent:@"q"];
         root.submenu = m; [bar addItem:root]; app.mainMenu = bar;

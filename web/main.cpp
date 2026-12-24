@@ -40,7 +40,7 @@ OUT(wheel) void wheel(float d) { gIn.wheel += d; }
 OUT(focus) void focus(int on) { gPlat.focused = on != 0; if (!on) gIn.releaseAll(); }
 OUT(captured) void captured(int on) { gPlat.captured = on != 0; }
 OUT(keep) void keep() { if (started && G) { G->save(); G->prefs(true); } }                    // the page may be about to go away
-OUT(reload) int reload() { return started && G && G->loadSave(); }                              // a save has been brought in from elsewhere
+OUT(bring) int bring(int n) { return started && G && G->bringIn(box.data(), std::min((size_t)n, box.size())); } // a save from elsewhere, put in room()
 OUT(playing) int playing() { return started && G ? (G->started ? 1 : 0) | (G->screen == UI_NONE ? 2 : 0) | (G->screen == UI_PAUSE || G->screen == UI_TITLE ? 4 : 0) : 0; }
 OUT(sound) float* sound(int frames, int rate) { static std::vector<float> b; b.resize((size_t)frames * 2); appAudio(b.data(), frames, rate); return b.data(); }
 OUT(room) uint8_t* room(int n) { box.resize((size_t)n); return box.data(); }                     // where the page puts a job or an answer
