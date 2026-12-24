@@ -65,6 +65,7 @@ inline mat4 scale(vec3 s) { mat4 r; r.m[0] = s.x; r.m[5] = s.y; r.m[10] = s.z; r
 inline mat4 rotX(float a) { mat4 r; float c = cosf(a), s = sinf(a); r.m[5] = c; r.m[6] = s; r.m[9] = -s; r.m[10] = c; return r; }
 inline mat4 rotY(float a) { mat4 r; float c = cosf(a), s = sinf(a); r.m[0] = c; r.m[2] = -s; r.m[8] = s; r.m[10] = c; return r; }
 inline mat4 rotZ(float a) { mat4 r; float c = cosf(a), s = sinf(a); r.m[0] = c; r.m[1] = s; r.m[4] = -s; r.m[5] = c; return r; }
+inline int clampi(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 inline mat4 basis(vec3 x, vec3 y, vec3 z) { mat4 r; r.m[0] = x.x; r.m[1] = x.y; r.m[2] = x.z; r.m[4] = y.x; r.m[5] = y.y; r.m[6] = y.z; r.m[8] = z.x; r.m[9] = z.y; r.m[10] = z.z; return r; }
 inline mat4 perspective(float fovy, float aspect, float zn, float zf) {
     mat4 r; float f = 1 / tanf(fovy / 2);

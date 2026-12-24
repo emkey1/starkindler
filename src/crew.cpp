@@ -6,9 +6,6 @@
 static float flat(vec3 a, vec3 b) { return hypotf(a.x - b.x, a.z - b.z); }
 
 // ---- the floor map --------------------------------------------------------------------------------------------------------------------------
-void FloorMap::addHull(const Hull& h) { // the same outline the model has: a long body, and wings behind the middle
-    mat4 m = rotY(h.turn); vec3 u = m.dir({1, 0, 0}), v = m.dir({0, 0, 1}); slabs.push_back({h.at + v * -0.85f, u, v, 0.95f, 4.15f, 2.3f}); slabs.push_back({h.at + v * 0.6f, u, v, 3.95f, 1.5f, 1.75f});
-}
 bool FloorMap::clear(vec3 p, float r) const { // is a circle of this size on the floor free of blocks, ships and anybody standing still?
     float x = p.x - X0, z = p.z - Z0;
     for (int bz = (int)floorf(z - r); bz <= (int)floorf(z + r); bz++) for (int bx = (int)floorf(x - r); bx <= (int)floorf(x + r); bx++) {
@@ -49,7 +46,7 @@ std::vector<vec3> FloorMap::route(vec3 a, vec3 b, const std::vector<Berth>& avoi
 void Game::stepFolk(float dt) {
     if (!docked() || planet.floor.open.empty()) return; auto& F = planet.folk; const FloorMap& M = planet.floor;
     for (size_t i = 0; i < F.size(); i++) {
-        Person& f = F[i]; if (f.speed <= 0) continue; bool drone = (f.look & 15) >= 8;
+        Person& f = F[i]; if (f.speed <= 0) continue; bool drone = (f.look & 15) == 8;
         if (!f.begun) { // somewhere along the way when you walk in, not lined up at the start
             f.begun = true; f.way = M.route(f.p, f.b, {}); f.leg = 0; float all = 0; vec3 o = f.p; for (auto& q : f.way) { all += flat(o, q); o = q; } float go = all * h01(hash3((int)planet.seed, (int)i, (int)(playTime * 7), 0x5E7)); vec3 p = f.p; size_t leg = 0;
             while (leg < f.way.size() && go > 0) { float l = flat(p, f.way[leg]); if (l > go) { p = lerp(p, f.way[leg], go / l); go = 0; } else { go -= l; p = f.way[leg++]; } } bool room = flat(p, pl.pos) > 2.5f; for (size_t j = 0; j < F.size(); j++) if (j != i && F[j].speed > 0 && flat(p, F[j].p) < 1.5f) room = false; if (room) { f.p = p; f.leg = leg; } if (f.leg < f.way.size()) { vec3 d = f.way[f.leg] - f.p; f.yaw = atan2f(d.x, -d.z); }

@@ -26,7 +26,7 @@ struct Person { // walks between a and b when speed is set
     vec3 a, b; float yaw; int look; float speed;
     vec3 p; std::vector<vec3> way; size_t leg = 0; bool begun = false, home = false; float wait = 0, held = 0, jam = 0, beep = 0, pace = 0; // where they are, and the route they are on
 };
-struct Hull { vec3 at; float turn; }; // a ship standing on a pad, nose towards -z before the turn
+struct Hull { vec3 at; float turn; int kind = 0; }; // a ship standing on a pad, nose towards -z before the turn
 struct Berth { vec3 p; float r; }; // somebody to walk around, and how much room to give them
 struct FloorMap { // where there is room to walk inside a space base, in half-metre cells
     static constexpr int W = 80, H = 160, BW = 40, BH = 80; static constexpr float X0 = 492, Z0 = 472;
