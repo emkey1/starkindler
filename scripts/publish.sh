@@ -23,7 +23,7 @@ image() { # image <app> <file.dmg>
   if [ -e "$at" ]; then diskutil info "$at" 2> /dev/null | grep "Disk Image" > /dev/null || die "\"$at\" is in use by something else. Eject it first."; eject "$at"; fi
   if diskutil image create blank --fs None --format RAW --size "${mb}m" "$rw" > /dev/null 2>&1; then # macOS 26 and later. HFS+, because the window's settings are written for it
     dev=$(diskutil image attach --noMount "$rw" | awk 'NR == 1 { print $1 }'); case $dev in /dev/disk*) ;; *) die "The new disk image could not be attached.";; esac
-    newfs_hfs -v "$vol" "$dev" > /dev/null; eject "$dev"; diskutil image attach --nobrowse --mountPoint "$at" "$rw" > /dev/null
+    newfs_hfs -v "$vol" "$dev" > /dev/null; eject "$dev"; diskutil image attach --nobrowse "$rw" > /dev/null; [ -d "$at" ] || die "The new disk image did not appear in /Volumes."
   else hdiutil create -quiet -size "${mb}m" -fs HFS+ -volname "$vol" -layout NONE "$rw"; hdiutil attach -quiet -nobrowse -noautoopen -mountpoint "$at" "$rw"; fi
   if ditto "$app" "$at/Starkindler.app" && ln -s /Applications "$at/Applications" && swift scripts/dmg-layout.swift "$at" assets/Starkindler.icns mac/dmg > "$T/layout.log" 2>&1 && SetFile -a C "$at"; then rm -rf "$at/.fseventsd"; eject "$at"; else cat "$T/layout.log" >&2 || true; eject "$at"; die "The disk image could not be laid out."; fi
   diskutil image create from --format UDZO "$rw" "$out" > /dev/null 2> "$T/squeeze.log" || hdiutil convert -quiet "$rw" -format UDZO -o "$out" || { cat "$T/squeeze.log" >&2; die "The disk image could not be made."; }

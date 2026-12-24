@@ -57,7 +57,7 @@ jobs:
       - run: ./build_test.sh && test -x build/lin/sk
       - name: Play
         run: |
-          for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777" "crew 777"; do
+          for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "old 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777" "crew 777"; do
             set -- $t; mkdir -p saves/$1
             if SAVEDIR=saves/$1 ./build/lin/sk $2 $1 > $1.log 2>&1; then echo "passed  $1"; else echo "FAILED  $1"; grep "^FAIL" $1.log || tail -5 $1.log; bad=1; fi
           done; exit ${bad:-0}

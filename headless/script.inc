@@ -369,6 +369,15 @@ static int journeystest(uint32_t seed) {
     wipe(); { FILE* f = fopen(Game::placeOf(1).c_str(), "wb"); fwrite(one.data(), 1, one.size() - 104, f); fclose(f); f = fopen((gPlat.saveDir + "/world.sav.old").c_str(), "wb"); fwrite(one.data(), 1, one.size(), f); fclose(f); } G.shelfOld = true; G.lookAtShelf(); CHECK(G.shelf[1].whole && G.shelf[2].whole && slurp(Game::placeOf(2)) == one && G.latest() == 2, "the journey 1.4 kept as world.sav.old joins the list");
     printf("%s: %d failures\n", fails ? "JOURNEYS TEST FAILED" : "JOURNEYS TEST PASSED", fails); return fails;
 }
+// A journey saved by each version there has been still opens, plays, and saves again with a label. SAVES names the folder they are in.
+static int oldtest(uint32_t) {
+    wipe(); g = new Game; Game& G = *g; G.skipIntro = true; G.viewDist = 5; gfx::gSkipDraw = true; frames(2); std::string from = getenv("SAVES") ? getenv("SAVES") : "tests/saves"; int k = 0;
+    for (const char* v : {"1.0", "1.1", "1.2", "1.3", "1.4"}) {
+        auto d = slurp(from + "/" + v + ".sav"); CHECK(d.size() > 1000, "there is one from %s", v); if (d.size() < 1000) continue; k++; FILE* f = fopen(Game::placeOf(k).c_str(), "wb"); fwrite(d.data(), 1, d.size(), f); fclose(f); G.shelfOld = true; G.lookAtShelf(); std::string was = G.aboutName(k) + ": " + G.aboutText(k, true); CHECK(G.shelf[(size_t)k].whole && G.shelf[(size_t)k].when == 0, "%s is on the list: %s", v, was.c_str());
+        G.journey = k; CHECK(G.loadSave() && G.started, "and opens"); int lum = G.lumen; size_t posts = G.posts.size(); std::string at = G.planet.name; frames(90); CHECK(G.started && G.pl.hp > 0, "and plays, on %s, day %.2f", at.c_str(), G.tod); CHECK(G.save(), "saves"); G.lookAtShelf(); CHECK(G.shelf[(size_t)k].when > 0 && !G.shelf[(size_t)k].world.empty(), "now it says %s: %s", G.aboutName(k).c_str(), G.aboutText(k, true).c_str()); CHECK(G.loadSave() && abs(G.lumen - lum) < 60 && G.posts.size() == posts, "and opens again, with everything in it");
+    }
+    wipe(); printf("%s: %d failures\n", fails ? "OLD SAVES TEST FAILED" : "OLD SAVES TEST PASSED", fails); return fails;
+}
 // The Updates screen, in every state it can be in, and where it goes back to.
 static int updatestest(uint32_t seed) {
     wipe(); g = new Game; Game& G = *g; G.skipIntro = true; G.viewDist = 4; gfx::gSkipDraw = true; gPlat.pxW = 1280; gPlat.pxH = 720; float W = gPlat.w(), H = gPlat.h(); auto fr = [&](int n) { for (int i = 0; i < n; i++) { G.frame(1 / 60.0, in); in.endFrame(); } }; auto pic = [&](const std::string& n) { gfx::gSkipDraw = false; fr(1); shot(n); gfx::gSkipDraw = true; };
@@ -389,6 +398,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "ships") return shiptest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "hits") return hittest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "carry") return carrytest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "old") return oldtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "updates") return updatestest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "journeys") return journeystest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "looks") { // screens worth a look after changing the interface, and how fast the dark spreads at each setting
