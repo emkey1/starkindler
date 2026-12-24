@@ -1,7 +1,8 @@
 #!/bin/bash
 # One release of both versions from one commit, so that the Mac app and the browser version stay in step. It checks that the
 # version number agrees everywhere, builds both, puts both through the same tests, compares the ground they grow, uses the page
-# the way a person would, and leaves the app and the page in build/release. Anything that fails stops the release.
+# the way a person would, and leaves the app and the page in build/release. Anything that fails stops the release. The page goes
+# online by itself with every push to main. The signed Mac app for everybody comes from scripts/publish.sh, on the maker's Mac.
 #   ./release.sh          everything        ./release.sh quick     without the long tests
 cd "$(dirname "$0")"; O=build/release; rm -rf $O; mkdir -p $O/logs; MAC=$([ "$(uname)" = Darwin ] && echo 1)
 check() { local n=$1 t=$SECONDS; shift; if "$@" > "$O/logs/$n.log" 2>&1; then printf 'ok      %-18s %4d s\n' "$n" $((SECONDS - t)); else printf 'FAILED  %-18s %4d s   see %s\n' "$n" $((SECONDS - t)) "$O/logs/$n.log"; grep -m3 "^FAIL\|error:" "$O/logs/$n.log" | sed 's/^/        /'; touch $O/logs/failed; fi; }
@@ -13,12 +14,12 @@ COMMIT=$(git rev-parse --short HEAD); [ -z "$(git status --porcelain)" ] || { CO
 echo "Starkindler $V, from $COMMIT"
 
 if [ $MAC ]; then check build-mac ./build.sh; else check build-mac ./build_cross.sh; check build-headless ./build_test.sh; check metal-shaders ./tests/msl_check.sh; fi
-check build-browser ./build_web.sh tests; stop
+check build-browser ./build_web.sh tests; check updater ./tests/update_test.sh; check publishing ./tests/publish_test.sh; check xcode-project python3 tools/make_xcodeproj.py --check; stop
 
 if [ "$1" != quick ]; then
   if [ ! $MAC ]; then # the Mac version's code, played by the bots; two at a time, and the one that measures speed by itself
     native() { mkdir -p $O/save-$1; SAVEDIR=$O/save-$1 ./build/lin/sk $2 $1; }
-    for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777"; do set -- $t; check "mac-$1" native $1 $2 & while [ $(jobs -rp | wc -l) -ge 2 ]; do sleep 0.2; done; done; wait
+    for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777"; do set -- $t; check "mac-$1" native $1 $2 & while [ $(jobs -rp | wc -l) -ge 2 ]; do sleep 0.2; done; done; wait
     check mac-crew native crew 777; check same-worlds ./tests/same_worlds.sh
   fi
   check browser-tests node tests/web_tests.mjs

@@ -20,5 +20,6 @@ int appBring(const uint8_t* d, size_t n) { int r = G->bringIn(d, n); if (r != Ga
 void appOpenSave(const char* path) {
     std::vector<uint8_t> d; if (FILE* f = fopen(path, "rb")) { uint8_t b[65536]; size_t n; while (d.size() < 100000000 && (n = fread(b, 1, sizeof b, f)) > 0) d.insert(d.end(), b, b + n); fclose(f); } appBring(d.data(), d.size());
 }
+void appUpdates() { G->updates(); }
 std::string appSaveFile() { if (G->started) G->save(); return Game::placeOf(G->started ? G->journey : std::max(1, G->latest())); }
 void appShutdown() { G->save(); G->prefs(true); devLog("quit"); std::_Exit(0); }

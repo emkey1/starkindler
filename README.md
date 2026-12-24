@@ -6,6 +6,10 @@ between procedurally generated worlds, and relight the galaxy before the Hush ta
 **[Play it now, in the browser](https://emkey1.github.io/starkindler/)**: no download and no install. It needs a keyboard, and a
 mouse or trackpad.
 
+**[Download it for the Mac](https://github.com/emkey1/starkindler/releases/latest)**: open `Starkindler.dmg` and drag the game to
+Applications. With Homebrew, `brew install --cask emkey1/tap/starkindler`. It runs on macOS 12 or later, on Apple silicon and
+Intel, is notarized by Apple, and [keeps itself up to date](#updates).
+
 ![Docking at a space base, with its world behind it](docs/space.jpg)
 
 | | | |
@@ -17,8 +21,11 @@ libraries, no asset files: terrain, textures, creatures, icons, music and sound 
 
 ## Play
 
+Press **?** at any time for a guide to every key.
+
 | Key | Does |
 | --- | --- |
+| ? | The key guide. Press it again to go back to where you were |
 | W A S D, Shift | Move, sprint |
 | Space | Jump. Hold it in the air for the jetpack |
 | Left mouse | Beam: mine blocks, fight Shades |
@@ -128,8 +135,26 @@ planet or on your own base.
 5. **Kindle the Heart** at the galactic core to win. Lose every light while the dark covers the map, and it is over.
    On Normal, a galaxy you ignore lasts about two hours.
 
-On the Mac, settings are kept in `settings.txt` beside the save. The game saves on landing, on pause, on quit and every 90
-seconds, to `~/Library/Application Support/Starkindler/world.sav`.
+### Journeys
+
+You can have six journeys under way. "New journey" never replaces one: it gets a place of its own. The **Journeys** screen on the
+title shows where each one is, how long you have played it, how many stars you have lit and your Lumen. Play one, take it out as
+a file, or delete it; Undo brings the last deleted one back. "Continue" goes on with the one you played last.
+
+The game saves on landing, on pause, on quit and every 90 seconds. On the Mac the journeys are in
+`~/Library/Application Support/Starkindler`, as `world.sav`, `world-2.sav` and so on, with your settings in `settings.txt` beside
+them.
+
+### Updates
+
+The Mac app looks for a newer version once a day. When there is one, the title screen and the pause menu say so. You see what is
+new, and one click downloads it, puts it in place and opens it again; your journey is saved first. "Check for Updates" in the
+Starkindler menu looks right away. In the same place you can turn the daily look off.
+
+An update is only used if it is signed by the maker of the game, notarized by Apple, and the version it says it is. If anything
+is wrong with it, the app you have stays as it was. The look asks GitHub for the newest release and sends nothing about you.
+
+The browser always opens the newest version.
 
 ## In a browser
 
@@ -138,11 +163,11 @@ disk, and works from any web server. It needs a keyboard, a mouse or trackpad, a
 
 - It is the same game: the same rules, the same worlds from the same seed, and the same version number.
 - Click to give it the mouse, and press Esc to get the mouse back. "Full screen" is in the pause menu. F3 shows the frame rate.
-- The journey is kept in that browser, for the address you played it at. It is saved at the same moments as on the Mac, and when
-  you close the tab.
-- **A journey can move between the two.** In the browser, "Save file" on the title screen or in the pause menu hands you the
-  journey as a file, or opens one. On the Mac, the Starkindler menu has "Show Save File in Finder" and "Open Save File". Both also
-  open a zip with a save in it. The journey that was there before is kept beside the new one, as `world.sav.old`.
+- Journeys are kept in that browser, for the address you played them at. They are saved at the same moments as on the Mac, and when
+  you close the tab. Safari forgets a page you have not opened for a week, so keep a file of a journey that matters to you.
+- **A journey can move between the two.** In the browser, "Save file" on the Journeys screen or in the pause menu hands you the
+  journey as a file. On the Mac, "Show in Finder" on the Journeys screen does. "Open a save file" on the same screen adds a
+  journey from a file, or from a zip with one in it, to the ones you have.
 
 ## Build
 
@@ -150,8 +175,8 @@ On a Mac with the Xcode command line tools:
 
     ./build.sh && open build/Starkindler.app
 
-`ARCHS="-arch arm64 -arch x86_64" ./build.sh` makes one app for Apple silicon and Intel. An app you download rather than build is
-not signed with an Apple certificate, so macOS stops it the first time: allow it under System Settings, Privacy & Security.
+`ARCHS="-arch arm64 -arch x86_64" ./build.sh` makes one app for Apple silicon and Intel. An app you build yourself is signed only
+by your own Mac, so it is for that Mac.
 
 `build_cross.sh` builds the same app from Linux with Zig, using the small set of hand-written declarations in `mac/sdk`. That is
 how the first binaries were made.
@@ -168,8 +193,15 @@ grow the same worlds, uses the page in Chrome the way a person would, and leaves
 anything fails, nothing is released. To change the version, edit those three files.
 
 GitHub does its part from the same source. Every push to `main` builds the browser version, runs its tests and puts it on
-GitHub Pages (`.github/workflows/pages.yml`), and builds and plays the Mac version (`ci.yml`). Publishing a release attaches both to it: the
-Mac app, and the page as one file (`release.yml`).
+GitHub Pages (`.github/workflows/pages.yml`), and builds and plays the Mac version (`ci.yml`).
+
+`./scripts/publish.sh` then makes the Mac download. It builds and signs the app with Xcode (`Xcode/Starkindler.xcodeproj`, written by
+`tools/make_xcodeproj.py`), has Apple notarize it, makes the disk image, creates the GitHub release with the notes from the
+changelog, and updates the Homebrew cask. That takes the maker's Apple developer account, so it runs on his Mac. From then on the
+app offers the new version to everybody who has it, and `release.yml` adds the browser version to the release as one file.
+
+`tests/update_test.sh` tries the updater against a make-believe GitHub: forged, damaged and half-finished downloads, full disks,
+and what is left behind after each. `tests/publish_test.sh` does the same for the publishing script.
 
 A change to the rules, the look or the menus goes into `src/` and reaches both versions. Only what touches the system itself
 (the window, input, sound output, saves) has a side of its own, in `mac/` and `web/`, behind `src/platform.h` and `src/gfx.h`.

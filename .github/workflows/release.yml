@@ -1,5 +1,5 @@
-# Builds the downloads and attaches them to a release: the Mac app, for Apple silicon and Intel, and the browser version as
-# one page that opens from disk. Runs when a release is published, or by hand for a tag that already has one.
+# Attaches the browser version to a release, as one page that opens from disk. The Mac app is already there by then: it has to be
+# signed with its maker's own account, so scripts/publish.sh makes it on his Mac and creates the release with it.
 name: Release
 
 on:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'The release to attach the downloads to, such as v1.4'
+        description: 'The release to attach the page to, such as v1.5'
         required: true
 
 permissions:
@@ -19,17 +19,6 @@ env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
-  mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.TAG }}
-      # Signed only by the machine that builds it: a hobby game has no certificate, so macOS asks before the first start.
-      - run: ARCHS="-arch arm64 -arch x86_64" ./build.sh
-      - run: ditto -c -k --keepParent build/Starkindler.app "Starkindler-${TAG#v}-mac.zip"
-      - run: gh release upload "$TAG" Starkindler-*-mac.zip --clobber
-
   browser:
     runs-on: ubuntu-latest
     steps:

@@ -3,24 +3,40 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, next]
   pull_request:
+  workflow_dispatch:
 
 jobs:
+  # On an Intel Mac, because GitHub is often short of the others. The app it builds is for both kinds.
   mac:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - run: ./build.sh
+      - name: The updater, with the real tools, on a disk image made here
+        run: ./tests/update_test.sh
+      - name: The publishing script, with stand-ins for Xcode, Apple, GitHub and Homebrew
+        run: ./tests/publish_test.sh
+      - name: The Xcode project that makes the signed app
+        run: |
+          python3 tools/make_xcodeproj.py --check
+          xcodebuild -project Xcode/Starkindler.xcodeproj -scheme Starkindler -configuration Release -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO build | tail -5
+          app=build/xcode/Build/Products/Release/Starkindler.app; ls -R $app; plutil -p $app/Contents/Info.plist; test "$(lipo -archs $app/Contents/MacOS/Starkindler | tr ' ' '\n' | sort | xargs)" = "arm64 x86_64"
+      - name: The disk image, and how it looks
+        run: |
+          mkdir -p seen; scripts/publish.sh --image build/xcode/Build/Products/Release/Starkindler.app seen/Starkindler.dmg; hdiutil verify -quiet seen/Starkindler.dmg
+          open seen/Starkindler.dmg; sleep 8; ls -la /Volumes/Starkindler*/ /Volumes/Starkindler*/.background; screencapture -x seen/disk-image.png || true
       - name: Start it, and see that it draws
         run: |
           D="$HOME/Applications/Starkindler Playtest"; mkdir -p "$D"   # the game keeps a log and pictures here when the folder exists
           build/Starkindler.app/Contents/MacOS/Starkindler & sleep 25; kill $! || true
-          cat "$D/log.txt"; grep -q "fps" "$D/log.txt"; mkdir -p seen; cp "$D"/* seen/
+          cat "$D/log.txt"; cp "$D"/* seen/; if grep -q "no Metal device" "$D/log.txt"; then echo "::notice::This machine has no graphics chip, so the game was built but not started."; else grep -q "fps" "$D/log.txt"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-title-screen
+          name: mac
           path: seen
 
   # The Mac version's code, played by the bots on a machine without a screen, and the ground both versions grow.
@@ -37,10 +53,11 @@ jobs:
       - run: pip install ziglang==0.17.1
       - run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgl1-mesa-dri
       - run: ./tests/msl_check.sh
+      - run: ./tests/update_test.sh && ./tests/publish_test.sh && python3 tools/make_xcodeproj.py --check
       - run: ./build_test.sh && test -x build/lin/sk
       - name: Play
         run: |
-          for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777" "crew 777"; do
+          for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777" "crew 777"; do
             set -- $t; mkdir -p saves/$1
             if SAVEDIR=saves/$1 ./build/lin/sk $2 $1 > $1.log 2>&1; then echo "passed  $1"; else echo "FAILED  $1"; grep "^FAIL" $1.log || tail -5 $1.log; bad=1; fi
           done; exit ${bad:-0}

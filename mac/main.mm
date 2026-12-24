@@ -12,6 +12,7 @@
 #include "../src/platform.h"
 #include "gfx_metal.h"
 #include "../src/devlog.h"
+#include "update.h"
 
 Platform gPlat;
 static Input gIn;
@@ -102,6 +103,7 @@ void platOpenSave() {
 - (void)toggleFull:(id)s { platToggleFullscreen(); }
 - (void)showSave:(id)s { platSaves(appSaveFile(), ""); }
 - (void)openSave:(id)s { platOpenSave(); }
+- (void)updates:(id)s { appUpdates(); }
 @end
 
 static void audioCallback(void*, AudioQueueRef q, AudioQueueBufferRef b) {
@@ -138,6 +140,9 @@ int main(int, const char**) {
         NSMenu* bar = [[NSMenu alloc] initWithTitle:@""];
         NSMenuItem* root = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
         NSMenu* m = [[NSMenu alloc] initWithTitle:@"Starkindler"];
+        [m addItemWithTitle:@"About Starkindler" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+        NSMenuItem* up = [m addItemWithTitle:@"Check for Updates…" action:@selector(updates:) keyEquivalent:@""]; up.target = del;
+        [m addItem:[NSMenuItem separatorItem]];
         NSMenuItem* fs = [m addItemWithTitle:@"Toggle Full Screen" action:@selector(toggleFull:) keyEquivalent:@"f"];
         fs.target = del; fs.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
         NSMenuItem* sv = [m addItemWithTitle:@"Show Save File in Finder" action:@selector(showSave:) keyEquivalent:@""]; sv.target = del;
@@ -180,10 +185,10 @@ int main(int, const char**) {
             gLayer.contentsScale = s; gLayer.drawableSize = CGSizeMake(pw, ph);
         };
         measure();
-        appInit();
+        appInit(); updateStart();
         AudioQueueRef aq = startAudio();
         double last = now();
-        while (!gPlat.quit) {
+        while (!gPlat.quit && !updateDone()) {
             @autoreleasepool {
                 for (;;) {
                     NSEvent* e = [app nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate distantPast] inMode:NSDefaultRunLoopMode dequeue:YES];
@@ -198,7 +203,7 @@ int main(int, const char**) {
                 if (!gPlat.focused) usleep(25000); // easy on the battery in the background
             }
         }
-        platCapture(false);
+        platCapture(false); updateStop();
         if (aq) AudioQueueStop(aq, 1);
         appShutdown();
     }

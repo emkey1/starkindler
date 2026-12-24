@@ -43,11 +43,18 @@ void platQuit();
 void platSaves(const std::string& file, const std::string& name); // let the person have this journey as a file: shown in Finder, or handed out by the page
 void platOpenSave();          // let them pick a save file to go on from; it comes back through appOpenSave, or the page's bring()
 
+// Updates. The Mac app gets them from GitHub (mac/update.cpp). A browser always opens the newest version, so there it is NEVER.
+struct Update { enum State { NEVER, IDLE, LOOKING, LATEST, NEWER, FAILED, FETCHING, CHECKING, INSTALLING, DONE } state = NEVER; std::string version, notes, error; float part = 0; bool automatic = true, offer = false; };
+enum UpdateAct { UP_LOOK, UP_INSTALL, UP_CANCEL, UP_SKIP, UP_AUTO };
+Update platUpdate();
+void platUpdateDo(UpdateAct a);
+
 // Implemented by the game, called by the platform layer.
 void appInit();
 void appFrame(double dt, Input& in);
 void appAudio(float* stereo, int frames, int rate); // called on the audio thread
 void appOpenSave(const char* path); // the person picked a save file to go on from
 int appBring(const uint8_t* d, size_t n); // the same, with what is in the file: 1 opened, 0 not a save, 2 no room for it
+void appUpdates();                  // the menu asked for them
 std::string appSaveFile();          // the file of the journey under way, saved just now, or of the last one played
 void appShutdown();

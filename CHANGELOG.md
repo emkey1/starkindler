@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.5
+
+Journeys
+- Up to six journeys side by side. "New journey" gets a place of its own and never replaces one you have. The new Journeys
+  screen shows what is in each: where you are, time played, stars lit and Lumen. A deleted journey can be brought back with Undo.
+- "Continue" says which journey it goes on with: the one you played last.
+- Opening a save file adds it to your journeys, instead of putting it in the place of the one you were on.
+
+Keys
+- Press ? at any time for a guide to every key. The game waits, and ? or Esc takes you back to where you were.
+
+On the Mac
+- A signed app, notarized by Apple, for Apple silicon and Intel. It opens without a warning, and Homebrew has it too.
+- It keeps itself up to date. Once a day it looks for a newer version and says so on the title screen, and one click installs
+  it. "Check for Updates" in the Starkindler menu looks right away. The daily look can be turned off.
+- It needs macOS 12 or later. Until now that was 11.
+
+In the browser
+- A journey you save to a file is named after where you are.
+- The page asks the browser to hold on to your journeys. In Safari, which forgets pages you have not opened for a week, it tells
+  you to keep a file of one that matters.
+
 ## 1.4
 
 In the browser

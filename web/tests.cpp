@@ -7,7 +7,7 @@
 #include <functional>
 #include "../src/game.h"
 #include "../src/jobs.h"
-Platform gPlat; void platCapture(bool on) { gPlat.captured = on; } void platToggleFullscreen() {} void platQuit() { gPlat.quit = true; } void platSaves(const std::string&, const std::string&) {} void platOpenSave() {}
+Platform gPlat; void platCapture(bool on) { gPlat.captured = on; } void platToggleFullscreen() {} void platQuit() { gPlat.quit = true; } void platSaves(const std::string&, const std::string&) {} void platOpenSave() {} static Update gUpdate; static std::vector<int> gActs; Update platUpdate() { return gUpdate; } void platUpdateDo(UpdateAct a) { gActs.push_back(a); if (a == UP_AUTO) gUpdate.automatic = !gUpdate.automatic; if (a == UP_SKIP) gUpdate.offer = false; }
 static std::vector<std::vector<uint8_t>> post; static void serve(); // one make-believe Web Worker: it takes jobs as bytes and answers in bytes, a frame later
 int platWorkers() { serve(); return 1; } bool platSend(const std::vector<uint8_t>& job) { if (post.size() > 1 && job[0] != JOB_CAMP) return false; post.push_back(job); return true; } double platSeconds() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 namespace gfx { // a graphics chip that says yes to everything

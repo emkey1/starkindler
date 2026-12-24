@@ -25,6 +25,8 @@ void platToggleFullscreen() { pageFullscreen(); }
 void platQuit() { pageQuit(); }
 void platSaves(const std::string& file, const std::string& name) { std::string f = file.substr(file.rfind('/') + 1); pageSaves(f.data(), (int)f.size(), name.data(), (int)name.size()); }
 void platOpenSave() { pageOpen(); }
+Update platUpdate() { return {}; } // opening the page is all it takes
+void platUpdateDo(UpdateAct) {}
 int platWorkers() { return pageWorkers(); }
 bool platSend(const std::vector<uint8_t>& job) { return pageSend(job.data(), (int)job.size()) != 0; }
 double platSeconds() { return pageSeconds(); }
