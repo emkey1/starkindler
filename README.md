@@ -6,8 +6,8 @@ between procedurally generated worlds, and relight the galaxy before the Hush ta
 **[Play it now, in the browser](https://emkey1.github.io/starkindler/)**: no download and no install. It needs a keyboard, and a
 mouse or trackpad.
 
-**[Download it for the Mac](https://github.com/emkey1/starkindler/releases/latest)**: open `Starkindler.dmg` and drag the game to
-Applications. With Homebrew, `brew install --cask emkey1/tap/starkindler`. It runs on macOS 12 or later, on Apple silicon and
+**[Download it for the Mac](https://github.com/emkey1/starkindler/releases/latest/download/Starkindler.dmg)**: open the disk image and drag
+the game to Applications. With Homebrew, `brew install --cask emkey1/tap/starkindler`. It runs on macOS 12 or later, on Apple silicon and
 Intel, is notarized by Apple, and [keeps itself up to date](#updates).
 
 ![Docking at a space base, with its world behind it](docs/space.jpg)
