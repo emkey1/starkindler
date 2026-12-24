@@ -164,7 +164,20 @@ layout(std140, binding = 0) uniform FrameBlock {
 struct DrawT { mat4 model; vec4 a, b; };
 uniform mat4 uModel; uniform vec4 uA, uB;
 )SH";
-struct GlslPipe { const char* vs; const char* fs; };
+// The same for WebGL 2, which has no fixed binding points, no implicit precision and its own version line.
+static const char* SH_ESSL_HEAD = R"SH(#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
+#define FP
+#define FA
+#define SHTEX highp sampler2DShadow
+#define SHS(t, uv, z) texture(t, vec3(uv, z))
+layout(std140) uniform FrameBlock {
+    mat4 vp, invVP, shadowVP;
+    vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
+    vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
+} F;
+uniform mat4 uModel; uniform vec4 uA, uB;
+)SH";
 #define V(...) #__VA_ARGS__
 static const char* GL_TERRAIN_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec2 na; layout(location = 2) in vec4 uvle; layout(location = 3) in vec4 cl;
@@ -179,7 +192,7 @@ static const char* GL_TERRAIN_VS = V(
     });
 static const char* GL_TERRAIN_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
-    layout(binding = 0) uniform sampler2DArray tex; layout(binding = 1) uniform sampler2DShadow shm;
+    uniform sampler2DArray tex; uniform sampler2DShadow shm;
     void main() {
         vec4 t = texture(tex, uvl); if (uB.x > 0.5 && t.a < 0.5) discard;
         vec3 al = t.rgb * col.rgb; al *= al; float sh = lit.x > 0.1 ? shadowAt(shm, wp, nrm) : 0.0;
@@ -188,7 +201,7 @@ static const char* GL_TERRAIN_FS = V(
     });
 static const char* GL_WATER_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
-    layout(binding = 1) uniform sampler2DShadow shm;
+    uniform sampler2DShadow shm;
     void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(wp, nrm, lit.x, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
 static const char* GL_ENTITY_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec4 ne; layout(location = 2) in vec4 c;
@@ -198,7 +211,7 @@ static const char* GL_ENTITY_VS = V(
         q.y -= dot(q.xz, q.xz) * F.fogP.z; gl_Position = F.vp * vec4(q, 1.0);
     });
 static const char* GL_ENTITY_FS = V(
-    in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; layout(binding = 1) uniform sampler2DShadow shm;
+    in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; uniform sampler2DShadow shm;
     void main() {
         vec3 n = normalize(nrm), al = col.rgb * uB.rgb; al *= al; float sh = shadowAt(shm, wp, n);
         vec3 c = al * lightAt(n, wp, uA.x, uA.y, 1.0, sh) + al * em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), uA.z);
@@ -224,17 +237,17 @@ static const char* GL_UI_VS = V(
     layout(location = 0) in vec2 p; layout(location = 1) in vec2 t; layout(location = 2) in vec4 c; layout(location = 3) in float m; out vec2 uv; out vec4 col; flat out float mode;
     void main() { uv = t; col = c / 255.0; mode = m; gl_Position = vec4(p.x * uA.x - 1.0, 1.0 - p.y * uA.y, 0.0, 1.0); });
 static const char* GL_UI_FS = V(
-    in vec2 uv; in vec4 col; flat in float mode; out vec4 o; layout(binding = 2) uniform sampler2D font; layout(binding = 3) uniform sampler2D icons; layout(binding = 8) uniform sampler2D pmap;
+    in vec2 uv; in vec4 col; flat in float mode; out vec4 o; uniform sampler2D font; uniform sampler2D icons; uniform sampler2D pmap;
     void main() {
         float d = texture(font, uv).r; float w = max(fwidth(d) * 0.75, 0.02); vec4 ic = texture(icons, uv);
         if (mode < 0.5) o = col; else if (mode < 1.5) o = vec4(col.rgb, col.a * smoothstep(0.5 - w, 0.5 + w, d)); else if (mode < 2.5) o = ic * col; else o = texture(pmap, uv) * col;
     });
-static const char* GL_BRIGHT_FS = V(in vec2 uv; out vec4 o; layout(binding = 4) uniform sampler2D s0; void main() {
+static const char* GL_BRIGHT_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; void main() {
     vec2 e = uA.xy; vec3 c = min(texture(s0, uv + vec2(-e.x, -e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + vec2(e.x, -e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + vec2(-e.x, e.y)).rgb, vec3(12.0)) + min(texture(s0, uv + e).rgb, vec3(12.0));
     c *= 0.25; float l = max(c.r, max(c.g, c.b)); o = vec4(c * (uA.z > 0.0 ? smoothstep(uA.z, uA.z * 2.4, l) : 1.0), 1.0); });
-static const char* GL_BLUR_FS = V(in vec2 uv; out vec4 o; layout(binding = 4) uniform sampler2D s0; void main() {
+static const char* GL_BLUR_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; void main() {
     vec2 e = uA.xy; vec3 c = texture(s0, uv).rgb * 0.227; c += (texture(s0, uv + e * 1.385).rgb + texture(s0, uv - e * 1.385).rgb) * 0.316; c += (texture(s0, uv + e * 3.231).rgb + texture(s0, uv - e * 3.231).rgb) * 0.0703; o = vec4(c, 1.0); });
-static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; layout(binding = 4) uniform sampler2D s0; layout(binding = 5) uniform sampler2D s1; layout(binding = 6) uniform sampler2D s2; void main() {
+static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; uniform sampler2D s1; uniform sampler2D s2; void main() {
     vec2 q = uv; if (F.misc.x > 0.5) q += vec2(sin(uv.y * 28.0 + F.camPos.w * 2.2), cos(uv.x * 24.0 + F.camPos.w * 1.9)) * 0.0022;
     vec3 c = texture(s0, q).rgb + (texture(s1, q).rgb * 0.55 + texture(s2, q).rgb * 0.75) * F.view.z;
     c = tonemap(c * F.misc.w); c = pow(c, vec3(1.0 / 2.2));

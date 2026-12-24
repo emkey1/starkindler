@@ -1,11 +1,9 @@
 // The voxel world of one planet: chunk streaming on worker threads, lighting, meshing, edits.
 #pragma once
-#include <condition_variable>
 #include <deque>
 #include <memory>
-#include <mutex>
-#include <thread>
 #include "gfx.h"
+#include "jobs.h"
 #include "planet.h"
 
 struct ChunkData { uint8_t b[CS * CS * WH]; };
@@ -38,12 +36,21 @@ public:
     Edits edits;
     std::vector<Chunk> chunks;
     int meshed = 0, inFlight = 0; size_t quadsTotal = 0;
+    // in a browser: a job as a Web Worker sees it, and its answer
+    static std::vector<uint8_t> runPacked(Unpack in); void receive(Unpack in);
 private:
     struct Job { int type, cx, cz, epoch; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
     struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
-    void worker();
     static void mesh(const Job& j, Done& d);
+    static void run(const Job& j, Done& d);
     void apply(Done& d);
-    std::vector<std::thread> threads; std::mutex mu; std::condition_variable cv, cvDone; std::deque<Job> jobs; std::deque<Done> done; bool stop = false; int epoch = 0;
+    // how jobs get done: with threads, or in a browser with Web Workers (both at the top of world.cpp)
+    int helpers() const; void collect(); void submit(std::vector<Job>& add, size_t urgent); void forget(); void lend();
+    std::deque<Job> jobs; std::deque<Done> done; int epoch = 0;
+#ifdef __wasm__
+    static Pack pack(const Job& j); void pump(); bool alone = false;
+#else
+    void worker(); std::vector<std::thread> threads; std::mutex mu; std::condition_variable cv, cvDone; bool stop = false;
+#endif
     std::vector<ivec3> order; int orderR = -1;
 };
