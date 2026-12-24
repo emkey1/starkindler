@@ -35,7 +35,7 @@ struct Player {
 };
 enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
 struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
-enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP, UI_CREW };
+enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP, UI_CREW, UI_JOURNEYS };
 enum ShipMod { MOD_BURN, MOD_LASER, MOD_SCOOP, MOD_RANGE, MOD_N };
 extern const char* MOD_NAME[MOD_N]; extern const char* MOD_TEXT[MOD_N]; extern const int MOD_COST[MOD_N]; extern const Ingr MOD_ALSO[MOD_N];
 constexpr int PAINT_N = 6; struct Paint { const char* name; vec3 hull, trim, glass; }; extern const Paint PAINTS[PAINT_N];
@@ -63,7 +63,12 @@ class Game {
 public:
     Game();
     // lifecycle
-    void newGame(uint32_t seed); bool save(); bool loadSave(); bool hasSave() const; bool bringIn(const uint8_t* d, size_t n); // see saves.cpp
+    void newGame(uint32_t seed); bool save(); bool loadSave(); bool hasSave() { return latest() > 0; }
+    // journeys: several can be under way at once, each in a file of its own; see saves.cpp
+    struct About { bool there = false, whole = false, creative = false; int64_t when = 0; float played = 0; int lit = 0, dark = 0, lumen = 0; std::string world, star; }; // what the list says about one, without loading it
+    static constexpr int SLOTS = 6; int journey = 1, dropped = 0; std::array<About, SLOTS + 1> shelf; bool shelfOld = true; static std::string placeOf(int i); void lookAtShelf(); int latest(); int freeSlot(); bool dropSlot(int i); bool undropSlot(); int undoRow(); std::string aboutText(int i, bool all), aboutName(int i); std::string whenText(int64_t when) const;
+    enum { NOT_A_SAVE, OPENED, NO_ROOM }; int bringIn(const uint8_t* d, size_t n); // the page knows the answers by number
+    std::string shelfSays; void tell(const std::string& s) { if (started) toast(s, {1, 0.7f, 0.5f}); else shelfSays = s; }
     void frame(double dt, Input& in);
     void tick(float dt, Input& in);               // simulation only, used by the bots too
     void buildScene(Scene& s); void buildUI(Input& in);
@@ -150,7 +155,7 @@ private:
     // ui helpers
     void ringAround(float x, float y, float r, vec4 c, float w = 1.5f, float from = 0, float part = 1); int lines(const std::string& t, float w, float s) const;
     void rect(float x, float y, float w, float h, vec4 c); void grad(float x, float y, float w, float h, vec4 a, vec4 b); void frameBox(float x, float y, float w, float h, vec4 c, float t = 1); float text(float x, float y, float s, const std::string& t, vec4 c, int align = 0, int font = 0); float textW(const std::string& t, float s, int font = 0) const; float wrap(float x, float y, float w, float s, const std::string& t, vec4 c, float lh = 1.3f); void icon(int item, float x, float y, float s, float a = 1); bool button(float x, float y, float w, float h, const std::string& t, bool on = true, bool hot = false); void panel(float x, float y, float w, float h, const char* title); bool over(float x, float y, float w, float h) const; void slot(int i, float x, float y, float s, bool sel); void bar(float x, float y, float w, float h, float v, vec4 c); void line(float x0, float y0, float x1, float y1, float w, vec4 c); void disc(float x, float y, float r, vec4 c, int n = 24);
-    void uiHud(); void uiTitle(); void uiPause(); void uiInv(); void uiTech(); void uiMap(); void uiCodex(); void uiConsole(); void uiEnd(); void uiHelp(); void uiVault(); void uiIntro(); void uiThreats(); void uiRadar(); void uiWorld(); void uiTrade(); void tri(float x0, float y0, float x1, float y1, float x2, float y2, vec4 c); void uiTutorial(); void introScene(Scene& s); float keyCap(float x, float y, const std::string& k, float s, vec4 c); void costRow(const std::vector<Ingr>& in, float x, float y); Input* in = nullptr; bool clickUsed = false, hudShadow = false; float invScroll = 0, codexScroll = 0; std::string tipT, tipB; void tooltip(); float W = 0, H = 0; void prompt(const std::string& key, const std::string& what, float y); void compass(); vec2 mapPos(int i, float cx, float cy, float R) const;
+    void uiHud(); void uiTitle(); void uiJourneys(); void startNew(); Screen helpFrom = UI_TITLE; void help(); void uiPause(); void uiInv(); void uiTech(); void uiMap(); void uiCodex(); void uiConsole(); void uiEnd(); void uiHelp(); void uiVault(); void uiIntro(); void uiThreats(); void uiRadar(); void uiWorld(); void uiTrade(); void tri(float x0, float y0, float x1, float y1, float x2, float y2, vec4 c); void uiTutorial(); void introScene(Scene& s); float keyCap(float x, float y, const std::string& k, float s, vec4 c); void costRow(const std::vector<Ingr>& in, float x, float y); Input* in = nullptr; bool clickUsed = false, hudShadow = false; float invScroll = 0, codexScroll = 0; std::string tipT, tipB; void tooltip(); float W = 0, H = 0; void prompt(const std::string& key, const std::string& what, float y); void compass(); vec2 mapPos(int i, float cx, float cy, float R) const;
 };
 
 // sound: fire-and-forget events mixed on the audio thread

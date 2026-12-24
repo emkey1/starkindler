@@ -47,9 +47,10 @@ dialog button:disabled { opacity: 0.4; cursor: default; }
 <div id="fps" hidden></div>
 <dialog id="saves" aria-labelledby="savesTitle">
 <h2 id="savesTitle">Your journey</h2>
-<p>This browser keeps it. The Mac app uses the same kind of file, so you can carry a journey from one to the other.</p>
-<p>On the Mac, look in the Starkindler menu for Show Save File in Finder and Open Save File.</p>
-<button id="out">Save it to a file</button><button id="in">Open a save file</button><button id="back" hidden>Go back to the one before</button><button id="shut">Close</button><input id="file" type="file" hidden aria-label="A Starkindler save file">
+<p id="which"></p>
+<p>This browser keeps your journeys. The Mac app uses the same kind of file, so you can carry one over: there, choose Open Save File in the Starkindler menu.</p>
+<p id="week" hidden>Safari forgets a page that you have not opened for a week, and its journeys with it. Keep one that matters to you as a file.</p>
+<button id="out">Save it to a file</button><button id="in">Open a save file</button><button id="shut">Close</button><input id="file" type="file" hidden aria-label="A Starkindler save file">
 <p id="tell" role="status"></p>
 </dialog>
 <script>

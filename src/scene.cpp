@@ -108,6 +108,7 @@ void Game::frame(double dtD, Input& input) {
     in = &input; float dt = (float)std::min(dtD, 0.1); if (!started && titleState == 0) titlePlanet(); clickUsed = false;
     if (started && !gPlat.focused && screen == UI_NONE) screen = UI_PAUSE; // switching away pauses
     if (screen == UI_INTRO && introT > 0.4f && (input.pressed[K_SPACE] || input.pressed[K_ENTER] || input.pressed[K_ESC] || input.mpressed[0])) { endIntro(); input.pressed[K_ESC] = input.pressed[K_SPACE] = false; input.mpressed[0] = input.mdown[0] = false; }
+    if (bool ask = input.text.find('?') != std::string::npos; ask || (screen == UI_HELP && input.pressed[K_ESC])) { help(); for (bool& b : input.pressed) b = false; } // on some keyboards ? sits on a letter that means something else
     if (started && screen != UI_TITLE && screen != UI_END && screen != UI_INTRO) {
         auto toggle = [&](Screen s) { if (screen == s) screen = UI_NONE; else if (screen == UI_NONE || screen == UI_INV || screen == UI_TECH || screen == UI_MAP || screen == UI_CODEX || screen == UI_CONSOLE || screen == UI_VAULT || screen == UI_WORLD || screen == UI_TRADE || screen == UI_SHIP || screen == UI_CREW) screen = s; if (held.item) { give(held.item, held.n, false); held = Slot(); } sfx(S_CLICK, 0.6f); };
         if (input.pressed['E'] && (screen == UI_CONSOLE || screen == UI_VAULT || screen == UI_INV || screen == UI_TRADE || screen == UI_SHIP || screen == UI_CREW)) { toggle(screen); input.pressed['E'] = false; }

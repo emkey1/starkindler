@@ -1,4 +1,5 @@
-// Saving and loading, and carrying a journey from the Mac to the browser and back: both write the same file.
+// Saving and loading, the shelf of journeys, and carrying one from the Mac to the browser and back: both write the same file.
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -34,17 +35,20 @@ template <class F> void Game::crewIO(F& f) {
     int N = (int)stars.size(); auto ok = [&](int i, int lo) { return i >= lo && i < N; }; io(f, course); if (course >= N) course = -1; io(f, trip); if (trip >= N) trip = -1; io(f, hull); hull = clampi(hull, 0, HULL_N - 1);
     ioV(f, caps, [&](Captain& c) { ioS(f, c.name); io(f, c.seed); io(f, c.trait); io(f, c.rank); io(f, c.paint); io(f, c.home); io(f, c.target); io(f, c.order); io(f, c.state); io(f, c.trips); io(f, c.paid); io(f, c.t); io(f, c.span); io(f, c.risk); io(f, c.failed); io(f, c.hurt); ioV(f, c.way, [&](int& k) { io(f, k); if (F::reading) k = clampi(k, 0, N - 1); }); if (F::reading) { c.trait = clampi(c.trait, 0, TRAIT_N - 1); c.paint = clampi(c.paint, 0, PAINT_N - 1); c.order = clampi(c.order, 0, ORDER_N - 1); if (!ok(c.home, 0)) c.home = 1; if (!ok(c.target, 0) && c.state != CA_IDLE && c.state != CA_REPAIR) { c.state = CA_IDLE; c.order = 0; c.target = -1; } } });
 }
-static std::string savePath() { return gPlat.saveDir + "/world.sav"; }
-bool Game::hasSave() const { FILE* f = fopen(savePath().c_str(), "rb"); if (!f) return false; fclose(f); return true; }
-enum : uint32_t { SAVE_MARK = 0x534B3031, T_TUTORIAL = 0x54555431, T_EXTRAS = 0x45583131, T_ERRAND = 0x4A4F4231, T_MODE = 0x4D4F4445, T_BASES_OLD = 0x42415345, T_BASES = 0x42415332, T_CREW = 0x47313330, T_HULL = 0x48554C4C }; // what comes after the 1.0 data, in this order
+enum : uint32_t { SAVE_MARK = 0x534B3031, T_TUTORIAL = 0x54555431, T_EXTRAS = 0x45583131, T_ERRAND = 0x4A4F4231, T_MODE = 0x4D4F4445, T_BASES_OLD = 0x42415345, T_BASES = 0x42415332, T_CREW = 0x47313330, T_HULL = 0x48554C4C, T_ABOUT = 0x41424F54 }; // what comes after the 1.0 data, in this order
 template <class F> static void errandIO(F& f, Errand& j) { io(f, j.kind); io(f, j.poi); io(f, j.target); io(f, j.n); io(f, j.base); io(f, j.lumen); io(f, j.item); io(f, j.gift); io(f, j.giftN); io(f, j.world); io(f, j.at); }
+// The last thing in a file says what is in it, so that the list of journeys can be read without loading them.
+struct Label { uint32_t tag = T_ABOUT, size = sizeof(Label); int64_t when = 0; float played = 0; int32_t lit = 0, dark = 0, lumen = 0, creative = 0; char world[40] = {}, star[28] = {}; }; static_assert(sizeof(Label) == 104);
+static int64_t rightNow() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+std::string Game::placeOf(int i) { return gPlat.saveDir + (i <= 1 ? std::string("/world.sav") : "/world-" + std::to_string(i) + ".sav"); }
 bool Game::save() {
-    if (!started) return false; if (!inSpace && world.planet) saved[planet.seed] = world.edits; std::string p = savePath(), t = p + ".tmp"; Wr w{fopen(t.c_str(), "wb")}; if (!w.f) return false; auto mark = [&](uint32_t tag) { io(w, tag); };
+    if (!started) return false; if (!inSpace && world.planet) saved[planet.seed] = world.edits; std::string p = placeOf(journey), t = p + ".tmp"; Wr w{fopen(t.c_str(), "wb")}; if (!w.f) return false; auto mark = [&](uint32_t tag) { io(w, tag); };
     serialize(w); mark(T_TUTORIAL); io(w, tut); io(w, tips); mark(T_EXTRAS); extrasIO(w); mark(T_ERRAND); errandIO(w, job); mark(T_MODE); io(w, creative); mark(T_BASES); basesIO(w, true); mark(T_CREW); crewIO(w); mark(T_HULL); io(w, hullHp);
-    if (fclose(w.f) != 0 || !w.ok) { remove(t.c_str()); return false; } return rename(t.c_str(), p.c_str()) == 0; // a full disk leaves the last good save alone
+    Label l; l.when = rightNow(); l.played = playTime; l.lit = litCount(); l.dark = darkCount(); l.lumen = lumen; l.creative = creative; snprintf(l.world, sizeof l.world, "%s", inSpace ? "In space" : planet.name.c_str()); snprintf(l.star, sizeof l.star, "%s", stars[(size_t)curSys].name.c_str()); io(w, l);
+    shelfOld = true; if (fclose(w.f) != 0 || !w.ok) { remove(t.c_str()); return false; } return rename(t.c_str(), p.c_str()) == 0; // a full disk leaves the last good save alone
 }
 bool Game::loadSave() {
-    Rd r{fopen(savePath().c_str(), "rb")}; if (!r.f) return false; { uint32_t m = 0; io(r, m); if (m != SAVE_MARK) { fclose(r.f); toast("That is not a Starkindler save.", {1, 0.5f, 0.4f}); return false; } rewind(r.f); }
+    Rd r{fopen(placeOf(journey).c_str(), "rb")}; if (!r.f) return false; { uint32_t m = 0; io(r, m); if (m != SAVE_MARK) { fclose(r.f); toast("That is not a Starkindler save.", {1, 0.5f, 0.4f}); return false; } rewind(r.f); }
     world.unload(); mobs.clear(); parts.clear(); beams.clear(); toasts.clear(); markers.clear(); raid = Raid(); serialize(r); bool good = r.ok; clearExtras(); tut = TUT_N; tips = 0; // a save from an older version simply stops sooner
     auto next = [&](uint32_t a, uint32_t b = 0) { uint32_t t = 0; if (r.ok) io(r, t); if (r.ok && t != a && t != b) r.ok = false; return r.ok ? t : 0; };
     if (next(T_TUTORIAL)) { io(r, tut); io(r, tips); if (!r.ok) { tut = TUT_N; tips = 0; } }
@@ -71,13 +75,31 @@ bool Game::sane() {
     if (job.kind < 0 || job.kind > 7 || (job.kind == 5 && (job.target < 0 || job.target >= N)) || !thing(job.item) || !thing(job.gift) || !at(job.at)) job = Errand(); some(job.n); some(job.base); some(job.lumen); some(job.giftN);
     for (auto& c : caps) { some(c.rank); some(c.trips); some(c.paid); real(c.t, 0); real(c.span, 1); if (c.span <= 0) c.span = 1; real(c.risk, 0); if (c.state < CA_IDLE || c.state > CA_ADRIFT) { c.state = CA_IDLE; c.order = OR_NONE; c.target = -1; c.t = 0; } } return true;
 }
-// A journey from somewhere else: the bytes of a world.sav, or of a zip with one in it, which is how the claude.ai viewer hands it out.
-// The journey that was here is kept beside it as world.sav.old, and nothing changes if the new one turns out to be no good.
-bool Game::bringIn(const uint8_t* d, size_t n) {
+void Game::lookAtShelf() {
+    if (!shelfOld) return; shelfOld = false; { std::string old = gPlat.saveDir + "/world.sav.old"; if (FILE* f = fopen(old.c_str(), "rb")) { fclose(f); for (int i = 2; i <= SLOTS; i++) if (FILE* g = fopen(placeOf(i).c_str(), "rb")) fclose(g); else { rename(old.c_str(), placeOf(i).c_str()); break; } } } // 1.4 had one place, and kept the journey before it like this
+    for (int i = 1; i <= SLOTS; i++) {
+        About& a = shelf[(size_t)i]; a = About(); FILE* f = fopen(placeOf(i).c_str(), "rb"); if (!f) continue; a.there = true; uint32_t m = 0; a.whole = fread(&m, 4, 1, f) == 1 && m == SAVE_MARK; if (a.whole && fseek(f, 16, SEEK_SET) == 0 && (fread(&a.played, 4, 1, f) != 1 || !(a.played >= 0 && a.played < 1e8f))) a.played = 0;
+        Label l; if (a.whole && fseek(f, -(long)sizeof l, SEEK_END) == 0 && fread((void*)&l, sizeof l, 1, f) == 1 && l.tag == T_ABOUT && l.size == sizeof l) { l.world[sizeof l.world - 1] = l.star[sizeof l.star - 1] = 0; a.when = l.when; a.lit = l.lit; a.dark = l.dark; a.lumen = l.lumen; a.creative = l.creative != 0; a.world = l.world; a.star = l.star; } fclose(f);
+    }
+}
+int Game::latest() { lookAtShelf(); int b = 0; for (int i = SLOTS; i >= 1; i--) if (shelf[(size_t)i].whole && (!b || shelf[(size_t)i].when >= shelf[(size_t)b].when)) b = i; return b; }
+int Game::freeSlot() { lookAtShelf(); for (int i = 1; i <= SLOTS; i++) if (!shelf[(size_t)i].there) return i; return 0; }
+// Deleting a journey sets it aside, so that a slip of the mouse can be undone until the next one goes.
+bool Game::dropSlot(int i) { std::string bin = gPlat.saveDir + "/deleted.sav"; if (rename(placeOf(i).c_str(), bin.c_str()) != 0) return false; dropped = i; shelfOld = true; return true; }
+bool Game::undropSlot() { int i = undoRow(); if (!i) return false; dropped = 0; shelfOld = true; return rename((gPlat.saveDir + "/deleted.sav").c_str(), placeOf(i).c_str()) == 0; }
+int Game::undoRow() { lookAtShelf(); return !dropped ? 0 : shelf[(size_t)dropped].there ? freeSlot() : dropped; } // where a deleted journey would come back: its own place, or a free one if that is taken by now
+static std::string hours(float s) { int m = std::max(1, (int)(s / 60)); return m < 60 ? std::to_string(m) + " min" : std::to_string(m / 60) + " h" + (m < 600 && m % 60 ? " " + std::to_string(m % 60) + " min" : ""); }
+std::string Game::whenText(int64_t when) const { int64_t s = (rightNow() - when) / 1000; auto n = [](int64_t v, const char* one, const char* many) { return std::to_string(v) + (v == 1 ? one : many); }; return !when ? "" : s < 60 ? "just now" : s < 3600 ? n(s / 60, " minute ago", " minutes ago") : s < 86400 ? n(s / 3600, " hour ago", " hours ago") : s < 172800 ? "yesterday" : n(s / 86400, "", " days ago"); }
+std::string Game::aboutText(int i, bool all) { // "1 h 52 min, 3 stars lit, 650 Lumen"
+    lookAtShelf(); const About& a = shelf[(size_t)i]; if (!a.whole) return "This file cannot be read."; std::string t = hours(a.played); if (!all || a.world.empty()) return t; return t + (a.lit ? ", " + std::to_string(a.lit) + (a.lit == 1 ? " star lit, " : " stars lit, ") : std::string(", no star lit yet, ")) + (a.creative ? std::string("creative mode") : std::to_string(a.lumen) + " Lumen");
+}
+std::string Game::aboutName(int i) { lookAtShelf(); const About& a = shelf[(size_t)i]; return a.world.empty() ? "A journey" : a.star.empty() ? a.world : a.world + ", " + a.star; }
+// A journey from somewhere else: the bytes of a save, or of a zip with one in it, which is how the claude.ai viewer hands it out.
+// It gets a place of its own on the shelf. If it turns out to be no good, the journey you were on goes on.
+int Game::bringIn(const uint8_t* d, size_t n) {
     auto u16 = [&](size_t i) { return (size_t)d[i] | (size_t)d[i + 1] << 8; }; auto u32 = [&](size_t i) { return u16(i) | u16(i + 2) << 16; };
-    if (n > 30 && u32(0) == 0x04034B50) { size_t len = u32(18), from = 30 + u16(26) + u16(28); if (u16(8) != 0 || from > n || len > n - from) return false; d += from; n = len; } // not compressed, or it is not one of ours
-    uint32_t m = 0; if (n > 4) memcpy(&m, d, 4); if (m != SAVE_MARK) return false; bool was = started; if (was) save(); std::string p = savePath(), in = p + ".new", keep = p + ".was"; FILE* f = fopen(in.c_str(), "wb"); if (!f) return false;
-    bool ok = fwrite(d, 1, n, f) == n; if (fclose(f) != 0 || !ok) { remove(in.c_str()); return false; } bool had = hasSave(); if (had && rename(p.c_str(), keep.c_str()) != 0) { remove(in.c_str()); return false; }
-    ok = rename(in.c_str(), p.c_str()) == 0 && loadSave(); if (ok) { if (had) rename(keep.c_str(), (p + ".old").c_str()); return true; }
-    if (had) rename(keep.c_str(), p.c_str()); else remove(p.c_str()); if (was && had) loadSave(); toasts.clear(); return false;
+    if (n > 30 && u32(0) == 0x04034B50) { size_t len = u32(18), from = 30 + u16(26) + u16(28); if (u16(8) != 0 || from > n || len > n - from) return NOT_A_SAVE; d += from; n = len; } // not compressed, or it is not one of ours
+    uint32_t m = 0; if (n > 4) memcpy(&m, d, 4); if (m != SAVE_MARK) return NOT_A_SAVE; bool on = started; if (on) save(); int was = journey, to = freeSlot(); if (!to) return NO_ROOM; std::string p = placeOf(to), t = p + ".new"; FILE* f = fopen(t.c_str(), "wb"); if (!f) return NOT_A_SAVE;
+    bool ok = fwrite(d, 1, n, f) == n; if (fclose(f) != 0 || !ok || rename(t.c_str(), p.c_str()) != 0) { remove(t.c_str()); return NOT_A_SAVE; } shelfOld = true; journey = to; if (loadSave()) return OPENED;
+    remove(p.c_str()); shelfOld = true; journey = was; if (on) loadSave(); toasts.clear(); return NOT_A_SAVE;
 }

@@ -44,12 +44,12 @@ void platToggleFullscreen() { [gWindow toggleFullScreen:nil]; }
 void platQuit() { gPlat.quit = true; }
 // Two things the menu does by asking the system directly, so that a journey can move to the browser version and back.
 static id ask(id to, const char* what) { return to ? ((id(*)(id, SEL))objc_msgSend)(to, sel_registerName(what)) : nil; }
-void platSaves() {
-    NSString* f = [NSString stringWithUTF8String:(gPlat.saveDir + "/world.sav").c_str()];
+void platSaves(const std::string& file, const std::string&) {
+    NSString* f = [NSString stringWithUTF8String:file.c_str()];
     if (id ws = ask((id)objc_getClass("NSWorkspace"), "sharedWorkspace")) { auto show = [&](id file, id root) { return ((signed char(*)(id, SEL, id, id))objc_msgSend)(ws, sel_registerName("selectFile:inFileViewerRootedAtPath:"), file, root); }; if (!show(f, @"")) show(nil, [NSString stringWithUTF8String:gPlat.saveDir.c_str()]); } // the folder, if nothing has been saved yet
 }
-static void openSave() {
-    id panel = ask((id)objc_getClass("NSOpenPanel"), "openPanel"); if (!panel) return; ((void(*)(id, SEL, id))objc_msgSend)(panel, sel_registerName("setMessage:"), @"Choose a Starkindler save: world.sav, or the zip the browser version gives you. The journey you are on is kept as world.sav.old.");
+void platOpenSave() {
+    id panel = ask((id)objc_getClass("NSOpenPanel"), "openPanel"); if (!panel) return; ((void(*)(id, SEL, id))objc_msgSend)(panel, sel_registerName("setMessage:"), @"Choose a Starkindler save, or the zip the browser version gives you. It joins the journeys you have, and none of them is changed.");
     if (((long(*)(id, SEL))objc_msgSend)(panel, sel_registerName("runModal")) != 1) return; id path = ask(ask(panel, "URL"), "path"); if (const char* p = path ? [(NSString*)path UTF8String] : nullptr) appOpenSave(p);
 }
 
@@ -81,7 +81,7 @@ static void openSave() {
 - (void)keyDown:(NSEvent*)e {
     int k = mapKey([e keyCode]);
     if (k && !([e modifierFlags] & NSEventModifierFlagCommand)) { if (![e isARepeat]) gIn.pressed[k] = true; gIn.down[k] = true; }
-    NSString* s = [e characters];
+    NSString* s = [e isARepeat] ? @"" : [e characters];
     for (NSUInteger i = 0; i < [s length]; i++) { unichar c = [s characterAtIndex:i]; if (c >= 32 && c < 127) gIn.text.push_back((char)c); }
 }
 - (void)keyUp:(NSEvent*)e { int k = mapKey([e keyCode]); if (k) gIn.down[k] = false; }
@@ -100,8 +100,8 @@ static void openSave() {
 - (void)windowDidBecomeKey:(NSNotification*)n { gPlat.focused = true; applyCapture(); }
 - (void)windowDidResignKey:(NSNotification*)n { gPlat.focused = false; gIn.releaseAll(); applyCapture(); }
 - (void)toggleFull:(id)s { platToggleFullscreen(); }
-- (void)showSave:(id)s { platSaves(); }
-- (void)openSave:(id)s { openSave(); }
+- (void)showSave:(id)s { platSaves(appSaveFile(), ""); }
+- (void)openSave:(id)s { platOpenSave(); }
 @end
 
 static void audioCallback(void*, AudioQueueRef q, AudioQueueBufferRef b) {

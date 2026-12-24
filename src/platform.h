@@ -40,11 +40,14 @@ extern Platform gPlat;
 void platCapture(bool on);
 void platToggleFullscreen();
 void platQuit();
-void platSaves();             // show the person where their save is, so they can copy it or bring one in
+void platSaves(const std::string& file, const std::string& name); // let the person have this journey as a file: shown in Finder, or handed out by the page
+void platOpenSave();          // let them pick a save file to go on from; it comes back through appOpenSave, or the page's bring()
 
 // Implemented by the game, called by the platform layer.
 void appInit();
 void appFrame(double dt, Input& in);
 void appAudio(float* stereo, int frames, int rate); // called on the audio thread
 void appOpenSave(const char* path); // the person picked a save file to go on from
+int appBring(const uint8_t* d, size_t n); // the same, with what is in the file: 1 opened, 0 not a save, 2 no room for it
+std::string appSaveFile();          // the file of the journey under way, saved just now, or of the last one played
 void appShutdown();
