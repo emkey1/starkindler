@@ -1,6 +1,7 @@
 // Metal back end for gfx.h.
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

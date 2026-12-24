@@ -12,6 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: ./build.sh
+      - name: Start it, and see that it draws
+        run: |
+          D="$HOME/Applications/Starkindler Playtest"; mkdir -p "$D"   # the game keeps a log and pictures here when the folder exists
+          build/Starkindler.app/Contents/MacOS/Starkindler & sleep 25; kill $! || true
+          cat "$D/log.txt"; grep -q "fps" "$D/log.txt"; mkdir -p seen; cp "$D"/* seen/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-title-screen
+          path: seen
 
   # The Mac version's code, played by the bots on a machine without a screen, and the ground both versions grow.
   bots:
