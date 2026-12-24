@@ -298,6 +298,8 @@ static int docktest(uint32_t seed) {
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "run") return runtest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "resume") { // what somebody coming back to an old save sees first (put a save made while docked in SAVEDIR)
+        gPlat.pxW = 1471; gPlat.pxH = 912; g = new Game; Game& G = *g; G.viewDist = 6; frames(3); CHECK(G.loadSave(), "it loads"); G.tips |= (1u << Game::TIP_STARS) - 1; auto say = [&] { Quest q = G.quest(); printf("     %s: %s\n", q.title.c_str(), q.hint.c_str()); }; printf("     at %s, star %s, %d lit, %d dark, %d Lumen, hull %d, paint %d, %d captains\n", G.planet.name.c_str(), G.stars[(size_t)G.curSys].name.c_str(), G.litCount(), G.darkCount(), G.lumen, G.hull, G.paint, (int)G.caps.size()); frames(90); render("r0_docked"); say(); if (G.docked()) { G.boardShip(); for (int k = 0; k < 900 && G.docked(); k++) frames(1); } frames(200); render("r1_space"); say(); int n = G.nextStar(); printf("     next star: %s%s\n", G.stars[(size_t)n].name.c_str(), n == G.curSys ? ", where you are" : ""); G.screen = UI_MAP; render("r2_map"); G.screen = UI_NONE; if (n != G.curSys) { face(G.starDir(n, false)); frames(60); render("r3_next"); } CHECK(G.save() && G.loadSave(), "and saves in the new form"); return fails; }
     if (c > 2 && std::string(v[2]) == "crew") return crewtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "captains") return captaintest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "ships") return shiptest((uint32_t)atoi(v[1]));

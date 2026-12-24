@@ -390,6 +390,8 @@ Quest Game::quest() const {
     if (inSpace && !seenBase() && !spaceBases.empty()) return {"Dock at a space base", "Fly to the amber marker and press E when you are close. The docking computer does the rest.", -1};
     if (!everLit && !post) { if (count(B_SPIRE)) return {"Plant the Spire", "Pick open ground, then right-click to place it.", -1}; return {"Build a Spire", "Craft it from 4 Alloy, 2 Circuits and 6 Ember.", P((float)(std::min(4, have(I_ALLOY)) + std::min(2, have(I_CIRCUIT)) + std::min(6, have(I_EMBER))), 12)}; }
     if (!everLit) return {"Kindle this star", "Collect 10 Ember, then press E on the Spire.", P((float)have(I_EMBER), 10)};
+    bool atPost = false; if (!inSpace && !docked()) for (auto& o : posts) atPost |= o.sys == curSys && o.planet == curPlanet; // chores at home wait until you are home; away from it, the next star comes first
+    if ((stat[5] > 0 || seenBase() || inSpace) && !atPost && litCount() < 3 && nextStar() >= 0) return seenBase() ? lightQuest(nextStar()) : Quest{"Dock at a space base", "Fly up to space. Every star has a base in orbit, with a market and a shipwright.", -1};
     if (machines == 0 && stat[6] == 0) return {"Put the outpost to work", "Place an Extractor and a Solar Array near the Spire. Ore goes to the shared Vault.", -1};
     if (!seenBase() && stat[5] > 0) return {"Dock at a space base", inSpace ? "Fly to the amber marker and press E when you are close." : "Fly up to space. Every star has a base in orbit, with a market and a shipwright.", -1};
     if (turrets == 0 && stat[6] == 0 && foes) return {"Prepare for a raid", "The Hush will come for this star. Build a Turret near the Spire.", -1};
@@ -423,7 +425,7 @@ void Game::tick(float dt, Input& in) {
         if (aboard && !inSpace) tip(TIP_FLY, "You are flying", "The mouse steers and W sets the throttle. Hold Shift for speed. Press E to land, or climb past 350 m to reach space.");
         if (inSpace && !spaceBases.empty()) tip(TIP_BASE, "A base in orbit", "The marker beside the planet is a space base. Fly close and press E, and the docking computer brings you in. Left mouse fires your laser: asteroids are full of ore.");
         if (inSpace) tip(TIP_SPACE, "Open space", "Hold Shift to pulse. Fly straight at a planet to enter it. Press M for the star map, where a Warp Cell takes you to another star.");
-        if (inSpace && everLit) tip(TIP_STARS, "Finding stars", "A star is a sun with its own planets. They hang in the sky here with their names on: gold is lit, violet is dark. Turn until you see the gold ring, point at that star and hold E to warp.");
+        if (inSpace && everLit) tip(TIP_STARS, "Finding stars", nextStar() == curSys ? "A star is a sun with its own planets. The sun here is not lit yet: land on any planet, plant a Spire and kindle it. Other stars hang in the sky with their names on. Point at one and hold E to warp." : "A star is a sun with its own planets. They hang in the sky here with their names on: gold is lit, violet is dark. Turn until you see the gold ring, point at that star and hold E to warp.");
         if (docked() && planet.station == 1 && everLit) for (auto& f : planet.folk) if ((f.look & 15) == 9) { tip(TIP_CAPTAIN, "A pilot for hire", "The pilot past the arch will fly for you. Captains light stars, haul ore, survey and stand guard while you do something else. Walk up and press E."); break; }
         if (lumen >= 45 && everLit) tip(TIP_RESEARCH, "You have Lumen to spend", "Press C to research better tools, machines and defences.");
     }

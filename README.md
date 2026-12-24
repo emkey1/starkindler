@@ -112,7 +112,7 @@ planet or on your own base.
 4. **Each kind of world hides one exotic.** Three of any exotic make a Warp Cell. Five each of five kinds,
    plus the right research, grow the **Heartseed**.
 5. **Kindle the Heart** at the galactic core to win. Lose every light while the dark covers the map, and it is over.
-   A galaxy you ignore lasts about two hours.
+   On Normal, a galaxy you ignore lasts about two hours.
 
 Settings are kept in `settings.txt` beside the save. The game saves on landing, on pause, on quit and every 90 seconds, to
 `~/Library/Application Support/Starkindler/world.sav`.
@@ -147,6 +147,7 @@ hand-written declarations in `mac/sdk`. That is how the shipped binary was made.
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
     ./build/lin/sk 777 looks     # screens worth a look, and the speed of the dark
+    ./build/lin/sk 777 small     # pictures of every crowded screen at 960 x 600, or at the size you add
     ./build/lin/sk 777 crew      # crew and drones at 16 bases: nobody passes through anything, or gets stuck
     ./build/lin/sk 777 run       # flies the ring run at eight stars, then checks prices
     ./build/lin/sk 9000 spawn    # nobody starts a journey stuck in a block
