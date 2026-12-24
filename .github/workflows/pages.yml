@@ -1,0 +1,45 @@
+# Builds the browser version from this source and puts it on GitHub Pages, so it can be played with nothing but a browser.
+# It has to pass the same tests as the Mac version first.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: pip install ziglang==0.17.1
+      - name: Build
+        run: ./build_web.sh tests
+      - name: Test
+        run: node tests/web_tests.mjs
+      - name: Put the site together
+        run: mkdir site && cp build/web/starkindler.html site/index.html && cp docs/preview.jpg site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,44 @@
+# Builds the downloads and attaches them to a release: the Mac app, for Apple silicon and Intel, and the browser version as
+# one page that opens from disk. Runs when a release is published, or by hand for a tag that already has one.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release to attach the downloads to, such as v1.4'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      # Signed only by the machine that builds it: a hobby game has no certificate, so macOS asks before the first start.
+      - run: ARCHS="-arch arm64 -arch x86_64" ./build.sh
+      - run: ditto -c -k --keepParent build/Starkindler.app "Starkindler-${TAG#v}-mac.zip"
+      - run: gh release upload "$TAG" Starkindler-*-mac.zip --clobber
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install ziglang==0.17.1
+      - run: ./build_web.sh && cp build/web/starkindler.html "starkindler-${TAG#v}.html"
+      - run: gh release upload "$TAG" starkindler-*.html --clobber

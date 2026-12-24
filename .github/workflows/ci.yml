@@ -1,0 +1,37 @@
+# What the Pages workflow does not cover: the Mac version, and the two against each other.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./build.sh
+
+  # The Mac version's code, played by the bots on a machine without a screen, and the ground both versions grow.
+  bots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: pip install ziglang==0.17.1
+      - run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgl1-mesa-dri
+      - run: ./tests/msl_check.sh
+      - run: ./build_test.sh && test -x build/lin/sk
+      - name: Play
+        run: |
+          for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "bases 777" "dock 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777" "crew 777"; do
+            set -- $t; mkdir -p saves/$1
+            if SAVEDIR=saves/$1 ./build/lin/sk $2 $1 > $1.log 2>&1; then echo "passed  $1"; else echo "FAILED  $1"; grep "^FAIL" $1.log || tail -5 $1.log; bad=1; fi
+          done; exit ${bad:-0}
+      - run: ./tests/same_worlds.sh
