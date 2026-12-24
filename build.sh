@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 APP=build/Starkindler.app; OBJ=build/obj-mac; mkdir -p "$OBJ" "$APP/Contents/MacOS" "$APP/Contents/Resources"
-FLAGS="-std=c++20 -O2 -fobjc-arc -mmacosx-version-min=11.0 -Wno-deprecated-declarations"
+FLAGS="-std=c++20 -O2 -ffp-contract=off -fobjc-arc -mmacosx-version-min=11.0 -Wno-deprecated-declarations"
 ls src/*.cpp mac/*.mm | xargs -P "$(sysctl -n hw.ncpu)" -I{} sh -c "echo '  {}'; clang++ $FLAGS -c {} -o $OBJ/\$(basename {}).o"
 clang++ $FLAGS $OBJ/*.o -o "$APP/Contents/MacOS/Starkindler" -framework Cocoa -framework CoreGraphics -framework Metal -framework QuartzCore -framework AudioToolbox
 cp mac/Info.plist "$APP/Contents/Info.plist"; cp assets/Starkindler.icns "$APP/Contents/Resources/Starkindler.icns"

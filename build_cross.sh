@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 ARCH=${ARCH:-aarch64}; OUT=${OUT:-build/Starkindler-$ARCH}
 [ -d build/sdk ] || python3 mac/sdk/make_tbds.py build/sdk
-FLAGS="-target $ARCH-macos.11.0 -std=c++20 -O2 -fobjc-arc -Wno-nullability-completeness -Wno-undef-prefix -Wno-deprecated-declarations"
+FLAGS="-target $ARCH-macos.11.0 -std=c++20 -O2 -ffp-contract=off -fobjc-arc -Wno-nullability-completeness -Wno-undef-prefix -Wno-deprecated-declarations"
 mkdir -p build/obj-$ARCH
 pids=()
 for f in ${SRCS:-src/*.cpp mac/*.mm}; do

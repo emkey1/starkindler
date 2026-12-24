@@ -26,6 +26,7 @@ void World::submit(std::vector<Job>& add, size_t urgent) { { std::lock_guard<std
 void World::lend() { std::unique_lock<std::mutex> l(mu); if (done.empty()) cvDone.wait_for(l, std::chrono::milliseconds(20)); }
 #else
 // ---- who does them: Web Workers, or the page itself a little each frame when it may not have any -----
+extern "C" int __cxa_thread_atexit(void (*)(void*), void*, void*) { return 0; } // the one thread there is never ends
 World::World() { chunks.resize(NC * NC); }
 World::~World() {}
 int World::helpers() const { return std::max(1, platWorkers()); }
@@ -45,7 +46,7 @@ void World::receive(Unpack in) {
     Done d; d.type = in.get<int>(); d.cx = in.get<int>(); d.cz = in.get<int>(); d.epoch = in.get<int>(); if (d.epoch != epoch) return;
     if (d.type == JOB_GROW) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); d.data = c; } else { d.nO = in.get<int>(); d.nOd = in.get<int>(); d.nC = in.get<int>(); d.nCd = in.get<int>(); d.nW = in.get<int>(); d.minY = in.get<float>(); d.maxY = in.get<float>(); d.v.resize((size_t)in.get<int>()); in.raw(d.v.data(), d.v.size() * sizeof(TVert)); } done.push_back(std::move(d)); pump();
 }
-void World::pump() { while (!jobs.empty() && !alone && platWorkers() && platSend(pack(jobs.front()).b)) jobs.pop_front(); }
+void World::pump() { if (alone || !platWorkers()) return; while (!jobs.empty() && platSend(pack(jobs.front()).b)) jobs.pop_front(); }
 void World::collect() {
     auto one = [&] { Done d; run(jobs.front(), d); jobs.pop_front(); done.push_back(std::move(d)); }; if (alone) { while (!jobs.empty()) one(); } else if (!platWorkers()) { double until = platSeconds() + 0.005; while (!jobs.empty() && platSeconds() < until) one(); }
     for (int n = 0; !done.empty() && (n < 8 || alone); n++) { Done d = std::move(done.front()); done.pop_front(); apply(d); } pump();

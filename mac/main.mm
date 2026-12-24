@@ -3,6 +3,8 @@
 #import <QuartzCore/CAMetalLayer.h>
 #import <AudioToolbox/AudioToolbox.h>
 #include <mach/mach_time.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +42,10 @@ static void applyCapture() {
 void platCapture(bool on) { gWantCapture = on; applyCapture(); }
 void platToggleFullscreen() { [gWindow toggleFullScreen:nil]; }
 void platQuit() { gPlat.quit = true; }
+void platSaves() { // in Finder, so that a journey can move to the browser version and back
+    id cls = (id)objc_getClass("NSWorkspace"); if (!cls) return; id ws = ((id(*)(id, SEL))objc_msgSend)(cls, sel_registerName("sharedWorkspace")); NSString* f = [NSString stringWithUTF8String:(gPlat.saveDir + "/world.sav").c_str()];
+    ((signed char(*)(id, SEL, id, id))objc_msgSend)(ws, sel_registerName("selectFile:inFileViewerRootedAtPath:"), f, @"");
+}
 
 @interface GameView : NSView
 @end
@@ -88,6 +94,7 @@ void platQuit() { gPlat.quit = true; }
 - (void)windowDidBecomeKey:(NSNotification*)n { gPlat.focused = true; applyCapture(); }
 - (void)windowDidResignKey:(NSNotification*)n { gPlat.focused = false; gIn.releaseAll(); applyCapture(); }
 - (void)toggleFull:(id)s { platToggleFullscreen(); }
+- (void)showSave:(id)s { platSaves(); }
 @end
 
 static void audioCallback(void*, AudioQueueRef q, AudioQueueBufferRef b) {
@@ -126,6 +133,7 @@ int main(int, const char**) {
         NSMenu* m = [[NSMenu alloc] initWithTitle:@"Starkindler"];
         NSMenuItem* fs = [m addItemWithTitle:@"Toggle Full Screen" action:@selector(toggleFull:) keyEquivalent:@"f"];
         fs.target = del; fs.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
+        NSMenuItem* sv = [m addItemWithTitle:@"Show Save File in Finder" action:@selector(showSave:) keyEquivalent:@""]; sv.target = del;
         [m addItem:[NSMenuItem separatorItem]];
         [m addItemWithTitle:@"Quit Starkindler" action:@selector(terminate:) keyEquivalent:@"q"];
         root.submenu = m; [bar addItem:root]; app.mainMenu = bar;

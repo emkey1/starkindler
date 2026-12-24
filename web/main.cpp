@@ -12,6 +12,7 @@ extern "C" {
 JS(capture) void pageCapture(int on);
 JS(fullscreen) void pageFullscreen();
 JS(quit) void pageQuit();
+JS(saves) void pageSaves();
 JS(workers) int pageWorkers();
 JS(send) int pageSend(const void* p, int n);
 JS(seconds) double pageSeconds();
@@ -21,12 +22,12 @@ Platform gPlat; static Input gIn; extern Game* G; static bool started = false; s
 void platCapture(bool on) { static int was = -1; if (was != (int)on) { was = on; pageCapture(on); } }
 void platToggleFullscreen() { pageFullscreen(); }
 void platQuit() { pageQuit(); }
+void platSaves() { pageSaves(); }
 int platWorkers() { return pageWorkers(); }
 bool platSend(const std::vector<uint8_t>& job) { return pageSend(job.data(), (int)job.size()) != 0; }
 double platSeconds() { return pageSeconds(); }
 
 extern "C" {
-int __cxa_thread_atexit(void (*)(void*), void*, void*) { return 0; } // there is one thread and it never ends
 OUT(resize) void resize(int w, int h, float scale) { gPlat.pxW = w; gPlat.pxH = h; gPlat.scale = scale; }
 OUT(renderScale) float renderScale() { return gPlat.renderScale; }
 OUT(start) void start() { gPlat.saveDir = "/save"; gPlat.web = true; appInit(); started = true; }

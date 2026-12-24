@@ -40,6 +40,7 @@ extern Platform gPlat;
 void platCapture(bool on);
 void platToggleFullscreen();
 void platQuit();
+void platSaves();             // show the person where their save is, so they can copy it or bring one in
 
 // Implemented by the game, called by the platform layer.
 void appInit();
