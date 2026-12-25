@@ -228,6 +228,9 @@ disk, and works from any web server. It needs a keyboard, a mouse or trackpad, a
 - **A journey can move between the two.** In the browser, "Save file" on the Journeys screen or in the pause menu hands you the
   journey as a file. On the Mac, "Show in Finder" on the Journeys screen does. "Open a save file" on the same screen adds a
   journey from a file, or from a zip with one in it, to the ones you have.
+- **What is counted.** At that address, and nowhere else, the page tells [GoatCounter](https://www.goatcounter.com/) that somebody
+  opened it, started to play, and was still playing after ten minutes and after an hour. No cookies, and nothing about you or your
+  journey. Open the page once with `#nocount` at the end of its address, and that browser is left out.
 
 ## Build
 
@@ -316,6 +319,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
     node tests/web_tests.mjs           # all of them, or name some: hits bases:31 play:4242
     ./tests/same_worlds.sh             # the same seed grows the same ground in both versions
     python3 tests/web_page.py          # opens the page in Chrome and plays: clicks, keys, saves, small windows
+    python3 tests/web_count.py         # what the page tells the visitor counter, and when it says nothing
 
 ## Code map
 

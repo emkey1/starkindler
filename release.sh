@@ -23,7 +23,7 @@ if [ "$1" != quick ]; then
     check mac-crew native crew 777; check same-worlds ./tests/same_worlds.sh
   fi
   check browser-tests node tests/web_tests.mjs
-  if python3 -c "import playwright" 2> /dev/null; then SAVE=$([ -f $O/save-carry/world.sav ] && echo $O/save-carry/world.sav); export SAVE; [ "$SAVE" ] || unset SAVE; check browser-page python3 tests/web_page.py; else echo "skipped browser-page: it needs playwright (pip install playwright) and Chrome"; fi
+  if python3 -c "import playwright" 2> /dev/null; then SAVE=$([ -f $O/save-carry/world.sav ] && echo $O/save-carry/world.sav); export SAVE; [ "$SAVE" ] || unset SAVE; check browser-page python3 tests/web_page.py; check browser-count python3 tests/web_count.py; else echo "skipped browser-page: it needs playwright (pip install playwright) and Chrome"; fi
   stop
 fi
 

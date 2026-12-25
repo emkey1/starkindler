@@ -82,6 +82,15 @@ function zip(name, d) {
 const KEYS = { Backspace: 8, Tab: 9, Enter: 13, NumpadEnter: 13, Escape: 27, Space: 32, ShiftLeft: 128, ShiftRight: 128, ControlLeft: 129, ControlRight: 129, AltLeft: 130, AltRight: 130, MetaLeft: 131, MetaRight: 131, ArrowLeft: 132, ArrowRight: 133, ArrowUp: 134, ArrowDown: 135, Minus: 45, Equal: 61, BracketLeft: 91, BracketRight: 93, Quote: 39, Semicolon: 59, Backslash: 92, Comma: 44, Slash: 47, Period: 46, Backquote: 96 };
 for (let i = 0; i < 26; i++) KEYS["Key" + String.fromCharCode(65 + i)] = 65 + i; for (let i = 0; i < 10; i++) KEYS["Digit" + i] = 48 + i; for (let i = 1; i <= 12; i++) KEYS["F" + i] = 135 + i;
 
+// How many people play, and nothing about who: GoatCounter keeps no cookies and no addresses. Only at the game's own address, never in a copy of the page, and not in a browser that has once
+// opened the page with #nocount behind it (#count takes that back). COUNTER is the name of the site at goatcounter.com; without one, nothing is counted.
+const COUNTER = "";
+function tally(back) {
+  let off = !COUNTER || location.hostname !== "emkey1.github.io" || window !== window.top || navigator.webdriver; try { if (location.hash === "#nocount") localStorage.setItem("starkindler-nocount", "1"); if (location.hash === "#count") localStorage.removeItem("starkindler-nocount"); off ||= !!localStorage.getItem("starkindler-nocount"); } catch {}
+  const tell = (what, event) => { if (off) return; const q = new URLSearchParams({ p: what, t: "Starkindler", rnd: Math.random().toString(36).slice(2, 8) }); if (event) q.set("e", "true"); else if (document.referrer) q.set("r", document.referrer); new Image().src = `https://${COUNTER}.goatcounter.com/count?${q}`; };
+  let on = 0; const marks = [[600, "played-10-minutes"], [3600, "played-an-hour"]]; tell("/starkindler/");
+  return (dt) => { if (!on) tell(back ? "play-again" : "play-first", true); on += dt; while (marks.length && on >= marks[0][0]) tell(marks.shift()[1], true); }; // called with every moment somebody is in a journey
+}
 async function main(wasm) {
   const $ = (id) => document.getElementById(id), canvas = $("view"), stop = (why, more) => { $("load").hidden = false; $("load").className = "bad"; $("say").textContent = why; $("more").textContent = more || ""; $("bar").hidden = true; };
   const has = (q) => matchMedia(`(any-pointer: ${q})`).matches; if (has("coarse") && !has("fine")) return stop("Starkindler needs a keyboard and a mouse or trackpad.", "Open this page on a computer to play."); // a phone, most likely
@@ -106,7 +115,7 @@ async function main(wasm) {
   // size
   let cw = 0, ch = 0, cs = 0, fit = 1; const measure = () => { // the screens are laid out for 960 x 600 and up, as in the Mac version; in anything smaller all of it shrinks
     const wide = canvas.clientWidth, high = canvas.clientHeight, s = (window.devicePixelRatio || 1) * ex.renderScale(), w = Math.max(16, Math.round(wide * s)), h = Math.max(16, Math.round(high * s)); fit = Math.max(0.2, Math.min(1, wide / 960, high / 600));
-    if (w !== cw || h !== ch || s * fit !== cs) { cw = canvas.width = w; ch = canvas.height = h; cs = s * fit; ex.resize(w, h, cs); } }; measure(); ex.start(); measure();
+    if (w !== cw || h !== ch || s * fit !== cs) { cw = canvas.width = w; ch = canvas.height = h; cs = s * fit; ex.resize(w, h, cs); } }; measure(); ex.start(); measure(); const played = tally([...saved.keys()].some((k) => k.startsWith("world")));
   // mouse and keys
   let wide = false; const full = () => { wide = false; if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen?.(); p?.then(() => navigator.keyboard?.lock?.(["Escape"]).catch(() => {})).catch(() => {}); } };
   function grab() { if (!want || locked || !document.hasFocus()) return; const now = performance.now(); if (now - asked < 150) return; asked = now; try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch {} }
@@ -134,7 +143,7 @@ async function main(wasm) {
   // and round we go
   const stats = { total: 0, frames: 0, cpu: 0, worst: 0, since: performance.now(), fps: 0, ms: 0, max: 0 }; let last = performance.now(); const turn = (now) => {
     if (dead) return; if (away && !$("saves").open && now - last < 60) return void requestAnimationFrame(turn); // easy on the battery while you are doing something else
-    const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; measure(); const t0 = performance.now(); try { ex.frame(dt); } catch (e) { dead = true; console.error(e); stop("The game ran into a problem and stopped.", String(e.message || e) + (said.length ? " · " + said.slice(-3).join(" · ") : "")); return; } hum(); const t = performance.now() - t0; stats.total++; stats.frames++; stats.cpu += t; stats.worst = Math.max(stats.worst, dt * 1000);
+    const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; measure(); const t0 = performance.now(); try { ex.frame(dt); } catch (e) { dead = true; console.error(e); stop("The game ran into a problem and stopped.", String(e.message || e) + (said.length ? " · " + said.slice(-3).join(" · ") : "")); return; } if (ex.playing() & 1 && !away) played(dt); hum(); const t = performance.now() - t0; stats.total++; stats.frames++; stats.cpu += t; stats.worst = Math.max(stats.worst, dt * 1000);
     if (now - stats.since > 1000) { stats.fps = stats.frames * 1000 / (now - stats.since); stats.ms = stats.cpu / stats.frames; stats.max = stats.worst; stats.frames = stats.cpu = stats.worst = 0; stats.since = now; if (!$("fps").hidden) $("fps").textContent = `${stats.fps.toFixed(0)} frames a second, game ${stats.ms.toFixed(1)} ms, slowest ${stats.max.toFixed(0)} ms, ${cw}×${ch}, ${page.workers()} workers`; }
     if ($("share").hidden === (ex.playing() === 4)) $("share").hidden = !$("share").hidden; // on claude.ai the title screen carries the button that shares the page; anywhere else the tag stays empty
     $("hint").hidden = !(want && !locked && now - asked > 400 && document.hasFocus()); requestAnimationFrame(turn); };
