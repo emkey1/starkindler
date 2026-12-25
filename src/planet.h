@@ -51,7 +51,7 @@ struct Planet {
     float base = 6, contAmp = 14, hillAmp = 8, mtnAmp = 0, mesa = 0, crater = 0, dune = 0, canyon = 0, over = 0, island = 0, snowLine = 999;
     int treeKind = 0, treeKind2 = 0; float treeDens = 1, plantDens = 0.1f, podDens = 0;
     std::vector<Species> fauna;
-    int station = 0; vec3 accent{1, 0.7f, 0.35f}; std::vector<Spot> spots; std::vector<Person> folk; std::vector<Hull> hulls; FloorMap floor; // 0 a world, 1 a trading base, 2 an abandoned one, 3 your own
+    int station = 0, grade = 2, flag = -2, works = 0; /* a trading base: how big the place is, who holds its charter (-1 nobody, -2 nobody asks yet) and what has been built */ vec3 accent{1, 0.7f, 0.35f}; std::vector<Spot> spots; std::vector<Person> folk; std::vector<Hull> hulls; FloorMap floor; // 0 a world, 1 a trading base, 2 an abandoned one, 3 your own
 
     // built by prepare()
     bool ready = false;
@@ -74,4 +74,4 @@ private:
     void stampTree(const Tree& t, int cx, int cz, uint8_t* b) const;
 };
 Planet makePlanet(uint32_t seed, Biome biome);
-Planet makeBase(uint32_t seed, int kind, const std::string& name, int exotic); // see bases.cpp
+Planet makeBase(uint32_t seed, int kind, const std::string& name, int exotic, int grade = 2, int flag = -2, int works = 0); // see bases.cpp

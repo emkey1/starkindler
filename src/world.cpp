@@ -33,13 +33,13 @@ int World::helpers() const { return std::max(1, platWorkers()); }
 void World::retry() { forget(); for (auto& c : chunks) { if (c.meshing) c.dirty = true; c.generating = c.meshing = false; } }
 void World::forget() { jobs.clear(); done.clear(); epoch++; inFlight = 0; } // answers still on their way carry the old number and are thrown away
 Pack World::pack(const Job& j) {
-    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic);
+    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic); o.put(j.planet->grade); o.put(j.planet->flag); o.put(j.planet->works);
     if (j.type == JOB_MESH) for (auto& n : j.n) o.raw(n->b, sizeof n->b); else { o.put((int)j.ed.size()); for (auto& e : j.ed) { o.put(e.first); o.put(e.second); } } return o;
 }
 std::vector<uint8_t> World::runPacked(Unpack in) {
     static Planet P; static bool have = false; // the worker's own copy of the planet, or base, everybody is on
-    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); int station = in.get<int>(), exotic = in.get<int>();
-    if (!have || P.seed != seed || P.biome != bio || P.station != station) { P = station ? makeBase(seed, station, "", exotic) : makePlanet(seed, bio); if (j.type == JOB_GROW) P.prepare(); have = true; } else if (j.type == JOB_GROW && !P.ready) P.prepare(); j.planet = &P;
+    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); int station = in.get<int>(), exotic = in.get<int>(), grade = in.get<int>(), flag = in.get<int>(), works = in.get<int>();
+    if (!have || P.seed != seed || P.biome != bio || P.station != station || P.grade != grade || P.flag != flag || P.works != works) { P = station ? makeBase(seed, station, "", exotic, grade, flag, works) : makePlanet(seed, bio); if (j.type == JOB_GROW) P.prepare(); have = true; } else if (j.type == JOB_GROW && !P.ready) P.prepare(); j.planet = &P;
     if (j.type == JOB_MESH) for (auto& n : j.n) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); n = c; } else for (int k = in.get<int>(); k > 0; k--) { uint16_t i = in.get<uint16_t>(); uint8_t b = in.get<uint8_t>(); j.ed.push_back({i, b}); }
     Done d; run(j, d); Pack o; o.put(d.type); o.put(d.cx); o.put(d.cz); o.put(d.epoch); if (d.type == JOB_GROW) o.raw(d.data->b, sizeof d.data->b); else { for (int v : {d.nO, d.nOd, d.nC, d.nCd, d.nW}) o.put(v); o.put(d.minY); o.put(d.maxY); o.put((int)d.v.size()); o.raw(d.v.data(), d.v.size() * sizeof(TVert)); } return std::move(o.b);
 }

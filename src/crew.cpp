@@ -67,5 +67,5 @@ void Game::stepFolk(float dt) {
 void Game::keepOut(vec3& p, float dt) const { // parked ships and people are solid to you as well: ease out sideways, unless a wall is in the way
     auto shove = [&](vec3 by) { float l = length(by), most = 12 * dt; vec3 q = p + (l > most ? by * (most / l) : by); if (!collide(q, 0.3f, 1.78f)) p = q; }; float up = p.y - 41; if (up < -0.5f) return;
     for (auto& s : planet.floor.slabs) { if (up > s.top) continue; vec3 e = p - s.c; float u = dot(e, s.u), v = dot(e, s.v), du = s.hu + 0.3f - fabsf(u), dv = s.hv + 0.3f - fabsf(v); if (du <= 0 || dv <= 0) continue; if (du < dv) shove(s.u * (u < 0 ? -du : du)); else shove(s.v * (v < 0 ? -dv : dv)); }
-    if (up < 1.6f) for (auto& f : planet.folk) { float l = flat(p, f.p); if (l < 0.58f && l > 0.001f) shove(vec3(p.x - f.p.x, 0, p.z - f.p.z) * ((0.58f - l) / l)); }
+    for (auto& f : planet.folk) { if (fabsf(p.y - f.p.y) > 1.6f) continue; float l = flat(p, f.p); if (l < 0.58f && l > 0.001f) shove(vec3(p.x - f.p.x, 0, p.z - f.p.z) * ((0.58f - l) / l)); }
 }

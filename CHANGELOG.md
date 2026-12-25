@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.6
+
+Lighting the Heart is no longer the end
+- The rest of the galaxy starts to light up, star by star, over hours. Three old trading houses want those stars, and so do you.
+  It is a second act, and it goes on for as long as you like.
+- Every space base has an Exchange. Each makes one of six goods, which is cheap there, and is short of another. Buy it here, sell
+  it there. Prices follow what people bring, and warping costs nothing now.
+- Every sale wins you a part of that star's trade. With more than half of it the charter is yours, and it pays you by the minute.
+  The other houses bid for it, and they send word when they do.
+- Places grow. Bring a dock what it is short of and it becomes a port, a town, a city and a capital. You see it inside and out:
+  more people, stalls, halls and a second floor, more wheels and towers around it.
+- Something is always happening: a shortage, a fever, a strike, a festival, a lost convoy to find, a star that is about to fail.
+  There is something you can do about each, and people remember who helped. A city that nobody helps shrinks.
+- Seasons change what is dear. Ages change the rules, and each asks for something bigger. Win one, and the next begins. The other
+  houses go after each other as well as you, so the map never settles.
+- Your house has a name to make: ranks, eight things to learn, and buildings at the stars you hold.
+- Captains can run a trade route for you. With enemies on, raiders go after full ships, and a captain on guard fights them off.
+- Ships carry cargo, and the shipwright sells Cargo Pods for more.
+- Did you light the Heart already? Then it is waiting for you: open that journey, and the trade war begins.
+
+A choice of starts
+- The title screen has three: Journey, Trade war and Creative. Trade war starts with the Heart lit, a ship and a little money.
+
+Also
+- Lighting the Heart shows what comes next, and what it says is true: the dark goes, and the stars come back.
+- The key guide, the hints and the star map tell you about the act you are in.
+
 ## 1.5.2
 
 - The screen you get at a Spire says what the outpost could do with next, and has the machines right there. Point at one to see

@@ -4,10 +4,10 @@
 #include "uikit.h"
 
 const HullDef HULLS[HULL_N] = {
-    {"Wayfarer", "The one you crashed in", "Does a bit of everything.", 0, 1.00f, 1.00f, 1.0f, 1.00f, 1.00f, 1.0f, {0.92f, 1.05f, 3.2f}, {0, 2.15f, -0.9f}},
-    {"Kestrel", "Scout", "Fast and nimble, and it warps a quarter farther. Do not get hit.", 220, 1.35f, 1.30f, 0.8f, 1.30f, 1.25f, 1.0f, {0.30f, 1.20f, 3.3f}, {0, 1.85f, -1.3f}},
-    {"Drover", "Hauler", "Its hold is your Vault, wherever you land. Asteroids give half as much again.", 300, 0.85f, 0.80f, 1.0f, 0.70f, 1.00f, 1.5f, {0.70f, 1.50f, 3.9f}, {0, 1.95f, -3.4f}},
-    {"Bastion", "Gunship", "Twin cannons cut more than twice as fast, and it shrugs off half of every hit.", 380, 1.05f, 0.95f, 2.2f, 0.50f, 1.00f, 1.0f, {0.85f, 1.25f, 3.7f}, {0, 2.10f, -1.5f}},
+    {"Wayfarer", "The one you crashed in", "Does a bit of everything.", 0, 1.00f, 1.00f, 1.0f, 1.00f, 1.00f, 1.0f, {0.92f, 1.05f, 3.2f}, {0, 2.15f, -0.9f}, 24},
+    {"Kestrel", "Scout", "Fast and nimble, and it warps a quarter farther. Do not get hit.", 220, 1.35f, 1.30f, 0.8f, 1.30f, 1.25f, 1.0f, {0.30f, 1.20f, 3.3f}, {0, 1.85f, -1.3f}, 16},
+    {"Drover", "Hauler", "Your Vault travels in it, wherever you land. Asteroids give half as much again.", 300, 0.85f, 0.80f, 1.0f, 0.70f, 1.00f, 1.5f, {0.70f, 1.50f, 3.9f}, {0, 1.95f, -3.4f}, 64},
+    {"Bastion", "Gunship", "Twin cannons cut more than twice as fast, and it shrugs off half of every hit.", 380, 1.05f, 0.95f, 2.2f, 0.50f, 1.00f, 1.0f, {0.85f, 1.25f, 3.7f}, {0, 2.10f, -1.5f}, 32},
 };
 struct Fit { vec3 gun, burn, scoop, mast; }; // where the shipwright bolts things on: half the gap between the lasers, and so on
 static const Fit FIT[HULL_N] = {{{0.95f, 0.67f, -4.3f}, {0, 2.07f, 2.0f}, {0, 0.42f, -2.9f}, {0, 2.36f, -0.55f}}, {{0.50f, 0.80f, -4.4f}, {0, 1.95f, 1.7f}, {0, 0.52f, -2.3f}, {0, 1.98f, 0.4f}}, {{1.35f, 1.05f, -4.7f}, {0, 2.85f, 2.4f}, {0, 0.38f, -3.4f}, {0, 2.95f, -0.6f}}, {{0.62f, 1.10f, -4.7f}, {0, 2.35f, 1.9f}, {0, 0.42f, -3.0f}, {0, 2.30f, -0.8f}}};
@@ -41,6 +41,7 @@ void Game::addShip(ModelBatch& b, const mat4& m, float sky, float glow, bool wre
     if (wreck || !ownShip) return; const Fit& f = FIT[kind]; // what the shipwright fits, you can see
     if (hasMod(MOD_LASER)) { both(f.gun.x - 0.13f, f.gun.x + 0.13f, f.gun.y - 0.12f, f.gun.y + 0.13f, f.gun.z, f.gun.z + 2.3f, D); both(f.gun.x - 0.07f, f.gun.x + 0.07f, f.gun.y - 0.06f, f.gun.y + 0.07f, f.gun.z - 0.2f, f.gun.z, {0.5f, 0.95f, 1}, 1); }
     if (hasMod(MOD_BURN)) { b.box(f.burn + vec3(-0.34f, -0.32f, 0), f.burn + vec3(0.34f, 0.33f, 1.3f), M); b.box(f.burn + vec3(-0.26f, -0.24f, 1.3f), f.burn + vec3(0.26f, 0.25f, 1.42f), {0.55f, 0.8f, 1}, glow); }
+    if (hasMod(MOD_PODS)) { static const float P[HULL_N][6] = {{1.32f, 2.08f, 0.44f, 0.99f, -0.70f, 1.45f}, {1.02f, 1.52f, 0.60f, 1.01f, -0.20f, 1.35f}, {0.98f, 2.30f, 2.25f, 2.80f, -1.90f, 1.90f}, {1.34f, 2.08f, 0.34f, 0.91f, -0.95f, 1.20f}}; const float* q = P[kind]; both(q[0], q[1], q[2], q[3], q[4], q[5], O * 0.85f); for (int i = 0; i < 2; i++) { float z = q[4] + (q[5] - q[4]) * (i ? 0.72f : 0.2f); both(q[0] - 0.03f, q[1] + 0.03f, q[2] - 0.03f, q[3] + 0.02f, z, z + 0.14f, D); } } // cargo pods, slung under the wings; the Drover stacks them on top
     if (hasMod(MOD_SCOOP)) b.box(f.scoop + vec3(-0.6f, -0.14f, 0), f.scoop + vec3(0.6f, 0.14f, 1.3f), O); if (hasMod(MOD_RANGE)) { b.box(f.mast + vec3(-0.05f, 0, -0.05f), f.mast + vec3(0.05f, 0.94f, 0.05f), D); b.box(f.mast + vec3(-0.34f, 0.74f, -0.07f), f.mast + vec3(0.34f, 0.84f, 0.07f), M); }
 }
 void Game::addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int pj, int kind) { int keep = paint, keepHull = hull; ownShip = false; paint = pj; hull = kind; addShip(b, m, sky, glow, false, 1); paint = keep; hull = keepHull; ownShip = true; }
@@ -54,7 +55,7 @@ void Game::preview(const ModelBatch& b, float X, float Y, float size, float yaw,
 
 // ---- buying and swapping -------------------------------------------------------------------------------------------------------------------------
 bool Game::flyHull(int k) { // buy it if you do not own it, then have it brought to your pad
-    if (k < 0 || k >= HULL_N || k == hull) return false; if (!hasHull(k)) { int cost = HULLS[k].cost; if (lumen < cost && !creative) { toast(fmt("The %s costs %d Lumen.", HULLS[k].name, cost), {1, 0.65f, 0.5f}); sfx(S_DENY); return false; } if (!creative) lumen -= cost; discovered[0xEB000000u + (uint32_t)k] = 1; toast(std::string("The ") + HULLS[k].name + " is yours. It is on your pad.", {1, 0.85f, 0.5f}); sfx(S_KINDLE, 0.7f); } else { toast(std::string("The ") + HULLS[k].name + " is on your pad.", {0.6f, 0.9f, 1}); sfx(S_LAND, 0.6f, 1.2f); }
+    if (k < 0 || k >= HULL_N || k == hull) return false; if (int fits = holdOf(k); holdUsed() > fits) { toast(fmt("You have %d crates aboard and the %s takes %d. Sell some first.", holdUsed(), HULLS[k].name, fits), {1, 0.65f, 0.5f}); sfx(S_DENY); return false; } if (!hasHull(k)) { int cost = HULLS[k].cost; if (lumen < cost && !creative) { toast(fmt("The %s costs %d Lumen.", HULLS[k].name, cost), {1, 0.65f, 0.5f}); sfx(S_DENY); return false; } if (!creative) lumen -= cost; discovered[0xEB000000u + (uint32_t)k] = 1; toast(std::string("The ") + HULLS[k].name + " is yours. It is on your pad.", {1, 0.85f, 0.5f}); sfx(S_KINDLE, 0.7f); } else { toast(std::string("The ") + HULLS[k].name + " is on your pad.", {0.6f, 0.9f, 1}); sfx(S_LAND, 0.6f, 1.2f); }
     hull = k; if (docked()) refitPad(); save(); return true;
 }
 void Game::refitPad() { // the crew walk around the ship that is really there
@@ -84,7 +85,7 @@ void Game::drawCockpit(Scene& s) {
 void Game::uiHulls(float x, float y, float w, float h) {
     float cw = (w - 44 - 12) / 2, ch = (h - 12) / 2; for (int k = 0; k < HULL_N; k++) {
         const HullDef& D = HULLS[k]; float X = x + 22 + (k & 1) * (cw + 12), Y = y + (k / 2) * (ch + 12); bool own = hasHull(k), on = hull == k; rect(X, Y, cw, ch, {1, 1, 1, on ? 0.10f : 0.045f}); if (on) frameBox(X, Y, cw, ch, AMB, 2); ModelBatch b; addShipIn(b, mat4(), 1, 1, paint, k); preview(b, X + cw * 0.265f, Y + ch * 0.60f, std::min(cw * 0.052f, ch * 0.103f), 2.45f + 0.45f * sinf(time * 0.35f + k), 0.36f);
-        float tx = X + cw * 0.53f, ty = Y + 12, tw = cw * 0.47f - 12; text(tx, ty, 19, D.name, on ? AMB : INK); text(X + cw - 12, ty + 3, 14, on ? "Flying" : own ? "Yours" : fmt("%d Lumen", D.cost), on ? AMB : own ? GRN : lumen >= D.cost || creative ? CYA : RED, 2); text(tx, ty + 24, 13.5f, D.kind, DIM); struct { const char* n; float v; } B[4] = {{"Speed", D.speed / 1.4f}, {"Turning", D.turn / 1.35f}, {"Laser", D.laser / 2.2f}, {"Armour", (1.55f - D.armour) / 1.05f}}; for (int i = 0; i < 4; i++) { text(tx, ty + 46 + i * 16, 12.5f, B[i].n, DIM); bar(tx + 54, ty + 50 + i * 16, tw - 56, 6, B[i].v, on ? AMB : CYA); }
+        float tx = X + cw * 0.53f, ty = Y + 12, tw = cw * 0.47f - 12; text(tx, ty, 19, D.name, on ? AMB : INK); text(X + cw - 12, ty + 3, 14, on ? "Flying" : own ? "Yours" : fmt("%d Lumen", D.cost), on ? AMB : own ? GRN : lumen >= D.cost || creative ? CYA : RED, 2); text(tx, ty + 24, 13.5f, D.kind, DIM); struct { const char* n; float v; } B[5] = {{"Speed", D.speed / 1.4f}, {"Turning", D.turn / 1.35f}, {"Laser", D.laser / 2.2f}, {"Armour", (1.55f - D.armour) / 1.05f}, {"Cargo", (float)D.crates / 66.0f}}; for (int i = 0; i < (act2() ? 5 : 4); i++) { text(tx, ty + 46 + i * 16, 12.5f, i == 4 ? fmt("Cargo %d", holdOf(k)) : std::string(B[i].n), DIM); bar(tx + 54, ty + 50 + i * 16, tw - 56, 6, B[i].v, on ? AMB : CYA); }
         wrap(X + 12, Y + ch - 42, cw * 0.62f, 13.5f, D.text, INK, 1.25f); if (!on && button(X + cw - 116, Y + ch - 42, 104, 32, own ? "Fly it" : "Buy", own || lumen >= D.cost || creative, !own && (lumen >= D.cost || creative))) flyHull(k);
     }
 }
