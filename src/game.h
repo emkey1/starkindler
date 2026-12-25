@@ -89,7 +89,7 @@ struct Quest { std::string title, hint; float progress = -1; };
 
 class Game {
 public:
-    Game();
+    Game(); ~Game() { world.pause(); } // nobody may still be building ground while it is taken away
     // lifecycle
     void newGame(uint32_t seed); bool save(); bool loadSave(); bool hasSave() { return latest() > 0; }
     // journeys: several can be under way at once, each in a file of its own; see saves.cpp
