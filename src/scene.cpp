@@ -70,7 +70,7 @@ void Game::buildScene(Scene& s) {
     ModelBatch& b = s.models; if (!started) return;
     // the ship
     bool seat = cockpit && (aboard || inSpace) && !ship.landing; if (seat) drawCockpit(s); else if (aboard || inSpace || (ship.sys == curSys && ship.planet == curPlanet)) { vec3 q = rel(ship.pos); if (length(q) < 260) { mat4 m = translate(q) * rotY(-ship.yaw) * rotX(ship.pitch) * rotZ(-ship.roll); addShip(b, m, inSpace || aboard ? 1 : skyAt(ship.pos + vec3(0, 3, 0)), aboard || inSpace ? 0.5f + 0.5f * sat(ship.speed / 60) : 0.08f, !ship.ok, 1); if (!ship.ok) { static Rng r(8); if (r.chance(0.12f)) parts.push_back({ship.pos + vec3(r.f(-0.6f, 0.6f), 1.8f, r.f(0.5f, 2.2f)), {r.f(-0.3f, 0.3f), 1.6f, r.f(-0.3f, 0.3f)}, {0.25f, 0.24f, 0.25f}, 3.2f, 3.2f, 0.42f, -0.2f, false}); } } }
-    drawStars(s); if (inSpace) { drawBases(s); drawTownLights(s); } else if (docked()) drawInside(s); else { drawSkyTraffic(s); drawSouls(s); }
+    drawStars(s); if (inSpace) { drawBases(s); drawTownLights(s); } else if (docked()) drawInside(s); else { drawSkyTraffic(s); drawSouls(s); drawHome(s); }
     if (!inSpace) {
         for (auto& m : mobs) { vec3 q = rel(m.pos); if (length(q) > 110) continue; float sk = skyAt(m.pos + vec3(0, 1, 0)); auto outlined = [&](vec3 col, float grow, float glow, float xray) { // a bright shell around it, and a silhouette wherever rock is in the way
                 size_t body = b.d.size(); if (m.kind == M_FAUNA) addFauna(b, m, q, sk); else addShade(b, m, q, sk); size_t end = b.d.size(); for (size_t i = body; i < end; i++) { b.d[i].late = true; if (xray > 0 && b.d[i].count) { ModelDraw see = b.d[i]; see.mode = 2; see.shadow = false; see.u.b = {col * 1.3f, xray}; b.d.push_back(see); } }

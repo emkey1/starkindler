@@ -115,8 +115,9 @@ A warning shows when something is in the way, and the pulse drive brakes by itse
   field gives you a Launch Cell when you have none.
 - **Towns grow.** The town hall says what they want to build next. Bring it, and watch the houses go up. A lit star helps. When a
   star goes dark its towns empty, and when you light it people come home.
-- **A house of your own.** Once they know you, the town hall sells you one. Inside its walls you build as you like, and you wake
-  up there if you fall. The rest of the town's land is theirs, so everything else you build goes outside it.
+- **A house of your own.** Once they know you, the town hall sells you one. Your flag goes up on its roof and its door is painted
+  in the colour of your ship, and a house sign on the compass and the map shows you the way. Inside its walls you build as you
+  like, and you wake up there if you fall. The rest of the town's land is theirs, so everything else you build goes outside it.
 - **They show you how they build**: plaster, timber frames, roof tiles, lanterns, market stalls and more, under Town when you craft.
 
 ### Exploring
@@ -281,6 +282,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 31 creative   # creative mode
     ./build/lin/sk 777 bases     # docking, the inside of a base, asteroids, wraiths, building your own
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
+    ./build/lin/sk 777 leave     # 120 launches and 48 landings at bases of every size: nobody is in your way
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving

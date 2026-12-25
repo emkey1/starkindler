@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.1
+
+Your house
+- You can tell it from all the others now. Your flag flies from its roof, under a star that shines at night, and the front door is
+  painted in the colour of your ship. A house you bought before gets both as well.
+- A house sign shows you where it is: in the streets, on the compass, the radar and the planet map, and beside its world on the
+  star map.
+- The town hall has a plan of the town, with the houses for sale numbered on it, and yours once you have bought one.
+
+Space bases
+- Other ships no longer come at you when you leave. They fly in on one side and out on the other, and the middle of the door is
+  yours. While you are in it they wait in line, and everywhere else their pilots steer around you.
+- The way out of a base is clear of asteroids.
+
+Also
+- From space, a town at night is streets of small lights instead of an orange disc.
+- The children in the towns no longer have beards.
+
 ## 1.7
 
 Towns and cities
