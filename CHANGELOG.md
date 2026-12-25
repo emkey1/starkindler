@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.3
+
+The Craft list shows how many you have
+- Every recipe says how many of that item you already have, in your backpack and, where it is linked, in the Vault.
+
 ## 1.7.2
 
 The Exchange tells you what a deal comes to
