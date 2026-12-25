@@ -4,6 +4,8 @@
 #include <unordered_map>
 #include <vector>
 #include "blocks.h"
+struct Tree { int x, y, z, kind; uint32_t seed; };
+#include "towns.h"
 
 constexpr int WSIZE = 1024, WH = 128, CS = 16, NC = WSIZE / CS, SEA = 40; // worlds wrap around in x and z
 inline int wrapi(int v) { return v & (WSIZE - 1); }
@@ -37,7 +39,6 @@ struct FloorMap { // where there is room to walk inside a space base, in half-me
     static vec3 mid(int c) { return {X0 + (c % W + 0.5f) * 0.5f, 41, Z0 + (c / W + 0.5f) * 0.5f}; }
     static int cell(vec3 p) { return std::clamp((int)floorf((p.z - Z0) * 2), 0, H - 1) * W + std::clamp((int)floorf((p.x - X0) * 2), 0, W - 1); }
 };
-struct Tree { int x, y, z, kind; uint32_t seed; };
 
 std::string makeName(uint32_t seed, int style); // 0 star, 1 planet, 2 creature
 
@@ -60,7 +61,11 @@ struct Planet {
     std::vector<std::vector<Tree>> trees;        // per chunk
     std::unordered_map<int, std::vector<std::pair<uint16_t, uint8_t>>> stamps; // structures per chunk
 
+    Town town; std::vector<std::vector<std::pair<uint16_t, uint8_t>>> townStamps; // the settlement on this world, if there is one, and its blocks per chunk
+
     void prepare();
+    void settle(const TownSpec& s);              // before prepare() it says what to build; after it, builds the place again as it is now
+    std::vector<ivec3> townSites(int cap) const; // good ground for a place that size, best first; ask while the world is still wild
     float surf(float x, float z) const;          // smooth terrain height
     int topSolid(int x, int z) const;            // y of the highest solid block
     void genChunk(int cx, int cz, uint8_t* b) const;
@@ -68,10 +73,12 @@ struct Planet {
     vec3 mapColor(float x, float z, float h) const;
     static inline int idx(int x, int y, int z) { return (y * CS + z) * CS + x; }
 private:
+    float wild(float x, float z) const;          // the same before anybody levelled it
     float lattice(int kind, int gx, int gy, int gz) const;
     bool solidAt(float h, int x, int y, int z, const float* g3) const;
-    void buildPoi(const Poi& p, uint32_t s); void buildBase();
+    void buildPoi(const Poi& p, uint32_t s); void buildBase(); void layTown(); void buildTown(); void plantTrees(int cx, int cz);
     void stampTree(const Tree& t, int cx, int cz, uint8_t* b) const;
 };
 Planet makePlanet(uint32_t seed, Biome biome);
+void townColours(Planet& p); std::string townName(uint32_t seed, Biome b); // see towns.cpp
 Planet makeBase(uint32_t seed, int kind, const std::string& name, int exotic, int grade = 2, int flag = -2, int works = 0); // see bases.cpp

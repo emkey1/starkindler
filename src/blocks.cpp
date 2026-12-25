@@ -63,6 +63,33 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Force Field", TX_FIELD, TX_FIELD, TX_FIELD, S | BF_CUTOUT, 5, 150, 1e9f, 0, 0, "Keeps the air in. Ships pass through."},
     {"Clear Pane", TX_PANE, TX_PANE, TX_PANE, S | BF_CUTOUT, 0, 0, 0.3f, B_PANE, 1, "Glass you hardly see. Made for views."},
     {"Drone Bay", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 7, 200, 1.5f, B_BAY, 1, "On your own space base, sends drones to the asteroids and ore to the Vault."},
+    {"Plaster", TX_WALL, TX_WALL, TX_WALL, O, 0, 0, 1.0f, B_WALL, 1, "A smooth wall in the colour of the place."},
+    {"Bold Plaster", TX_WALL2, TX_WALL2, TX_WALL2, O, 0, 0, 1.0f, B_WALL2, 1, "For the house everybody notices."},
+    {"Soft Plaster", TX_WALL3, TX_WALL3, TX_WALL3, O, 0, 0, 1.0f, B_WALL3, 1, "For the house next door to that one."},
+    {"Timber Frame", TX_WALL, TX_TIMBER, TX_WALL, O, 0, 0, 1.0f, B_TIMBER, 1, "Plaster between beams."},
+    {"Roof Tile", TX_ROOF, TX_ROOF, TX_PLANK, O, 0, 0, 0.8f, B_ROOF, 1, "Keeps the rain out, and tells people whose street it is."},
+    {"Slate", TX_ROOF2, TX_ROOF2, TX_PLANK, O, 0, 0, 0.8f, B_ROOF2, 1, "A darker roof."},
+    {"Paving", TX_PAVE, TX_PAVE, TX_PAVE, O, 0, 0, 1.2f, B_PAVE, 1, "Small stones, laid close."},
+    {"Flagstone", TX_PAVE2, TX_PAVE2, TX_PAVE2, O, 0, 0, 1.2f, B_PAVE2, 1, "Large stones, for squares."},
+    {"Window", TX_WALL, TX_WINDOW, TX_WALL, O, 0, NIGHTGLOW, 0.6f, B_WINDOW, 1, "Lit from inside after dark."},
+    {"Dark Window", TX_WALL, TX_WINDOW_OFF, TX_WALL, O, 0, 0, 0.6f, B_WINDOW_OFF, 1, "Nobody home."},
+    {"Dead Lamp", TX_LAMP_OFF, TX_LAMP_OFF, TX_LAMP_OFF, O, 0, 0, 0.4f, B_LAMP_OFF, 1, "It has not been lit for a long time."},
+    {"Tilled Soil", TX_SOIL, TX_SUB, TX_SUB, O, 0, 0, 0.5f, B_SOIL, 1, "Somebody has put work into this."},
+    {"Hay Bale", TX_HAY, TX_HAY, TX_HAY, O, 0, 0, 0.4f, B_HAY, 1, "Smells of summer."},
+    {"Bookshelf", TX_PLANK, TX_SHELF, TX_PLANK, O, 0, 0, 0.8f, B_SHELF, 1, "Mostly ledgers."},
+    {"Hearth", TX_BRICK, TX_HEARTH, TX_BRICK, O, 11, 190, 1.6f, B_HEARTH, 1, "A fire that minds itself."},
+    {"Barrel", TX_BARRELTOP, TX_BARREL, TX_BARRELTOP, O, 0, 0, 0.7f, B_BARREL, 1, "Whatever is in it, somebody counted it."},
+    {"Post", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.6f, B_POST, 1, "Holds up a lantern, a roof or a conversation."},
+    {"Lantern", TX_LAMP, TX_LAMP, TX_LAMP, S | BF_MODEL, 14, 105, 0.4f, B_LANTERN, 1, "Shades avoid spawning near light."},
+    {"Fence", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.6f, B_FENCE, 1, "Mostly a suggestion."},
+    {"Table", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.6f, B_TABLE, 1, "Four legs and a purpose."},
+    {"Stool", TX_PLANK, TX_PLANK, TX_PLANK, S | BF_MODEL, 0, 0, 0.5f, B_STOOL, 1, "Sit down for a moment."},
+    {"Awning", TX_AWNING, TX_AWNING, TX_AWNING, BF_MODEL, 0, 0, 0.3f, B_AWNING, 1, "Shade, by the yard."},
+    {"Banner", TX_BANNER, TX_BANNER, TX_BANNER, BF_MODEL, 0, 0, 0.3f, B_BANNER, 1, "Says who looks after this place."},
+    {"Sign", TX_SIGN, TX_SIGN, TX_SIGN, BF_MODEL, 0, 0, 0.3f, B_SIGN, 1, "Hangs over a door."},
+    {"Grain", TX_CROP, TX_CROP, TX_CROP, BF_PLANT, 0, 0, 0.05f, I_FIBER, 2, ""},
+    {"Greens", TX_CROP2, TX_CROP2, TX_CROP2, BF_PLANT, 0, 0, 0.05f, I_FIBER, 2, ""},
+    {"Box", TX_BOX, TX_BOX, TX_BOX, O, 0, 0, 0.7f, B_BOX, 1, "This side up, wherever that is."},
 };
 #undef S
 #undef O
@@ -90,11 +117,13 @@ std::string itemTip(uint8_t it) {
     return "";
 }
 enum { TK_NONE = -1, TK_SOLAR = 0 };
-// cat: 0 build, 1 parts, 2 machines, 3 ship
+// cat: 0 build, 1 parts, 2 machines, 3 ship, 4 what towns are built with
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
     {I_CABIN, 1, {{B_LOG, 8}, {I_FIBER, 6}, {I_ALLOY, 1}}, -1, 0}, {I_DOME, 1, {{B_GLASS, 8}, {I_ALLOY, 3}, {I_EMBER, 2}}, -1, 0}, {I_DECK, 1, {{B_STONE, 12}, {I_ALLOY, 2}}, -1, 0}, {I_BRIDGE, 1, {{B_STONE, 8}, {I_ALLOY, 1}}, -1, 0}, {B_PANE, 2, {{B_GLASS, 2}}, -1, 0}, {B_DOOR, 1, {{B_PLANK, 4}}, -1, 0}, {B_BUNK, 1, {{B_PLANK, 3}, {I_FIBER, 6}}, -1, 0}, {B_LAMP_B, 2, {{B_LAMP, 2}, {I_COPPER, 1}}, -1, 0}, {B_LAMP_G, 2, {{B_LAMP, 2}, {I_FIBER, 2}}, -1, 0}, {B_LAMP_R, 2, {{B_LAMP, 2}, {I_FERRITE, 1}}, -1, 0},
+    {B_WALL, 4, {{B_SAND, 2}, {B_STONE, 2}}, KNOWN_IN_TOWNS, 4}, {B_WALL2, 4, {{B_WALL, 4}, {I_FERRITE, 1}}, KNOWN_IN_TOWNS, 4}, {B_WALL3, 4, {{B_WALL, 4}, {I_COPPER, 1}}, KNOWN_IN_TOWNS, 4}, {B_TIMBER, 4, {{B_WALL, 3}, {B_LOG, 1}}, KNOWN_IN_TOWNS, 4}, {B_ROOF, 4, {{B_SUB, 3}, {I_EMBER, 1}}, KNOWN_IN_TOWNS, 4}, {B_ROOF2, 4, {{B_STONE, 3}, {I_EMBER, 1}}, KNOWN_IN_TOWNS, 4}, {B_PAVE, 4, {{B_STONE, 3}}, KNOWN_IN_TOWNS, 4}, {B_PAVE2, 4, {{B_STONE, 4}}, KNOWN_IN_TOWNS, 4},
+    {B_WINDOW, 2, {{B_GLASS, 2}, {I_EMBER, 1}}, KNOWN_IN_TOWNS, 4}, {B_POST, 4, {{B_LOG, 1}}, KNOWN_IN_TOWNS, 4}, {B_LANTERN, 2, {{B_LAMP, 1}, {I_FERRITE, 1}}, KNOWN_IN_TOWNS, 4}, {B_FENCE, 4, {{B_PLANK, 2}}, KNOWN_IN_TOWNS, 4}, {B_TABLE, 1, {{B_PLANK, 2}}, KNOWN_IN_TOWNS, 4}, {B_STOOL, 2, {{B_PLANK, 1}}, KNOWN_IN_TOWNS, 4}, {B_SHELF, 1, {{B_PLANK, 3}, {I_FIBER, 1}}, KNOWN_IN_TOWNS, 4}, {B_HEARTH, 1, {{B_BRICK, 4}, {I_EMBER, 2}}, KNOWN_IN_TOWNS, 4}, {B_BARREL, 1, {{B_PLANK, 3}, {I_FERRITE, 1}}, KNOWN_IN_TOWNS, 4}, {B_BOX, 1, {{B_PLANK, 4}}, KNOWN_IN_TOWNS, 4}, {B_AWNING, 4, {{I_FIBER, 4}}, KNOWN_IN_TOWNS, 4}, {B_BANNER, 1, {{I_FIBER, 4}}, KNOWN_IN_TOWNS, 4}, {B_HAY, 1, {{I_FIBER, 8}}, KNOWN_IN_TOWNS, 4},
     {I_FIBER, 3, {{B_LOG, 1}}, -1, 1}, {I_ALLOY, 1, {{I_FERRITE, 3}, {I_FIBER, 2}}, -1, 1}, {I_CIRCUIT, 1, {{I_COPPER, 2}, {I_EMBER, 1}}, -1, 1}, {I_MEDGEL, 1, {{I_FIBER, 8}, {I_EMBER, 1}}, -1, 1},
     {B_SPIRE, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EMBER, 6}}, -1, 2}, {B_SOLAR, 1, {{B_GLASS, 2}, {I_COPPER, 3}, {I_ALLOY, 1}}, -1, 2}, {B_EXTRACTOR, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 1}}, -1, 2},
     {B_TURRET, 1, {{I_ALLOY, 3}, {I_CIRCUIT, 2}}, -1, 2}, {B_REFINERY, 1, {{B_BRICK, 6}, {I_ALLOY, 3}, {I_CIRCUIT, 2}}, 5, 2}, {B_PYLON, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ANYEXO, 2}}, 9, 2}, {B_CRATE, 1, {{I_ALLOY, 1}, {I_CIRCUIT, 1}}, -1, 2},
@@ -117,7 +146,10 @@ const std::vector<MBox>& blockModel(uint8_t b) {
     static const std::vector<MBox> bunk = {{{0,0,0},{16,5,16},TX_PLANK,0},{{1,5,1},{15,8,15},TX_CLOTH,0},{{2,8,1},{14,10,5},TX_CLOTH2,0}};
     static const std::vector<MBox> trader = {{{1,0,3},{15,9,13},TX_METAL_DARK,0},{{0,9,2},{16,11,14},TX_METAL,0},{{2,11,9},{14,16,11},TX_PANEL,170},{{3,11,4},{6,13,7},TX_GLOW,200},{{9,11,4},{13,12,7},TX_COIL,120}};
     static const std::vector<MBox> bay = {{{0,0,0},{16,3,16},TX_METAL_DARK,0},{{1,3,1},{15,4,15},TX_PANEL,60},{{5,7,4},{11,10,12},TX_METAL,0},{{6,8,3},{10,9,4},TX_GLOW,255},{{1,9,6},{5,10,10},TX_METAL_DARK,0},{{11,9,6},{15,10,10},TX_METAL_DARK,0},{{2,10,7},{4,11,9},TX_COIL,160},{{12,10,7},{14,11,9},TX_COIL,160}};
-    switch (b) { case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_BAY: return bay; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
+    static const std::vector<MBox> post = {{{6,0,6},{10,16,10},TX_PLANK,0}}, lantern = {{{7,0,7},{9,3,9},TX_METAL_DARK,0},{{4,3,4},{12,5,12},TX_METAL_DARK,0},{{5,5,5},{11,12,11},TX_GLOW,120},{{4,12,4},{12,14,12},TX_METAL_DARK,0},{{6,14,6},{10,16,10},TX_METAL_DARK,0}}, fence = {{{6,0,6},{10,15,10},TX_PLANK,0},{{0,5,7},{16,8,9},TX_PLANK,0},{{0,11,7},{16,14,9},TX_PLANK,0},{{7,5,0},{9,8,16},TX_PLANK,0},{{7,11,0},{9,14,16},TX_PLANK,0}};
+    static const std::vector<MBox> table = {{{0,12,0},{16,14,16},TX_PLANK,0},{{1,0,1},{3,12,3},TX_PLANK,0},{{13,0,1},{15,12,3},TX_PLANK,0},{{1,0,13},{3,12,15},TX_PLANK,0},{{13,0,13},{15,12,15},TX_PLANK,0},{{5,14,5},{8,17,8},TX_CLOTH2,0}}, stool = {{{4,7,4},{12,9,12},TX_PLANK,0},{{5,0,5},{7,7,7},TX_PLANK,0},{{9,0,9},{11,7,11},TX_PLANK,0},{{9,0,5},{11,7,7},TX_PLANK,0},{{5,0,9},{7,7,11},TX_PLANK,0}};
+    static const std::vector<MBox> awning = {{{0,12,0},{16,14,16},TX_AWNING,0},{{0,8,0},{16,12,1},TX_AWNING,0},{{0,8,15},{16,12,16},TX_AWNING,0},{{0,8,1},{1,12,15},TX_AWNING,0},{{15,8,1},{16,12,15},TX_AWNING,0}}, banner = {{{2,0,7},{14,16,9},TX_BANNER,0}}, sign = {{{7,13,0},{9,15,16},TX_METAL_DARK,0},{{7,2,3},{9,12,13},TX_SIGN,0}};
+    switch (b) { case B_POST: return post; case B_LANTERN: return lantern; case B_FENCE: return fence; case B_TABLE: return table; case B_STOOL: return stool; case B_AWNING: return awning; case B_BANNER: return banner; case B_SIGN: return sign; case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_BAY: return bay; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
     return none;
 }
 
@@ -195,6 +227,30 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     fill(TX_CLOTH2, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.90f, 0.86f) * (0.9f + 0.1f * p.h(x, y))); });
     { Painter p = T(TX_SHROOM); vec3 cap = lerp(P.flower, vec3(0.06f, 0.72f, 0.66f), 0.72f); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5, H = 4 + (int)(p.h(s, 3) * 7); for (int k = 0; k < H; k++) p.put(bx, 15 - k, vec3(0.42f, 0.50f, 0.46f), 1); for (int y = 0; y < 3; y++) for (int x = -2 + (y == 2); x <= 2 - (y == 2); x++) if (15 - H - y >= 0) p.put(bx + x, 15 - H - y, cap * (0.8f + 0.12f * y), 1); } }
     fill(TX_RED, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1.0f, 0.25f, 0.2f), 1); });
+    // what towns are made of
+    auto plaster = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { p.put(x, y, c * (0.94f + 0.07f * p.mott(x, y, 1) + (p.h(x, y, 4) > 0.95f ? -0.05f : 0))); }); };
+    plaster(TX_WALL, P.wall); plaster(TX_WALL2, P.wall2); plaster(TX_WALL3, P.wall3);
+    fill(TX_TIMBER, [&](Painter& p, int x, int y) { bool beam = x < 2 || x > 13 || y < 2 || y > 14 || abs(x - y) < 2; p.put(x, y, beam ? lerp(P.wood, vec3(0.30f, 0.20f, 0.13f), 0.5f) * (0.80f + 0.25f * p.h(x / 2, y)) : P.wall * (0.93f + 0.07f * p.mott(x, y, 1))); });
+    auto roofing = [&](int t, vec3 c, int tall, int wide) { fill(t, [&, c, tall, wide](Painter& p, int x, int y) { int row = y / tall, ox = (x + (row & 1) * wide / 2) % 16 % wide, in = y % tall; float k = 0.72f + 0.34f * in / (tall - 1) - (ox == 0 ? 0.20f : 0) + 0.14f * h01(hash3(((x + (row & 1) * wide / 2) % 16) / wide, row, 9, p.seed)); p.put(x, y, c * (in == 0 ? k * 0.72f : k)); }); };
+    roofing(TX_ROOF, P.roof, 4, 4); roofing(TX_ROOF2, P.roof2, 4, 8);
+    fill(TX_PAVE, [&](Painter& p, int x, int y) { float d1 = 99, d2 = 99; uint32_t who = 0; for (int gy = -1; gy < 5; gy++) for (int gx = -1; gx < 5; gx++) { uint32_t q = hash3(gx & 3, gy & 3, 3, p.seed); float px = (gx + 0.2f + 0.6f * h01(q)) * 4, py = (gy + 0.2f + 0.6f * h01(hash32(q))) * 4, d = sqrtf((x + 0.5f - px) * (x + 0.5f - px) + (y + 0.5f - py) * (y + 0.5f - py)); if (d < d1) { d2 = d1; d1 = d; who = q; } else if (d < d2) d2 = d; } p.put(x, y, d2 - d1 < 0.75f ? P.pave * 0.62f : P.pave * (0.86f + 0.22f * h01(hash32(who + 5)) + 0.05f * p.h(x, y))); });
+    fill(TX_PAVE2, [&](Painter& p, int x, int y) { int row = y / 8, ox = (x + row * 5) % 16; bool j = y % 8 == 0 || ox == 0 || (row && ox == 9); p.put(x, y, lerp(P.pave, vec3(0.80f, 0.78f, 0.74f), 0.35f) * (j ? 0.70f : 0.94f + 0.08f * h01(hash3(ox > 9, row, 7, p.seed)) + 0.06f * p.h(x, y))); });
+    auto window = [&](int t, bool lit) { fill(t, [&, lit](Painter& p, int x, int y) { bool wall = x < 2 || x > 13 || y < 1 || y > 13, sill = y == 13 || y == 14, frame = !wall && (x == 2 || x == 13 || y == 1 || y == 12 || x == 7 || x == 8 || y == 6); vec3 pane = lit ? vec3(0.98f, 0.78f, 0.46f) * (0.80f + 0.20f * h01(hash3(x > 7, y > 6, 5, p.seed)) + 0.012f * (13 - y)) : vec3(0.10f, 0.12f, 0.15f) * (0.8f + 0.5f * (((x + y) % 11) < 2)); if (!lit && x > 8 && y < 6 && x + y > 13) pane = vec3(0.02f);
+        p.put(x, y, sill && x > 0 && x < 15 ? lerp(P.wall, P.wood, 0.7f) * 0.95f : wall ? P.wall * (0.94f + 0.06f * p.mott(x, y, 1)) : frame ? lerp(P.wood, vec3(0.92f, 0.90f, 0.84f), 0.55f) : pane, lit && !wall && !frame && !sill ? 1 : 0); }); };
+    window(TX_WINDOW, true); window(TX_WINDOW_OFF, false);
+    fill(TX_LAMP_OFF, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; p.put(x, y, e ? vec3(0.26f, 0.24f, 0.25f) * (0.8f + 0.3f * p.h(x, y)) : vec3(0.20f, 0.19f, 0.18f) * (0.8f + 0.3f * p.mott(x, y, 1) + ((x * 3 + y * 2) % 13 == 0 ? 0.5f : 0))); });
+    fill(TX_SOIL, [&](Painter& p, int x, int y) { float f = 0.5f + 0.5f * sinf(y * TAU / 5.333f); p.put(x, y, lerp(P.sub, vec3(0.30f, 0.20f, 0.13f), 0.6f) * (0.62f + 0.46f * f + 0.14f * p.h(x, y))); });
+    fill(TX_HAY, [&](Painter& p, int x, int y) { float g = p.vn(x / 1.0f, y / 4.0f, 16, 1); bool band = x == 4 || x == 11; p.put(x, y, band ? vec3(0.46f, 0.32f, 0.16f) : vec3(0.90f, 0.74f, 0.34f) * (0.70f + 0.38f * g)); });
+    fill(TX_SHELF, [&](Painter& p, int x, int y) { int in = y % 8; uint32_t q = hash3(x / 2, y / 8, 11, p.seed); bool wood = in == 7 || x == 0 || x == 15, gap = !wood && in < 1 + (int)(q % 3); p.put(x, y, wood ? lerp(P.wood, vec3(0.86f, 0.70f, 0.48f), 0.45f) * 0.85f : gap ? vec3(0.12f, 0.09f, 0.07f) : hsv(h01(q), 0.45f, 0.42f + 0.3f * h01(hash32(q))) * (x & 1 ? 0.85f : 1)); });
+    fill(TX_HEARTH, [&](Painter& p, int x, int y) { float dx = (x - 7.5f) / 5.5f, dy = (y - 15.5f) / 11.0f; bool hole = dx * dx + dy * dy < 1; float f = p.vn(x / 2.0f, y / 4.0f, 8, 2) * (y - 3.0f) / 12.0f; bool fire = hole && f > 0.30f; int row = y / 4, ox = (x + (row & 1) * 4) % 8; vec3 c = lerp(P.stone, vec3(0.62f), 0.35f) * (y % 4 == 3 || ox == 7 ? 0.55f : 0.9f); p.put(x, y, fire ? lerp(vec3(1, 0.36f, 0.08f), vec3(1, 0.86f, 0.40f), sat(f * 2 - 0.5f)) : hole ? vec3(0.09f, 0.07f, 0.07f) : c, fire ? 1 : 0); });
+    fill(TX_BARREL, [&](Painter& p, int x, int y) { bool hoop = y == 2 || y == 3 || y == 12 || y == 13; float round = 1 - fabsf(x - 7.5f) / 16; p.put(x, y, (hoop ? vec3(0.36f, 0.37f, 0.40f) : lerp(P.wood, vec3(0.70f, 0.50f, 0.30f), 0.6f) * (x % 4 == 0 ? 0.7f : 0.92f + 0.1f * p.h(x, y))) * round); });
+    fill(TX_BARRELTOP, [&](Painter& p, int x, int y) { float r = sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)); p.put(x, y, r > 7.6f ? P.wood * 0.55f : r > 6.4f ? vec3(0.36f, 0.37f, 0.40f) : lerp(P.wood, vec3(0.70f, 0.50f, 0.30f), 0.6f) * (x % 4 == 0 ? 0.7f : 0.95f)); });
+    fill(TX_BOX, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13, cross = abs(x - y) < 2 || abs(x + y - 15) < 2; vec3 c = lerp(P.wood, vec3(0.86f, 0.68f, 0.44f), 0.6f); p.put(x, y, c * (e ? 0.72f : cross ? 0.86f : (x % 4 == 0 ? 0.80f : 1.0f)) * (0.92f + 0.12f * p.h(x, y))); });
+    fill(TX_AWNING, [&](Painter& p, int x, int y) { p.put(x, y, ((x / 4) & 1 ? P.cloth : vec3(0.95f, 0.93f, 0.86f)) * (0.92f + 0.08f * p.h(x, y))); });
+    fill(TX_BANNER, [&](Painter& p, int x, int y) { float dx = fabsf(x - 7.5f), dy = fabsf(y - 7.5f); bool star = dx * dy < 2.6f && dx + dy < 6.6f, edge = x < 3 || x > 12; p.put(x, y, star ? vec3(1.0f, 0.88f, 0.55f) : P.cloth * (edge ? 0.72f : 0.95f + 0.05f * p.h(x, y))); });
+    fill(TX_SIGN, [&](Painter& p, int x, int y) { bool e = x < 2 || x > 13 || y < 2 || y > 13; float dx = fabsf(x - 7.5f), dy = fabsf(y - 7.5f); p.put(x, y, e ? P.wood * 0.6f : dx + dy < 4 ? P.cloth : lerp(P.wood, vec3(0.90f, 0.78f, 0.56f), 0.7f) * (0.9f + 0.1f * p.h(x, y))); });
+    { Painter p = T(TX_CROP); for (int s = 0; s < 8; s++) { int bx = s * 2 + (int)(p.h(s, 1) * 2), H = 9 + (int)(p.h(s, 2) * 5); for (int k = 0; k < H; k++) p.put(std::min(15, bx), 15 - k, lerp(vec3(0.62f, 0.58f, 0.24f), vec3(0.95f, 0.80f, 0.36f), (float)k / H), 1); for (int k = 0; k < 4; k++) if (bx < 15) p.put(bx + 1, 15 - H + k + 1, vec3(0.98f, 0.84f, 0.42f) * (0.85f + 0.1f * k / 4), 1); } }
+    { Painter p = T(TX_CROP2); vec3 g = lerp(P.plant, vec3(0.30f, 0.62f, 0.26f), 0.6f); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5; for (int y = 0; y < 7; y++) for (int x = -2; x <= 2; x++) if (abs(x) <= (y < 2 ? y : 2) && p.h(bx + x, y) > 0.12f) p.put(bx + x, 9 + y, g * (0.65f + 0.06f * (6 - y) + 0.2f * p.h(x + 3, y, 2)), 1); p.put(bx, 8, lerp(P.flower, vec3(1), 0.2f), 1); } }
 }
 
 // ------------------------------------------------------------------ item icons

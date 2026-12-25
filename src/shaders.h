@@ -196,7 +196,11 @@ static const char* GL_TERRAIN_FS = V(
     void main() {
         vec4 t = texture(tex, uvl); if (uB.x > 0.5 && t.a < 0.5) discard;
         vec3 al = t.rgb * col.rgb; al *= al; float sh = lit.x > 0.1 ? shadowAt(shm, wp, nrm) : 0.0;
-        vec3 c = al * lightAt(nrm, wp, lit.x, lit.y, lit.z, sh) + al * col.w * 5.0 * t.a;
+        float w = col.w; vec3 sun = vec3(0.0);
+        if (w > 0.03 && w < 0.045) { // a window: dark glass by day and lamplight after sunset; from inside, daylight comes in through it
+            float day = smoothstep(0.12, 0.70, F.sunCol.w); if (lit.x < 0.55) { al = mix(al, vec3(0.010, 0.014, 0.024), t.a); sun = (F.horizon.rgb * 0.5 + 0.12) * t.a * day; w = 0.0; } else { al = mix(al, vec3(0.012, 0.018, 0.026) + F.horizon.rgb * 0.07, t.a * day); w = 0.17 * (1.0 - day); }
+        }
+        vec3 c = al * lightAt(nrm, wp, lit.x, lit.y, lit.z, sh) + al * w * 5.0 * t.a + sun;
         o = vec4(applyFog(c, wp), 1.0);
     });
 static const char* GL_WATER_FS = V(
@@ -224,6 +228,7 @@ static const char* GL_FAR_FS = V(
         if (length(wp.xz) < F.misc.y) discard;
         vec3 n = normalize(nrm), al = col.rgb; al *= al;
         vec3 c = em > 0.5 ? waterShade(wp, vec3(0, 1, 0), 1.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
+        if (em > 0.02 && em < 0.5) { vec3 g = floor((wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
         o = vec4(applyFog(c, wp), 1.0);
     });
 static const char* GL_FULL_VS = V(out vec2 uv; void main() { vec2 q = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); uv = vec2(q.x, 1.0 - q.y); gl_Position = vec4(q * 2.0 - 1.0, 1.0, 1.0); });
@@ -292,16 +297,22 @@ vertex TOut terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]
     o.lit = vec3(float(v.light >> 4) / 15.0, float(v.light & 15) / 15.0, float(v.ao) / 255.0);
     q.y -= dot(q.xz, q.xz) * F.fogP.z; o.pos = F.vp * vec4(q, 1.0); return o;
 }
+static void paneAt(constant Frame& F, float sky, float a, thread vec3& al, thread float& w, thread vec3& sun) { // a window: dark glass by day and lamplight after sunset; from inside, daylight comes in through it
+    if (w <= 0.03 || w >= 0.045) return; float day = smoothstep(0.12, 0.70, F.sunCol.w);
+    if (sky < 0.55) { al = mix(al, vec3(0.010, 0.014, 0.024), a); sun = (F.horizon.rgb * 0.5 + 0.12) * a * day; w = 0.0; } else { al = mix(al, vec3(0.012, 0.018, 0.026) + F.horizon.rgb * 0.07, a * day); w = 0.17 * (1.0 - day); }
+}
 fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5));
     vec3 al = t.rgb * i.col.rgb; al *= al; float sh = i.lit.x > 0.1 ? shadowAt(F, shm, i.wp, i.nrm) : 0.0;
-    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * i.col.w * 5.0 * t.a;
+    float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
+    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)); if (t.a < 0.5) discard_fragment();
     vec3 al = t.rgb * i.col.rgb; al *= al; float sh = i.lit.x > 0.1 ? shadowAt(F, shm, i.wp, i.nrm) : 0.0;
-    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * i.col.w * 5.0 * t.a;
+    float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
+    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]]) {
@@ -329,6 +340,7 @@ fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]]) {
     if (length(i.wp.xz) < F.misc.y) discard_fragment();
     vec3 n = normalize(i.nrm), al = i.col.rgb; al *= al;
     vec3 c = i.em > 0.5 ? waterShade(F, i.wp, vec3(0, 1, 0), 1.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
+    if (i.em > 0.02 && i.em < 0.5) { vec3 g = floor((i.wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (i.em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 struct QOut { vec4 pos [[position]]; vec2 uv; };

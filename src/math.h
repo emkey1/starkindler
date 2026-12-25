@@ -116,6 +116,7 @@ inline uint32_t hash32(uint32_t x) { x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 1
 inline uint32_t hash2(int a, int b, uint32_t s) { return hash32((uint32_t)a * 0x9E3779B1u ^ hash32((uint32_t)b * 0x85EBCA77u ^ s)); }
 inline uint32_t hash3(int a, int b, int c, uint32_t s) { return hash32((uint32_t)a * 0x9E3779B1u ^ hash32((uint32_t)b * 0x85EBCA77u ^ hash32((uint32_t)c * 0xC2B2AE3Du ^ s))); }
 inline float h01(uint32_t h) { return (h >> 8) * (1.0f / 16777216.0f); }
+inline vec3 hsv(float h, float s, float v) { h = h - floorf(h); float r = fabsf(h * 6 - 3) - 1, g = 2 - fabsf(h * 6 - 2), b = 2 - fabsf(h * 6 - 4); return vec3(lerp(1, sat(r), s), lerp(1, sat(g), s), lerp(1, sat(b), s)) * v; }
 struct Rng {
     uint32_t s; explicit Rng(uint32_t seed = 1) : s(hash32(seed) | 1) {}
     uint32_t u() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }

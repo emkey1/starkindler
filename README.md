@@ -1,8 +1,9 @@
 # Starkindler
 
 A voxel exploration and strategy game for the Mac and the browser. The stars are going out. Crash-land, dig, build, fly
-between procedurally generated worlds, and relight the galaxy before the Hush takes the rest of it. Then trade for the stars
-that come back, against three old houses, for as long as you like.
+between procedurally generated worlds, and relight the galaxy before the Hush takes the rest of it. People live out there, in
+towns that empty when their star goes dark and fill up again when you light it. Then trade for the stars that come back, against
+three old houses, for as long as you like.
 
 **[Play it now, in the browser](https://emkey1.github.io/starkindler/)**: no download and no install. It needs a keyboard, and a
 mouse or trackpad.
@@ -11,10 +12,11 @@ mouse or trackpad.
 the game to Applications. With Homebrew, `brew install --cask emkey1/tap/starkindler`. It runs on macOS 12 or later, on Apple silicon and
 Intel, is notarized by Apple, and [keeps itself up to date](#updates).
 
-![Docking at a space base, with its world behind it](docs/space.jpg)
+![A city on an ocean world, as the sun goes down](docs/town.jpg)
 
 | | | |
 | --- | --- | --- |
+| ![The square of a city on a green world](docs/square.jpg) | ![Somebody who needs a letter carried](docs/talk.jpg) | ![Docking at a space base, with its world behind it](docs/space.jpg) |
 | ![A waystation on a green world](docs/ground.jpg) | ![Inside a space base](docs/base.jpg) | ![The star map](docs/map.jpg) |
 | ![A dock that has grown into a capital, seen from space](docs/city.jpg) | ![The same capital from inside](docs/capital.jpg) | ![The Exchange](docs/exchange.jpg) |
 
@@ -32,7 +34,7 @@ Press **?** at any time for a guide to every key.
 | Space | Jump. Hold it in the air for the jetpack |
 | Left mouse | Beam: mine blocks, fight Shades |
 | Right mouse | Place the held block, or use what you point at |
-| E | Use: ship, doors, bunks, caches, machines, the Keeper's counter. Feed or ride a creature |
+| E | Talk to people. Use the ship, doors, bunks, caches, machines, the Keeper's counter. Feed or ride a creature |
 | F | Scan: marks ore and ruins, records creatures and plants |
 | Tab | Backpack and crafting |
 | C or T | Research. Once the Heart is lit, T is for trade: the Exchange in a base, the houses and charters anywhere |
@@ -94,6 +96,23 @@ with you. V switches to the cockpit.
 speed about a third of the hull. It mends itself slowly, and at once when you dock. At zero a tug takes you to the nearest base.
 A warning shows when something is in the way, and the pulse drive brakes by itself.
 
+### Towns
+
+- **Every star has one** on its first world, from a village to a great city, and about half of the other worlds have a hamlet.
+  Each kind of world builds in its own way. A marker with its name shows the way, and from space you see its lights. Fly over it
+  and press E, and the ship comes down on its landing field.
+- **People live there**, with names, homes and work. They are out by day and home at night. Press E to talk to them: they know
+  what is out there, and what the neighbours are up to.
+- **They have work for you**: letters, dark lamps, somebody who went out and is not back yet. It pays, and they remember. When
+  they know you, prices come down.
+- **Trade** at the stalls and shops, have the smith mend your ship, sleep and eat at the inn, buy a map at the archive. The landing
+  field gives you a Launch Cell when you have none.
+- **Towns grow.** The town hall says what they want to build next. Bring it, and watch the houses go up. A lit star helps. When a
+  star goes dark its towns empty, and when you light it people come home.
+- **A house of your own.** Once they know you, the town hall sells you one. Inside its walls you build as you like, and you wake
+  up there if you fall. The rest of the town's land is theirs, so everything else you build goes outside it.
+- **They show you how they build**: plaster, timber frames, roof tiles, lanterns, market stalls and more, under Town when you craft.
+
 ### Exploring
 
 - **Waystations** (blue houses on the planet map) are home to a Keeper who trades ore for Lumen, exotics from other
@@ -139,7 +158,7 @@ planet or on your own base.
    It raids what you have lit. If you are there you fight; if you are not, turrets, pylons and power decide it.
 4. **Each kind of world hides one exotic.** Three of any exotic make a Warp Cell. Five each of five kinds,
    plus the right research, grow the **Heartseed**.
-5. **Kindle the Heart** at the galactic core, and the dark is over. Lose every light while the dark covers the map, and you are.
+5. **Kindle the Heart** at the galactic core, where the largest city of all stands empty, and the dark is over. Lose every light while the dark covers the map, and you are.
    On Normal, a galaxy you ignore lasts about two hours.
 6. **Then comes the trade war**, and it has no end.
 
@@ -156,7 +175,8 @@ a cold dock, and three old houses that want its charter. You are the fourth.
   light and kindle a star yourself, for a good start there.
 - **Places grow.** A dock has no charter to give. Bring what it asks for and it becomes a port, then a town, a city and a capital.
   You see it happen: people, stalls, halls and a second floor inside, wheels, towers and a lighthouse outside, and lamps in the
-  colour of whoever holds it. Bigger places pay more, take bigger loads, and are harder to win.
+  colour of whoever holds it. The town on the ground grows with them. Bigger places pay more, take bigger loads, and are harder
+  to win.
 - **Something is always happening.** Shortages, fever, strikes, festivals, lost convoys that drift in space, stars about to fail. The
   star map marks them, and "Happening now" says what you can do. A city or a capital that nobody helps shrinks.
 - **Your house.** Helping, building and winning make you a name, and with every rank you learn something. Where the charter is
@@ -264,6 +284,9 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 cards     # pointing at a recipe, or at an icon by itself, names everything it takes
     ./build/lin/sk 777 outpost   # an idle outpost put to work from its Spire: make a machine, place it, and what comes next
     ./build/lin/sk 777 trade     # the trade war: prices, charters, growth, happenings, ages, the houses, captains, saving
+    ./build/lin/sk 777 towns     # 240 towns: every door has a way to the square and the landing field, and growing moves no house
+    ./build/lin/sk 777 life      # days in a town: into every house, talk, errands, growth, buying a house, a star that goes out
+    ./build/lin/sk 42 townposter 0 5   # a picture of a city on a green world (add time of day, height, distance, heading, pitch)
     ./build/lin/sk 777 warsim    # simulated players of three kinds: how long the trade war takes them (HOURS=20)
     ./build/lin/sk 777 flywar 1 10   # a bot flies trade routes for ten minutes, with gentle enemies
     ./build/lin/sk 777 fits      # no words run out of their panel or over each other, on any screen, in five window sizes
@@ -299,6 +322,9 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/guide.cpp`, `src/map.cpp` | Finding stars: the sky, the next star, the goals; the star map |
 | `src/captains.cpp` | Hiring captains, their orders, routes, risks and outcomes |
+| `src/towns.*` | What a town looks like: where it stands, streets, houses, walls, and how each kind of world builds |
+| `src/places.cpp` | What happens in it: which worlds have one, growing, emptying, errands, trade, the town hall, your house |
+| `src/souls.cpp` | The people: homes, work, getting about, and what they say |
 | `src/houses.cpp` | The trade war: goods, prices, charters, the other houses, raiders, the Exchange |
 | `src/ages.cpp` | What keeps it going: places that grow, happenings, seasons, ages, ranks and buildings |
 | `src/hits.cpp` | Hull damage: what is solid in space, how hard you hit it, the warnings |

@@ -22,11 +22,11 @@ struct Scene {
 };
 class Renderer {
 public:
-    void setPlanet(const Planet* p);     // builds textures and the distant terrain
+    void setPlanet(const Planet* p); void setTown(const Planet* p); // the second one again after a place has grown     // builds textures and the distant terrain
     void draw(Scene& s, const std::vector<UVert>& ui);
     mat4 vp; vec3 camRel(vec3 w, vec3 cam) const { return {wrapd(w.x - cam.x), w.y - cam.y, wrapd(w.z - cam.z)}; }
     std::vector<uint8_t> tex; int drawn = 0; float curv = 0;
     bool project(vec3 rel, float w, float h, float& x, float& y) const;
 private:
-    gfx::Buf farVb = 0; bool farOk = false;
+    gfx::Buf farVb = 0, townVb = 0; bool farOk = false; int townN = 0; vec3 townAt;
 };

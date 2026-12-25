@@ -35,7 +35,7 @@ struct Player {
 };
 enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
 struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
-enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP, UI_CREW, UI_JOURNEYS, UI_UPDATE, UI_EXCHANGE, UI_HOUSES, UI_WORKS };
+enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP, UI_CREW, UI_JOURNEYS, UI_UPDATE, UI_EXCHANGE, UI_HOUSES, UI_WORKS, UI_TALK, UI_TOWN };
 enum ShipMod { MOD_BURN, MOD_LASER, MOD_SCOOP, MOD_RANGE, MOD_PODS, MOD_N }; constexpr int POD_MAX = 3; /* Cargo Pods come in rows */
 extern const char* MOD_NAME[MOD_N]; extern const char* MOD_TEXT[MOD_N]; extern const int MOD_COST[MOD_N]; extern const Ingr MOD_ALSO[MOD_N];
 constexpr int PAINT_N = 6; struct Paint { const char* name; vec3 hull, trim, glass; }; extern const Paint PAINTS[PAINT_N + 1]; /* the last one is won, not bought */
@@ -71,6 +71,18 @@ enum HapKind { HP_SHORT, HP_GLUT, HP_FEST, HP_STRIKE, HP_FEVER, HP_DIM, HP_CONVO
 enum ThemeKind { TH_OPEN, TH_COLD, TH_BUILD, TH_LAMPS, TH_QUIET, TH_CLAIMS, TH_FEST, TH_DIM, TH_RAID, THEME_N }; struct ThemeDef { const char *name, *text; }; extern const ThemeDef THEMES[THEME_N];
 enum GoalKind { GO_WIN, GO_GROW, GO_CRATES, GO_HELP, GO_LIGHT, GOAL_N }; struct Tally { int sales = 0, crates = 0, won = 0, lost = 0, grown = 0, helped = 0, lit = 0, feasts = 0; }; // what you did in a season
 struct Era { int age = 1, aim = 0, aimAt = 0, season = 0, theme = TH_OPEN, goal = 0, want = 0, met = 0, taken = 0, lastTheme = -1, lastMet = 0, told = 0; float left = 0, nextHap = 200, renown = 0, aged = 0; int perk[PERK_N] = {}, crest[HOUSE_N] = {}; Tally now, last, all; };
+
+// towns, and the people in them. See places.cpp
+struct Place { // a settlement as this journey knows it
+    int x = -1, z = -1, cap = 0, own = -1, deeds = 0, met = 0, wish = 0; // where its square is, how large it can get, the house that is yours, what you have done for them, whom you have met, and the building plan they are collecting for
+    float grown = 0, due = 0, life = 100, esteem = 0, last = 0; std::array<int, 3> got{}; // sizes gained since you found it, growth paid for but not built yet, how many of a hundred houses are lived in, what they think of you, when it was last looked at, and what has come in for the plan
+};
+
+std::string firstName(uint32_t s), lostName(int target); // see souls.cpp and places.cpp
+enum SoulKind { SO_FOLK, SO_CHILD, SO_FARMER, SO_GUARD, SO_MAYOR, SO_TRADER, SO_KEEPER, SO_SMITH, SO_SCHOLAR, SO_HARBOUR, SO_LAMP, SO_BARD, SOUL_KINDS };
+struct Soul { // somebody who lives in the town you are in
+    uint32_t s = 0; int kind = SO_FOLK, lot = -1, goal = 0; std::string name; vec3 p, off; float yaw = 0, look = 0, speed = 1.35f, pace = 0, walk = 0, wait = 0, held = 0, talk = 0; std::vector<ivec3> way; size_t leg = 0; bool in = false, post = false, sit = false, guest = false; // in: behind a door; post: stands where they work; guest: only there because you came by
+};
 
 struct BodySpace { vec3 pos; float radius; int planet; };
 struct Quest { std::string title, hint; float progress = -1; };
@@ -108,7 +120,7 @@ public:
     std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
-    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN, TIP_HULL, TIP_TRADE, TIP_SELL, TIP_CHARTER, TIP_ROUTE, TIP_RAIDER, TIP_GROW, TIP_HAPPEN, TIP_RANK };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN, TIP_HULL, TIP_TRADE, TIP_SELL, TIP_CHARTER, TIP_ROUTE, TIP_RAIDER, TIP_GROW, TIP_HAPPEN, TIP_RANK, TIP_TOWN, TIP_HALL, TIP_EMPTY };
     void endIntro(); void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
 
     // exploring: what you have seen of each world, and a waypoint
@@ -119,7 +131,7 @@ public:
     void clearExtras(); void stepPets(float dt); void stepPet(Mob& m, float dt); int petTarget() const; void befriend(int i); bool luring() const { return !aboard && !inSpace && pl.inv[(size_t)pl.sel].item == I_FIBER; }
     // waystations, gear, doors and beds
     std::vector<std::pair<ivec3, uint8_t>> unfold; size_t unfoldAt = 0; void kitCells(uint8_t kit, ivec3& o, int& dir, std::vector<std::pair<ivec3, uint8_t>>& out) const; bool placeKit(); void stepUnfold(); // prefab buildings
-    int tradePoi = -1; std::unordered_map<uint32_t, int> sold; std::vector<Offer> offers(int poi) const; bool trade(int poi, int i); std::string postName(int poi) const; bool charted() const { return discovered.count(hash2((int)planet.seed, 77, 0xC4A27)) > 0; }
+    int tradePoi = -1; std::unordered_map<uint32_t, int> sold; std::vector<Offer> offers(int poi) const; bool trade(int poi, int i); uint32_t soldKey(int poi, int i, const Offer& o) const; std::string postName(int poi) const; bool charted() const { return discovered.count(hash2((int)planet.seed, 77, 0xC4A27)) > 0; }
     bool owns(int g) const { return discovered.count(0xE2000000u + (uint32_t)g) > 0; } float reach() const { return owns(G_LENS) ? 8.5f : 5.5f; }
     Errand job; Errand jobAt(int poi) const; std::string jobText(const Errand& j) const; bool jobReady() const; void finishJob(); void stepJob(); int creaturesKnown() const { int n = 0; for (auto& l : codex) n += l.cat == "Creature"; return n; }
     // now and then a star shard comes down within walking distance
@@ -170,9 +182,17 @@ public:
     bool creative = false, creativeNext = false, flying = false; float tapT = 9;
 
     // inventory
-    int count(uint8_t item) const; bool give(uint8_t item, int n, bool toast = true); bool take(uint8_t item, int n); bool canCraft(const Recipe& r) const; bool craft(int recipe, int times = 1); int have(uint8_t item) const; // backpack + vault when linked
+    int count(uint8_t item) const; bool give(uint8_t item, int n, bool toast = true); bool take(uint8_t item, int n); bool canCraft(const Recipe& r) const; bool knows(const Recipe& r) const { return r.tech < 0 || creative || (r.tech == KNOWN_IN_TOWNS ? discovered.count(0xE9000001u) > 0 : (bool)tech[(size_t)r.tech]); } bool craft(int recipe, int times = 1); int have(uint8_t item) const; // backpack + vault when linked
     bool vaultLinked() const;
     // actions
+    // towns: see places.cpp
+    std::unordered_map<uint32_t, Place> places; TownSpec* tryTown = nullptr; /* tests ask for a place of their own */ float placeT = 0;
+    int townCap(int sys, int p) const, townBorn(int sys, int p) const; float townTotal(int sys, int p) const, townWant(int sys) const; TownSpec townSpec(int sys, int p) const; Place* placeOn(int sys, int p); const Place* placeOn(int sys, int p) const; Place* placeHere() { return docked() || inSpace ? nullptr : placeOn(curSys, curPlanet); }
+    void findSite(int sys, int p, const std::vector<ivec3>& sites); void scoutTowns(int sys); void stepPlaces(float dt); void regrow(const TownSpec& s); void tidyTown(); bool townLand(float x, float z) const; float townDist(vec3 p) const; bool inTown(vec3 p, float more = 0) const; std::string landText() const; static const char* bearing(float dx, float dz); /* "north west" */ std::vector<Soul> souls; uint32_t soulsFor = 0; int talkWho = -1, talkTurn = 0; float tuneAt = -1; int tuneKey = 0; /* somebody plays */ std::string talkSays; struct Ajar { ivec3 p; float t; }; std::vector<Ajar> ajar; // people: see souls.cpp
+    bool upAndAbout(const Soul& q) const; void makeSouls(); void stepSouls(float dt); void sendSoul(Soul& q); bool walkTo(Soul& q, ivec3 to, bool roundYou = false); void openFor(ivec3 door); int soulNear() const; void talkSoul(int i); void drawSouls(Scene& s); void drawSoul(ModelBatch& b, const Soul& q, vec3 at, float sky, float far); std::string soulJob(const Soul& q) const; std::string smallTalk(const Soul& q, int turn) const, tellNews(const Soul& q, int turn); void uiTalk();
+    std::string worldName(uint32_t id) const; Errand townJob(const Soul& q) const; void takeJob(const Errand& j, uint32_t mark); std::string askText(const Soul& q, const Errand& j) const; bool soulAsks(const Soul& q) const; void darkLamps(); int lampToLight() const; bool lightLamp(); bool lostNear() const; // errands people have for you
+    std::vector<Offer> townOffers(int k) const; struct Plan { std::string name; std::array<uint8_t, 3> item{}; std::array<int, 3> n{}; float gain = 0; int pay = 0; }; Plan planOf(const Place& q, int sys, int p) const; bool givePlan(int i); int rankIn(const Place& q) const; const char* rankName(int r) const; void thank(Place& q, float x); int housePrice() const; std::vector<int> forSaleHere() const; bool buyHouse(int lot); void uiTown(); int townTab = 0; float bellT = 0; void sleepInn(int price); void shipToPad(); void townWakes(int sys, bool you = true); bool seenTown() const { return discovered.count(0xE9000002u) > 0; } void drawTownLights(Scene& s); vec3 townSpot(int p) const, arriveAt(int p, vec3 at); bool padFor(ivec3& pad) const; void townLife(float dt);
+    bool mine(ivec3 q) const; bool heldBack(ivec3 q); float landT = 0; // a block that belongs to somebody else, and when that was last said
     void enterPlanet(int sys, int p, vec3 at, bool flying); void leaveToSpace(); bool warp(int sys); float jumpRange() const; bool canReach(int a, int b) const;
     void boardShip(); void leaveShip(); void beginLanding(); void use(); RayHit aimUse() const; bool place(); void breakBlock(ivec3 p, bool drop); void scan(); void discover(uint32_t id, const char* cat, const std::string& name, const std::string& text, int reward);
     int postAt(int sys, int pl) const; int postNear(vec3 p, float r) const; void refreshPost(Outpost& o); bool kindle(int post); void damageSpire(int post, float d); float defence(const Outpost& o) const; float raidSize(int post) const; static float mineRate(int mode) { return mode == 3 ? 0.022f : mode == 2 ? 0.10f : 0.16f; } /* a second, with full power */ std::string mineText(const Outpost& o) const; bool aimCell(ivec3& q) const; bool rightNew = false, rightDone = false; /* the right button: a press not dealt with yet, and one that has done its work */ bool inHand(uint8_t item); bool research(int t);
@@ -184,7 +204,7 @@ public:
     bool collide(vec3 p, float hw, float h) const; void moveBox(vec3& p, vec3& v, float hw, float h, float dt, bool& ground, bool stepUp) const; bool captureWanted() const { return started && screen == UI_NONE; }
 private:
     void addShip(ModelBatch& b, const mat4& m, float sky, float glow, bool wreck, float gear); void addFauna(ModelBatch& b, const Mob& m, vec3 rel, float sky); void addShade(ModelBatch& b, const Mob& m, vec3 rel, float sky); float skyAt(vec3 p) const; void quadBeam(std::vector<PVert>& out, vec3 a, vec3 b, float w, vec3 c, float alpha) const; void bill(std::vector<PVert>& out, vec3 p, float sz, vec3 c, float alpha) const; void titlePlanet(); int titleState = 0; vec3 camR{1, 0, 0}, camU{0, 1, 0};
-    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt);  void crash(); bool sane(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); template <class F> void basesIO(F& io, bool bays); template <class F> void crewIO(F& io); template <class F> void tradeIO(F& io); float dustT = 0, autosave = 0;
+    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt);  void crash(); bool sane(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); template <class F> void basesIO(F& io, bool bays); template <class F> void crewIO(F& io); template <class F> void tradeIO(F& io); template <class F> void townsIO(F& io); float dustT = 0, autosave = 0;
     // ui helpers
     void ringAround(float x, float y, float r, vec4 c, float w = 1.5f, float from = 0, float part = 1); int lines(const std::string& t, float w, float s) const;
     void rect(float x, float y, float w, float h, vec4 c); void grad(float x, float y, float w, float h, vec4 a, vec4 b); void frameBox(float x, float y, float w, float h, vec4 c, float t = 1); float text(float x, float y, float s, const std::string& t, vec4 c, int align = 0, int font = 0); float textW(const std::string& t, float s, int font = 0) const; float wrap(float x, float y, float w, float s, const std::string& t, vec4 c, float lh = 1.3f); void icon(int item, float x, float y, float s, float a = 1); bool button(float x, float y, float w, float h, const std::string& t, bool on = true, bool hot = false); void panel(float x, float y, float w, float h, const char* title); bool over(float x, float y, float w, float h) const; void slot(int i, float x, float y, float s, bool sel); void bar(float x, float y, float w, float h, float v, vec4 c); void line(float x0, float y0, float x1, float y1, float w, vec4 c); void disc(float x, float y, float r, vec4 c, int n = 24);

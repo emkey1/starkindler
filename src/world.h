@@ -9,7 +9,7 @@
 struct ChunkData { uint8_t b[CS * CS * WH]; };
 struct Chunk {
     std::shared_ptr<const ChunkData> data;
-    bool generating = false, meshing = false, dirty = true, urgent = false, hasMesh = false;
+    bool generating = false, meshing = false, dirty = true, urgent = false, hasMesh = false, stale = false; // stale: to be grown again
     gfx::Buf vb = 0; int nOpaque = 0, nDeep = 0, nCut = 0, nCutDeep = 0, nWater = 0; // laid out in this order; deep faces see no daylight and are only drawn nearby
     float minY = 0, maxY = WH;
 };
@@ -21,6 +21,7 @@ public:
     World(); ~World();
     void load(const Planet* p, const Edits& e);  // p must be prepared and outlive the world
     void unload();
+    void pause(); void again(const std::vector<int>& list); // before the planet itself changes, and which chunks to grow again after it has
     void update(vec3 cam, int radius);           // main thread, once per frame
     bool readyAround(float x, float z, int r) const;
     void finishAll(vec3 cam, int radius);        // blocks until everything in range is meshed (tests, loading)

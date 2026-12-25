@@ -24,11 +24,12 @@ struct Unpack {
     template <class T> T get() { static_assert(std::is_trivially_copyable_v<T>); T v; raw(&v, sizeof v); return v; }
 };
 
-enum JobKind { JOB_GROW, JOB_MESH, JOB_CAMP };
+enum JobKind { JOB_GROW, JOB_MESH, JOB_CAMP, JOB_SITES };
 #ifdef __wasm__
 std::vector<uint8_t> runJob(const uint8_t* job, size_t n);   // what a Web Worker does with one
 int platWorkers();                                           // how many there are, 0 when the page may not have any
 bool platSend(const std::vector<uint8_t>& job);              // hands one over; false when they all have enough to do
 double platSeconds();
 std::vector<uint8_t> campJob(Unpack in); void campFound(Unpack in); // captains.cpp
+std::vector<uint8_t> sitesJob(Unpack in); void sitesFound(Unpack in); // places.cpp
 #endif

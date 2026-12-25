@@ -13,6 +13,8 @@ enum Block : uint8_t {
     B_SPIRE, B_EXTRACTOR, B_SOLAR, B_REFINERY, B_TURRET, B_PYLON, B_CRATE, // machines
     B_RUIN, B_GLYPH, B_CACHE, B_MONOLITH, B_DEADSPIRE, B_HULL, B_CACHE_OPEN, B_GLYPH_OFF,
     B_DOOR, B_DOOR_O, B_DOORZ, B_DOORZ_O, B_LAMP_B, B_LAMP_G, B_LAMP_R, B_BUNK, B_TRADER, B_SHROOM, B_GEODE, B_FIELD, B_PANE, B_BAY, // added in 1.1; new ids go at the end so old saves keep their meaning
+    B_WALL, B_WALL2, B_WALL3, B_TIMBER, B_ROOF, B_ROOF2, B_PAVE, B_PAVE2, B_WINDOW, B_WINDOW_OFF, B_LAMP_OFF, B_SOIL, B_HAY, B_SHELF, B_HEARTH, B_BARREL, // what towns are made of, added in 1.7
+    B_POST, B_LANTERN, B_FENCE, B_TABLE, B_STOOL, B_AWNING, B_BANNER, B_SIGN, B_CROP, B_CROP2, B_BOX,
     B_COUNT
 };
 enum { BF_SOLID = 1, BF_OPAQUE = 2, BF_CUTOUT = 4, BF_PLANT = 8, BF_MODEL = 16, BF_NATURAL = 32 };
@@ -23,6 +25,7 @@ enum Tex : uint8_t {
     TX_FERRITE, TX_COPPER, TX_EMBER, TX_EXOTIC, TX_PLANK, TX_BRICK, TX_GLASS, TX_LAMP, TX_PLATE, TX_TILE,
     TX_METAL, TX_METAL_DARK, TX_PANEL, TX_COIL, TX_GRILLE, TX_GLOW, TX_CRATE, TX_RUIN, TX_GLYPH, TX_CACHE, TX_MONOLITH, TX_HULL, TX_GLYPH_OFF, TX_RED,
     TX_LAMP_B, TX_LAMP_G, TX_LAMP_R, TX_SHROOM, TX_GEODE, TX_CLOTH, TX_CLOTH2, TX_FIELD, TX_PANE,
+    TX_WALL, TX_WALL2, TX_WALL3, TX_TIMBER, TX_ROOF, TX_ROOF2, TX_PAVE, TX_PAVE2, TX_WINDOW, TX_WINDOW_OFF, TX_LAMP_OFF, TX_SOIL, TX_HAY, TX_SHELF, TX_HEARTH, TX_BARREL, TX_BARRELTOP, TX_AWNING, TX_BANNER, TX_SIGN, TX_CROP, TX_CROP2, TX_BOX,
     TX_COUNT
 };
 
@@ -44,10 +47,12 @@ inline bool isMachine(uint8_t b) { return b >= B_SPIRE && b <= B_CRATE; }
 inline bool isDoor(uint8_t b) { return b >= B_DOOR && b <= B_DOORZ_O; }
 inline bool isOpenDoor(uint8_t b) { return b == B_DOOR_O || b == B_DOORZ_O; }
 inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_LAMP_R); }
+constexpr uint8_t NIGHTGLOW = 10; // a block that gives off this much shines only after dark, like a window: see the shaders
 inline bool isUsable(uint8_t b) { return isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY; }
 
 struct Ingr { uint8_t item; int n; };
-struct Recipe { uint8_t out; int n; std::vector<Ingr> in; int tech; int cat; }; // tech: -1 or index into TECHS
+struct Recipe { uint8_t out; int n; std::vector<Ingr> in; int tech; int cat; }; // tech: -1, index into TECHS, or KNOWN_IN_TOWNS
+constexpr int KNOWN_IN_TOWNS = 100; // builders there show you how
 extern const std::vector<Recipe> RECIPES;
 const char* itemName(uint8_t it);
 std::string itemTip(uint8_t it);
@@ -58,7 +63,7 @@ inline bool isKit(uint8_t it) { return it >= I_CABIN && it <= I_BRIDGE; } // a w
 struct MBox { int8_t a[3], b[3]; uint8_t tex, emis; };
 const std::vector<MBox>& blockModel(uint8_t b);
 
-struct Palette { vec3 stone, rock2, sub, top, sand, wood, leaf, leaf2, cap, plant, flower, exo, ice; };
+struct Palette { vec3 stone, rock2, sub, top, sand, wood, leaf, leaf2, cap, plant, flower, exo, ice, wall{0.92f, 0.88f, 0.78f}, wall2{0.86f, 0.62f, 0.44f}, wall3{0.62f, 0.74f, 0.76f}, roof{0.70f, 0.34f, 0.24f}, roof2{0.36f, 0.42f, 0.52f}, pave{0.62f, 0.60f, 0.56f}, cloth{0.86f, 0.30f, 0.26f}; };
 constexpr int TEXN = 16;
 void paintTextures(const Palette& p, uint32_t seed, std::vector<uint8_t>& out);        // TEXN*TEXN*4*TX_COUNT
 void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std::vector<uint8_t>& out); // ICON atlas

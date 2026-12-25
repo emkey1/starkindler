@@ -4,7 +4,6 @@ const char* HAZARD_NAME[6] = {"None", "Extreme heat", "Deep cold", "Toxic air", 
 const char* POI_NAME[POI_COUNT] = {"Ruin", "Crash Site", "Monolith", "Dead Spire", "Ember Grove", "Waystation"};
 const vec3 EXO_COL[EXO_COUNT] = {{0.35f, 0.95f, 0.45f}, {1.0f, 0.72f, 0.20f}, {0.45f, 0.85f, 1.0f}, {1.0f, 0.28f, 0.16f}, {0.72f, 0.95f, 0.22f}, {0.90f, 0.42f, 1.0f}, {0.92f, 0.92f, 0.70f}, {0.30f, 0.95f, 0.88f}};
 
-static vec3 hsv(float h, float s, float v) { h = h - floorf(h); float r = fabsf(h * 6 - 3) - 1, g = 2 - fabsf(h * 6 - 2), b = 2 - fabsf(h * 6 - 4); return vec3(lerp(1, sat(r), s), lerp(1, sat(g), s), lerp(1, sat(b), s)) * v; }
 std::string makeName(uint32_t seed, int style) {
     Rng r(seed * 7919 + style * 31 + 5);
     static const char* A[] = {"ka", "ve", "or", "sel", "thu", "mi", "an", "dra", "ze", "lo", "qui", "ny", "ar", "bel", "cor", "ish", "um", "tal", "ei", "ros", "vy", "hal", "pho", "ix", "sa", "ther", "ul", "me", "jo", "kri"};
@@ -64,11 +63,15 @@ Planet makePlanet(uint32_t seed, Biome biome) {
             s.temper = r.chance(biome == VOLCANIC || biome == TOXIC ? 0.45f : 0.15f) ? 2 : r.i(0, 1); s.count = r.i(3, 7); p.fauna.push_back(s);
         }
     }
-    return p;
+    townColours(p); return p;
 }
 
 // ---- terrain -------------------------------------------------------------------------------
 float Planet::surf(float x, float z) const {
+    if (town.on) { float dx = wrapd(x - (float)town.spec.x), dz = wrapd(z - (float)town.spec.z), far = (float)town.RF + Town::BLEND; if (fabsf(dx) < far && fabsf(dz) < far) { float nn = Town::norm(dx, dz); if (nn <= (float)town.RF) return (float)town.level(dx, dz) + 0.5f; if (nn < far) return town.shape(dx, dz, wild(x, z)); } }
+    return wild(x, z);
+}
+float Planet::wild(float x, float z) const {
     auto n = [&](int per, uint32_t s) { float k = (float)per / WSIZE; return gnoise2(x * k, z * k, per, seed + s * 7717); };
     float c = n(4, 1) * 0.7f + n(8, 2) * 0.45f, h = SEA + base + c * contAmp;
     h += (n(16, 3) * 0.6f + n(32, 4) * 0.3f + n(64, 5) * 0.12f) * hillAmp;
@@ -92,7 +95,8 @@ float Planet::lattice(int kind, int gx, int gy, int gz) const { // lattice point
         default: return gnoise3(x / 64, y / 26, z / 64, 16, seed + 531) + 0.4f * gnoise3(x / 16, y / 12, z / 16, 64, seed + 532);
     }
 }
-bool Planet::solidAt(float h, int, int y, int, const float* g) const { // g: overhang, cave1, cave2, island
+bool Planet::solidAt(float h, int x, int y, int z, const float* g) const { // g: overhang, cave1, cave2, island
+    if (town.on) { float dx = wrapd((float)(x - town.spec.x)), dz = wrapd((float)(z - town.spec.z)), k = (float)town.RF + 6; if (fabsf(dx) < k && fabsf(dz) < k && Town::norm(dx, dz) < k) return h > y || y == 0; } // no caves, overhangs or floating rocks where people live
     float d = h - y; if (over > 0) d += g[0] * over * smooth(SEA - 2, SEA + 8, (float)y);
     bool s = d > 0;
     if (s && y > 3) {
@@ -115,6 +119,7 @@ int Planet::topSolid(int x, int z) const {
 }
 float Planet::hmAt(float x, float z) const { x = wrapf(x) / 4; z = wrapf(z) / 4; int ix = (int)x, iz = (int)z; float fx = x - ix, fz = z - iz; auto g = [&](int a, int b) { return hm[(b & 255) * 256 + (a & 255)]; }; return lerp(lerp(g(ix, iz), g(ix + 1, iz), fx), lerp(g(ix, iz + 1), g(ix + 1, iz + 1), fx), fz); }
 vec3 Planet::mapColor(float x, float z, float h) const {
+    if (town.on) switch (town.cell((int)floorf(wrapd(x - (float)town.spec.x) + 0.5f), (int)floorf(wrapd(z - (float)town.spec.z) + 0.5f))) { case TC_STREET: case TC_PLAZA: case TC_PATH: case TC_PAD: case TC_BRIDGE: case TC_THING: return lerp(pal.pave, vec3(1), 0.12f); case TC_HOUSE: return pal.roof; case TC_FIELD: return lerp(pal.sub, vec3(0.80f, 0.70f, 0.30f), 0.5f); case TC_WALL: return pal.stone * 0.62f; case TC_CANAL: return lerp(water * 1.7f + vec3(0.05f), water, 0.3f); default: break; }
     if (h < SEA + 0.5f) return biome == BARREN ? pal.sand : lava ? vec3(1, 0.4f, 0.1f) : frozenSea ? pal.ice : lerp(water * 1.7f + vec3(0.05f), water, sat((SEA - h) / 14));
     if (h < SEA + 2.5f) return pal.sand; if (h > snowLine) return {0.92f, 0.95f, 1}; if (biome == ARID) return lerp(pal.sand, pal.stone, smooth(SEA + 16, SEA + 34, h));
     vec3 c = lerp(pal.top, pal.stone, smooth(SEA + 26, SEA + 46, h)); if (treeDens > 0.9f && h < SEA + 34) c = lerp(c, pal.leaf * 0.85f, 0.35f * sat(gnoise2(x / 32, z / 32, 32, seed + 77) + 0.4f)); return c;
@@ -137,18 +142,22 @@ void Planet::prepare() {
         bool close = false; for (auto& p : pois) close |= fabsf(wrapd((float)(p.x - x))) < 28 && fabsf(wrapd((float)(p.z - z))) < 28; if (close) continue;
         pois.push_back({POI_POST, x, std::max(topSolid(x, z), biome == BARREN ? 0 : SEA), z}); break;
     }
-    stamps.clear(); for (size_t i = 0; i < pois.size(); i++) buildPoi(pois[i], hash32(seed + 17 * (uint32_t)i));
-    trees.assign(NC * NC, {});
-    if (treeDens > 0) for (int cz = 0; cz < NC; cz++) for (int cx = 0; cx < NC; cx++) {
+    if (town.spec.here()) layTown(); stamps.clear(); for (size_t i = 0; i < pois.size(); i++) buildPoi(pois[i], hash32(seed + 17 * (uint32_t)i));
+    if (town.on) buildTown(); trees.assign(NC * NC, {}); for (int cz = 0; cz < NC; cz++) for (int cx = 0; cx < NC; cx++) plantTrees(cx, cz);
+    ready = true;
+}
+void Planet::plantTrees(int cx, int cz) {
+    trees[(size_t)(cz * NC + cx)].clear(); if (treeDens > 0) {
         Rng q(hash2(cx, cz, seed + 900)); float f = gnoise2(cx / 8.0f, cz / 8.0f, 8, seed + 77) * 0.9f + 0.55f; int n = (int)(treeDens * sat(f) * 2.2f + q.f());
         for (int i = 0; i < n; i++) {
             int x = cx * CS + q.i(0, 15), z = cz * CS + q.i(0, 15); uint32_t s = q.u(); float h = hmAt((float)x, (float)z); if (h < SEA + (biome == OCEAN || biome == ARID ? 0.8f : 2.2f)) continue;
             float sl = fabsf(hmAt(x + 4.f, (float)z) - h) + fabsf(hmAt((float)x, z + 4.f) - h); if (sl > 7) continue;
             bool nearPoi = false; for (auto& p : pois) if (fabsf(wrapd((float)(p.x - x))) < 13 && fabsf(wrapd((float)(p.z - z))) < 13) nearPoi = true; if (nearPoi) continue;
+            if (town.on) { int dx = (int)wrapd((float)(x - town.spec.x)), dz = (int)wrapd((float)(z - town.spec.z)); bool built = false; for (int k = 0; k < 9 && !built; k++) built = town.cell(dx + (k % 3 - 1) * 4, dz + (k / 3 - 1) * 4) != TC_WILD; if (built) continue; }
             trees[cz * NC + cx].push_back({x, topSolid(x, z), z, (s >> 9) % 100 < 72 ? treeKind : treeKind2, s});
         }
     }
-    ready = true;
+    if (town.on) for (auto& t : town.trees) if (t.x / CS == cx && t.z / CS == cz) trees[(size_t)(cz * NC + cx)].push_back(t); // those somebody planted
 }
 
 void Planet::stampTree(const Tree& t, int cx, int cz, uint8_t* b) const {
@@ -206,7 +215,7 @@ void Planet::genChunk(int cx, int cz, uint8_t* b) const {
             for (int k = 0; k < 4; k++) { auto& Q = G[k]; g[k] = lerp(lerp(lerp(Q[gy][gz][gx], Q[gy][gz][gx + 1], fx), lerp(Q[gy][gz + 1][gx], Q[gy][gz + 1][gx + 1], fx), fz), lerp(lerp(Q[gy + 1][gz][gx], Q[gy + 1][gz][gx + 1], fx), lerp(Q[gy + 1][gz + 1][gx], Q[gy + 1][gz + 1][gx + 1], fx), fz), t); }
             uint8_t& q = b[idx(x, y, z)];
             if (y == 0) { q = B_BEDROCK; continue; }
-            if (!solidAt(h, x, y, z, g)) { depth = 0; if (sky && y <= SEA && biome != BARREN) q = (frozenSea && y == SEA) ? B_ICE : B_WATER; continue; }
+            if (!solidAt(h, ox + x, y, oz + z, g)) { depth = 0; if (sky && y <= SEA && biome != BARREN) q = (frozenSea && y == SEA) ? B_ICE : B_WATER; continue; }
             sky = false; depth++;
             bool beach = h < SEA + 2.4f && biome != BARREN; float band = gnoise2((ox + x) / 32.0f, (oz + z) / 32.0f, 32, seed + 41) * 3 + y;
             if (depth == 1) q = beach ? B_SAND : (steep && y > SEA + 3 && biome != BARREN) ? B_STONE : (biome == ARID && h < SEA + 20) ? B_SAND : y > snowLine ? B_SNOW : B_TOP;
@@ -225,6 +234,7 @@ void Planet::genChunk(int cx, int cz, uint8_t* b) const {
         else if (q > 0.9982f && (soil || g == B_SAND || g == B_STONE)) a = B_SHARD; else if (q > 0.9968f && soil && x > 0 && z > 0) { a = q2 < 0.6f ? B_FERRITE : B_COPPER; b[idx(x - 1, y + 1, z)] = b[idx(x - 1, y + 1, z)] == B_AIR && isSolid(b[idx(x - 1, y, z)]) ? a : b[idx(x - 1, y + 1, z)]; }
     }
     auto it = stamps.find(cz * NC + cx); if (it != stamps.end()) for (auto& s : it->second) b[s.first] = s.second;
+    if (!townStamps.empty()) for (auto& s : townStamps[(size_t)(cz * NC + cx)]) b[s.first] = s.second;
     // living caves: groves of glowcaps on the floor, geodes in the ceiling
     Rng cv(hash2(cx, cz, seed + 4711)); for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { float grove = smooth(0.02f, 0.22f, gnoise2((ox + x) / 16.0f, (oz + z) / 16.0f, 64, seed + 951)); int lim = std::min(SEA - 4, (int)hh[z][x] - 6);
         for (int y = 3; y < lim; y++) { if (b[idx(x, y, z)] != B_AIR) continue; uint8_t lo = b[idx(x, y - 1, z)], hi = b[idx(x, y + 1, z)]; if ((lo == B_STONE || lo == B_ROCK2 || lo == B_TOP || lo == B_SUB || lo == B_SNOW || lo == B_SAND) && cv.f() < 0.02f + 0.22f * grove) b[idx(x, y, z)] = B_SHROOM; if ((hi == B_STONE || hi == B_ROCK2) && cv.f() < 0.010f + 0.03f * grove) b[idx(x, y + 1, z)] = B_GEODE; } }

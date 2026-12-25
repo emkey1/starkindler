@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.7
+
+Towns and cities
+- Every star has a town on its first world, from a village to a great city, and about half of the other worlds have a hamlet. Each
+  kind of world builds in its own way: timber and red tiles, flat clay roofs, houses in the trunks of giant fungi, canals and
+  bridges, streets under glass. From space you see the lights on the night side.
+- People live there. They have names, homes and work, are out by day and home at night, and talk to you when you press E. They
+  know what is out there, and who needs what.
+- They have work for you: a letter across town, three dark lamps, somebody who went out and is not back yet. It pays, and they
+  remember. When they know you, prices come down.
+- Shops, a smith who mends your ship, an inn with a bed and a hot meal, an archive with maps, and a landing field that never lets
+  you leave without fuel. Fly over a town and press E, and the ship comes down there.
+- Towns grow. The town hall says what they want to build next. Bring it, and you can watch the houses go up. A lit star helps.
+- When a star goes dark, its towns empty, and one person stays to look after the lamp. Light the star, and people come home. The
+  largest city of all stands around the Heart, and nobody has lived in it for a very long time.
+- Once they know you, you can buy a house. Inside its walls you build as you like, and you wake up there if you fall.
+- Talk to somebody, and they show you how they build: plaster, timber frames, roof tiles, windows that glow at night, lanterns,
+  market stalls and more, under Town when you craft.
+- In the trade war a town grows with its star, in the colours of the house that holds the charter.
+
+If you have a journey under way, towns stand only where you have not built anything, and the goal points you to the first one.
+
+Also
+- A landmark on the far side of a world shows at the edge of the planet map. It used to be missing there.
+
 ## 1.6
 
 Lighting the Heart is no longer the end

@@ -15,7 +15,9 @@ void ModelBatch::box(const mat4& m, vec3 a, vec3 b, vec3 c, float em, float al) 
 }
 
 void Renderer::setPlanet(const Planet* p) {
-    paintTextures(p->pal, p->seed, tex); gfx::setTerrainTex(TEXN, TX_COUNT, tex.data()); if (p->station) { farOk = false; return; }
+    paintTextures(p->pal, p->seed, tex); gfx::setTerrainTex(TEXN, TX_COUNT, tex.data()); if (p->station) { farOk = false; townN = 0; return; } setTown(p);
+}
+void Renderer::setTown(const Planet* p) { // the land as it looks from far off, and a box for every house on it
     std::vector<EVert> v; v.reserve(128 * 128 * 4);
     auto vert = [&](int x, int z, int bx, int bz) {
         float wx = x * 8.0f, wz = z * 8.0f, h = p->hmAt(wx, wz); EVert e; bool wet = h < SEA + 0.4f && p->biome != BARREN; vec3 c = p->mapColor(wx, wz, h);
@@ -23,6 +25,8 @@ void Renderer::setPlanet(const Planet* p) {
         e.x = wx - bx * 128.0f; e.y = wet ? SEA + 0.55f : h - 1.6f; e.z = wz - bz * 128.0f; e.nx = (int8_t)(n.x * 127); e.ny = (int8_t)(n.y * 127); e.nz = (int8_t)(n.z * 127); e.emis = wet && !p->frozenSea ? 127 : 0; e.r = (uint8_t)(sat(c.x) * 255); e.g = (uint8_t)(sat(c.y) * 255); e.b = (uint8_t)(sat(c.z) * 255); e.a = 255; return e; };
     for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int X = bx * 16 + x, Z = bz * 16 + z; v.push_back(vert(X, Z + 1, bx, bz)); v.push_back(vert(X + 1, Z + 1, bx, bz)); v.push_back(vert(X + 1, Z, bx, bz)); v.push_back(vert(X, Z, bx, bz)); }
     gfx::freeBuf(farVb); farVb = gfx::newBuf(v.data(), v.size() * sizeof(EVert)); farOk = true;
+    v.clear(); townN = 0; townAt = {(float)p->town.spec.x, 0, (float)p->town.spec.z}; if (p->town.on) for (auto& q : p->town.far) for (int f = 0; f < 6; f++) { if (f == 3) continue; vec3 c = f == 2 ? q.top : q.side; for (int k = 0; k < 4; k++) { EVert e; e.x = BC[f][k][0] ? q.b.x : q.a.x; e.y = BC[f][k][1] ? q.b.y : q.a.y; e.z = BC[f][k][2] ? q.b.z : q.a.z; e.nx = BN[f][0]; e.ny = BN[f][1]; e.nz = BN[f][2]; e.emis = f == 2 ? 0 : (uint8_t)(sat(q.lit) * 60); e.r = (uint8_t)(sat(c.x) * 255); e.g = (uint8_t)(sat(c.y) * 255); e.b = (uint8_t)(sat(c.z) * 255); e.a = 255; v.push_back(e); } townN++; }
+    gfx::freeBuf(townVb); townVb = v.empty() ? 0 : gfx::newBuf(v.data(), v.size() * sizeof(EVert));
 }
 bool Renderer::project(vec3 r, float w, float h, float& x, float& y) const {
     r.y -= (r.x * r.x + r.z * r.z) * curv; vec4 c = vp.mul({r, 1}); if (c.w <= 0.05f) return false; x = (c.x / c.w * 0.5f + 0.5f) * w; y = (0.5f - c.y / c.w * 0.5f) * h; return true;
@@ -71,6 +75,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     for (auto& m : s.models.d) if (m.mode == 1 && m.count) gfx::quadsTemp(gfx::P_OUTLINE, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     models(true);
     if (P && farOk) for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) { vec3 o(wrapd(bx * 128.0f + 64 - s.cam.x) - 64, -s.cam.y, wrapd(bz * 128.0f + 64 - s.cam.z) - 64); float far2 = sqrtf(std::max(fabsf(o.x), fabsf(o.x + 128)) * std::max(fabsf(o.x), fabsf(o.x + 128)) + std::max(fabsf(o.z), fabsf(o.z + 128)) * std::max(fabsf(o.z), fabsf(o.z + 128))); if (far2 < cut) continue; if (!fr.box(o + vec3(0, 6 - far2 * far2 * curv, 0), o + vec3(128, 116, 128))) continue; u.model = translate(o); gfx::quads(gfx::P_FAR, farVb, (bz * 8 + bx) * 256, 256, u); }
+    if (P && farOk && townN) { u.model = translate({wrapd(townAt.x - s.cam.x), -s.cam.y, wrapd(townAt.z - s.cam.z)}); gfx::quads(gfx::P_FAR, townVb, 0, townN, u); }
     gfx::fullscreen(gfx::P_SKY, u, gfx::T_COUNT, gfx::T_COUNT, gfx::T_COUNT);
     for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nDeep + vis[i].c->nCut + vis[i].c->nCutDeep, vis[i].c->nWater, u); }
     for (auto& m : s.models.d) if (m.ghost && m.count) gfx::quadsTemp(gfx::P_GHOST, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
