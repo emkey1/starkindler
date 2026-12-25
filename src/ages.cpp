@@ -24,7 +24,7 @@ const ThemeDef THEMES[THEME_N] = {
     {"Festival season", "There is always something to celebrate somewhere."}, {"Dim season", "Stars fail more often. Keep some Emberglass aboard."},
     {"Raider season", "Raiders are out in numbers. A captain on guard is worth a lot."}};
 static constexpr float SEASON = 2100, WAVE = 480; // how long a season lasts, and how often the light reaches another dark star
-static const float WORTH[GRADES + 1] = {1, 3000, 8000, 14000, 22000, 32000}; // how much trade it takes to make a mark at a place of that size
+static const float WORTH[GRADES + 1] = {1, 12000, 32000, 56000, 88000, 128000}; // how much trade it takes to make a mark at a place of that size
 static const char* const CREST[HOUSE_N][3][3] = { // who sits behind each colour; when a house sells out, the next one moves in
     {{"Starkindler & Co.", "You", "You lit the Heart, and people remember."}, {"Starkindler & Co.", "You", "You lit the Heart, and people remember."}, {"Starkindler & Co.", "You", "You lit the Heart, and people remember."}},
     {{"Meridian Combine", "Meridian", "Big and patient. They go where nobody trades yet."}, {"Halcyon Freight", "Halcyon", "Young, loud and everywhere at once."}, {"The Azure Line", "Azure", "They sail by the clock, and the clock is theirs."}},
@@ -40,7 +40,7 @@ static std::string lower(std::string t) { if (!t.empty() && t[0] >= 'A' && t[0] 
 // ---- how big a place is, and what it takes to grow ------------------------------------------------------------------------------------------
 float Game::wins(int s, float v) const { const Market& m = markets[(size_t)s]; return 0.25f * (1 - expf(-v / (WORTH[m.grade] * (m.holder ? 1 + 0.12f * (float)charters(0) : 1)))); } // one visit wins at most a quarter of what is left. The bigger the place, the more it takes; and the more charters you hold, the harder the next one is to win, but not the ones you have
 int Game::needFor(int s, int g, int grade) const { // a dock asks for the plain things, a city for everything it does not make itself
-    static const float A[GRADES + 1] = {0, 14, 110, 550, 2200, 2600}; if (grade < 1 || grade > GRADES || g == makes(s)) return 0; bool in = g == wants(s) || g == GD_FOOD || g == GD_METAL || (grade > 1 && (g == GD_GLASS || g == GD_MEDS)) || grade > 2; return in ? (int)(A[grade] * sqrtf(40.0f / (float)GOODS[g].price) / 2 + 0.5f) * 2 : 0;
+    static const float A[GRADES + 1] = {0, 20, 165, 825, 3300, 3900}; if (grade < 1 || grade > GRADES || g == makes(s)) return 0; bool in = g == wants(s) || g == GD_FOOD || g == GD_METAL || (grade > 1 && (g == GD_GLASS || g == GD_MEDS)) || grade > 2; return in ? (int)(A[grade] * sqrtf(40.0f / (float)GOODS[g].price) / 2 + 0.5f) * 2 : 0;
 }
 int Game::needAll(int s) const { int n = 0; for (int g = 0; g < GOOD_N; g++) n += needFor(s, g, markets[(size_t)s].grade); return n; }
 float Game::grownBy(int s) const { float all = (float)needAll(s), left = 0; for (float q : markets[(size_t)s].need) left += q; return all > 0 ? sat(1 - left / all) : 1; }
@@ -98,7 +98,7 @@ std::string Game::hapDo(const Happening& h) const { // what it means, and what t
 std::string Game::hapLeft(const Happening& h) const { int m = (int)(h.left / 60); return m < 1 ? "Nearly over" : fmt("%d min left", m); }
 void Game::startHap(int k, int s, int good) {
     static Rng r(812); static const int SIZE[GRADES + 1] = {1, 1, 1, 2, 4, 7}; Market& m = markets[(size_t)s]; int big = SIZE[m.grade]; Happening h; h.kind = k; h.star = s; h.left = h.span = r.f(660, 960); auto crates = [&](float a) { return (int)(a * sqrtf(40.0f / (float)GOODS[h.good].price) * (float)big / 2 + 0.5f) * 2; };
-    if (k == HP_SHORT) { h.good = good >= 0 ? good : wants(s); if (good < 0 && r.chance(0.6f)) do h.good = r.i(0, GOOD_N - 1); while (h.good == makes(s)); h.need = crates(r.f(12, 18)); m.stock[h.good] = std::min(m.stock[h.good], 0.05f); } else if (k == HP_GLUT) { h.good = good >= 0 ? good : makes(s); h.need = std::max(12, (int)(depthOf(s, h.good) * 0.45f) / 2 * 2); m.stock[h.good] = std::max(m.stock[h.good], 0.94f); }
+    if (k == HP_SHORT) { h.good = good >= 0 ? good : wants(s); if (good < 0 && r.chance(0.6f)) do h.good = r.i(0, GOOD_N - 1); while (h.good == makes(s)); h.need = crates(r.f(12, 18)); m.stock[h.good] = std::min(m.stock[h.good], 0.05f); } else if (k == HP_GLUT) { h.good = good >= 0 ? good : makes(s); h.need = std::max(12, (int)(depthOf(s, h.good) * 0.15f) / 2 * 2); m.stock[h.good] = std::max(m.stock[h.good], 0.94f); }
     else if (k == HP_STRIKE) { h.good = GD_FOOD; h.need = crates(8); } else if (k == HP_FEVER) { h.good = GD_MEDS; h.need = crates(r.f(10, 14)); } else if (k == HP_DIM) { h.good = GD_GLASS; h.need = crates(r.f(10, 14)); if (twist(3)) h.left = h.span *= 0.75f; } else if (k == HP_CONVOY) { h.good = good >= 0 ? good : r.i(1, GOOD_N - 1); h.need = 7; } else if (k == HP_NEST) h.need = foes == 1 ? 2 : 4;
     haps.push_back(h); auto hop = hopsFrom(curSys); bool near = hop[(size_t)s] <= 3 || !m.holder; addNews(k == HP_STRIKE ? m.holder : -1, hapName(h) + ". " + hapDo(h)); if (near) { toast(hapName(h) + ".", k == HP_FEST || k == HP_GLUT || k == HP_CONVOY ? GOLD : BAD); sfx(S_SCAN, 0.4f, 0.8f); } if (k == HP_CONVOY && s == curSys && inSpace) setFloats(); wireT = -9;
 }

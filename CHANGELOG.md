@@ -5,7 +5,9 @@
 The Exchange tells you what a deal comes to
 - The Buy and Sell buttons show the average price of a crate for as many as you are about to trade, and the whole sum in
   brackets. They used to show the price of the first crate only, and a big load could lose money without a warning.
-- Before you sell, you see how much more or less than you paid it brings, in red if it is less.
+- The Sell button has a second line: what you gain or lose on the sale, in green or red, for as many as you are about to sell.
+- Markets are three times as deep. A big ship full of one kind of goods used to lose money almost everywhere, even between two
+  stars of your own. In return a charter takes more trade to win, and a place needs more crates to grow.
 - The best place to sell, the hints and the star map count the same way, and the hint says how many crates are worth taking.
 - Prices hold still while the Exchange is open.
 
