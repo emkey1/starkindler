@@ -98,6 +98,12 @@ A warning shows when something is in the way, and the pulse drive brakes by itse
 
 ### Towns
 
+![The square of a town on each of the eight kinds of world: lush, arid, frozen, volcanic, toxic, prismatic, barren and ocean](docs/worlds.jpg)
+
+| | | |
+| --- | --- | --- |
+| ![A ship on the landing field of a town, beside its gate](docs/gate.jpg) | ![The same place as a village, a town and a great city](docs/growth.jpg) | ![One square, half of it under a dark star and half under a lit one](docs/home.jpg) |
+
 - **Every star has one** on its first world, from a village to a great city, and about half of the other worlds have a hamlet.
   Each kind of world builds in its own way. A marker with its name shows the way, and from space you see its lights. Fly over it
   and press E, and the ship comes down on its landing field.
