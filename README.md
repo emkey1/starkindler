@@ -306,7 +306,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 small     # pictures of every crowded screen at 960 x 600, or at the size you add
     ./build/lin/sk 777 crew      # crew and drones at 16 bases: nobody passes through anything, or gets stuck
     ./build/lin/sk 777 run       # flies the ring run at eight stars, then checks prices
-    ./build/lin/sk 9000 spawn    # nobody starts a journey stuck in a block
+    ./build/lin/sk 9000 spawn    # nobody starts a journey stuck in a block, in a hole or up a tree, and no ship lands on one
     SAVEDIR=dir ./build/lin/sk 1 load   # loads a save made by any earlier version
     ./build/lin/sk 12 gallery    # one picture of every biome
     ./tests/msl_check.sh         # type-checks the Metal shaders without a Mac

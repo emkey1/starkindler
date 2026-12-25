@@ -14,8 +14,13 @@ Space bases
   yours. While you are in it they wait in line, and everywhere else their pilots steer around you.
 - The way out of a base is clear of asteroids.
 
+Coming down
+- A new journey begins on the ground. In about one of four, the ship used to stand among the treetops, on a disc of earth.
+- Your ship no longer settles on top of a tree when you land.
+
 Also
 - From space, a town at night is streets of small lights instead of an orange disc.
+- In space, the names of planets and stars keep out of the goal in the corner, and the name of a base stands beside its arrow.
 - The children in the towns no longer have beards.
 
 ## 1.7

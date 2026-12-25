@@ -19,7 +19,7 @@ check build-browser ./build_web.sh tests; check updater ./tests/update_test.sh; 
 if [ "$1" != quick ]; then
   if [ ! $MAC ]; then # the Mac version's code, played by the bots; two at a time, and the one that measures speed by itself
     native() { mkdir -p $O/save-$1; SAVEDIR=$O/save-$1 ./build/lin/sk $2 $1; }
-    for t in "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "cards 777" "outpost 777" "trade 777" "towns 777" "life 777" "fits 777" "old 777" "bases 777" "dock 777" "leave 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777"; do set -- $t; check "mac-$1" native $1 $2 & while [ $(jobs -rp | wc -l) -ge 2 ]; do sleep 0.2; done; done; wait
+    for t in "spawn 9000" "stars 777" "captains 777" "ships 777" "hits 777" "carry 777" "journeys 777" "updates 777" "cards 777" "outpost 777" "trade 777" "towns 777" "life 777" "fits 777" "old 777" "bases 777" "dock 777" "leave 777" "run 777" "extras 777" "creative 777" "kits 777" "reach 777" "end 777" "intro 777" "ui 1" "looks 777"; do set -- $t; check "mac-$1" native $1 $2 & while [ $(jobs -rp | wc -l) -ge 2 ]; do sleep 0.2; done; done; wait
     check mac-crew native crew 777; check same-worlds ./tests/same_worlds.sh
   fi
   check browser-tests node tests/web_tests.mjs

@@ -116,7 +116,7 @@ public:
     int consolePost = -1, mapSel = -1, craftCat = 0; Slot held; float shake = 0, spawnT = 0; int questDone = 0; float firstRaid = -1; bool everLit = false; int boardedPlanet = -1; vec3 camPos, camFwd{0, 0, -1}, camUp{0, 1, 0}; bool muteHints = false; std::string endText; float endT = 0; int gameSpeed = 1;
     std::vector<BodySpace> spaceBodies;
     // opening, first steps and one-time tips
-    bool skipIntro = false, lampAuto = true; int foes = 1; void setFoes(int v); void prefs(bool write); float foeDmg() const { return foes == 1 ? 0.45f : 1; } // enemies: 0 off, 1 gentle, 2 fierce
+    bool skipIntro = false, lampAuto = true; uint32_t nextSeed = 0; /* which galaxy "New journey" begins in; 0 for one nobody has seen */ int foes = 1; void setFoes(int v); void prefs(bool write); float foeDmg() const { return foes == 1 ? 0.45f : 1; } // enemies: 0 off, 1 gentle, 2 fierce
     std::string killer; float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
