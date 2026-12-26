@@ -177,6 +177,8 @@ a cold dock, and three old houses that want its charter. You are the fourth.
 - **Buy and sell.** Every base has an Exchange (press T there). It makes one of six goods, which is cheap there, and is short of
   another. For each good it shows the best place to sell, how far that is, and what you would make. Prices move with what people
   bring. A blue ring marks the way, and warping costs nothing now. Ships carry 16 to 64 crates, and the shipwright sells Cargo Pods.
+- **Look at prices from anywhere.** On the star map, press P: what your cargo brings at every star, where each kind of goods is
+  cheap and where they pay most, and the best trades for the size of your hold.
 - **Charters.** Every sale wins you a part of that star's trade. More than half of it wins the charter, which pays you by the minute.
   The other houses bid for charters, yours among them, and you hear of it in time to do something. You can also fly ahead of the
   light and kindle a star yourself, for a good start there.

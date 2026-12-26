@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.5
+
+Prices on the star map
+- The star map has a Prices button, or press P. "Your cargo" shows what your load brings at every star, and what you gain or
+  lose there. Pick a kind of goods to see where it is cheap and where they pay most.
+- "Best trades" goes through every pair of stars for you: what to buy, how much, where to sell it, and what it earns, for the
+  size of your hold and the money you have. Click one to see it on the map, and let the blue ring lead you there.
+- All of it counts for a load your size, not for a single crate.
+
 ## 1.7.4
 
 The sea stands at one level
