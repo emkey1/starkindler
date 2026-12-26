@@ -203,7 +203,7 @@ void Planet::buildPoi(const Poi& p, uint32_t s) {
 void Planet::genChunk(int cx, int cz, uint8_t* b) const {
     memset(b, 0, CS * CS * WH); if (station) { auto it = stamps.find(cz * NC + cx); if (it != stamps.end()) for (auto& s : it->second) b[s.first] = s.second; return; } int ox = cx * CS, oz = cz * CS; float hh[CS][CS], mx = 0;
     for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { hh[z][x] = surf((float)(ox + x), (float)(oz + z)); mx = std::max(mx, hh[z][x]); }
-    int top = std::min(WH - 1, (int)(mx + over * 1.5f + 2)); if (island > 0) top = std::max(top, SEA + 56); int gyN = top / 4 + 2;
+    int top = std::min(WH - 1, (int)(mx + over * 1.5f + 2)); if (island > 0) top = std::max(top, SEA + 56); if (biome != BARREN) top = std::max(top, SEA); /* the sea stands at one height, however deep the ground under it lies */ int gyN = top / 4 + 2;
     static thread_local float G[4][34][5][5];
     for (int k = 0; k < 4; k++) { if ((k == 0 && over <= 0) || (k == 3 && island <= 0)) { memset(G[k], 0, sizeof G[k]); continue; } for (int gy = 0; gy < gyN; gy++) for (int gz = 0; gz < 5; gz++) for (int gx = 0; gx < 5; gx++) G[k][gy][gz][gx] = lattice(k, cx * 4 + gx, gy, cz * 4 + gz); }
     Rng r(hash2(cx, cz, seed + 333));
@@ -215,7 +215,8 @@ void Planet::genChunk(int cx, int cz, uint8_t* b) const {
             for (int k = 0; k < 4; k++) { auto& Q = G[k]; g[k] = lerp(lerp(lerp(Q[gy][gz][gx], Q[gy][gz][gx + 1], fx), lerp(Q[gy][gz + 1][gx], Q[gy][gz + 1][gx + 1], fx), fz), lerp(lerp(Q[gy + 1][gz][gx], Q[gy + 1][gz][gx + 1], fx), lerp(Q[gy + 1][gz + 1][gx], Q[gy + 1][gz + 1][gx + 1], fx), fz), t); }
             uint8_t& q = b[idx(x, y, z)];
             if (y == 0) { q = B_BEDROCK; continue; }
-            if (!solidAt(h, ox + x, y, oz + z, g)) { depth = 0; if (sky && y <= SEA && biome != BARREN) q = (frozenSea && y == SEA) ? B_ICE : B_WATER; continue; }
+            // A ravine that opens a cave to the sky is dry like the rest of the cave: water in it would stand there like a wall. Under the sea no cave comes near the top, so nothing leaks. And the sea goes on under floating islands
+            if (!solidAt(h, ox + x, y, oz + z, g)) { depth = 0; if (y <= SEA && h < SEA + 3 && (sky || (float)y > h - 4) && biome != BARREN) q = (frozenSea && y == SEA) ? B_ICE : B_WATER; continue; }
             sky = false; depth++;
             bool beach = h < SEA + 2.4f && biome != BARREN; float band = gnoise2((ox + x) / 32.0f, (oz + z) / 32.0f, 32, seed + 41) * 3 + y;
             if (depth == 1) q = beach ? B_SAND : (steep && y > SEA + 3 && biome != BARREN) ? B_STONE : (biome == ARID && h < SEA + 20) ? B_SAND : y > snowLine ? B_SNOW : B_TOP;

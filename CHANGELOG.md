@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.4
+
+The sea stands at one level
+- Deep water used to follow the ground in steps, with dry holes and walls of water in between. Now it is level, on every world,
+  and it goes on under floating islands. Open caves on land are dry inside, instead of holding water like a wall.
+- Dig under water, and the water runs in.
+- Over open sea, the ship says that there is only water to land on.
+
 ## 1.7.3
 
 The Craft list shows how many you have
