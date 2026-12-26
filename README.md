@@ -228,6 +228,9 @@ disk, and works from any web server. It needs a keyboard, a mouse or trackpad, a
 - **A journey can move between the two.** In the browser, "Save file" on the Journeys screen or in the pause menu hands you the
   journey as a file. On the Mac, "Show in Finder" on the Journeys screen does. "Open a save file" on the same screen adds a
   journey from a file, or from a zip with one in it, to the ones you have.
+- **What is counted.** At that address, and nowhere else, the page tells [GoatCounter](https://www.goatcounter.com/) that somebody
+  opened it, started to play, and was still playing after ten minutes and after an hour. GoatCounter
+  also notes the kind of browser, the country and the page you came from. No cookies, no name, and nothing about your journey. Open the page once with `#nocount` at the end of its address, and that browser is left out.
 
 ## Build
 

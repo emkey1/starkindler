@@ -84,7 +84,7 @@ for (let i = 0; i < 26; i++) KEYS["Key" + String.fromCharCode(65 + i)] = 65 + i;
 
 // How many people play, and nothing about who: GoatCounter keeps no cookies and no addresses. Only at the game's own address, never in a copy of the page, and not in a browser that has once
 // opened the page with #nocount behind it (#count takes that back). COUNTER is the name of the site at goatcounter.com; without one, nothing is counted.
-const COUNTER = "";
+const COUNTER = "starkindler";
 function tally(back) {
   let off = !COUNTER || location.hostname !== "emkey1.github.io" || window !== window.top || navigator.webdriver; try { if (location.hash === "#nocount") localStorage.setItem("starkindler-nocount", "1"); if (location.hash === "#count") localStorage.removeItem("starkindler-nocount"); off ||= !!localStorage.getItem("starkindler-nocount"); } catch {}
   const tell = (what, event) => { if (off) return; const q = new URLSearchParams({ p: what, t: "Starkindler", rnd: Math.random().toString(36).slice(2, 8) }); if (event) q.set("e", "true"); else if (document.referrer) q.set("r", document.referrer); new Image().src = `https://${COUNTER}.goatcounter.com/count?${q}`; };
