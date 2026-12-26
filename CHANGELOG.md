@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.6
+
+The Exchange warns you before a bad buy
+- The Buy button has a second line, like the Sell button: "Resale +960" in green is what you would earn on that load at the best
+  star for it, and "Loses 300 anywhere" in red means that no star pays what you are about to spend.
+- Point at the button to see which star that is, and how far away. "Best place to sell" shows the same one.
+
 ## 1.7.5
 
 Prices on the star map

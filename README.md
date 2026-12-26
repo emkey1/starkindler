@@ -175,7 +175,8 @@ The light travels out from the Heart, one star every few minutes. Every star it 
 a cold dock, and three old houses that want its charter. You are the fourth.
 
 - **Buy and sell.** Every base has an Exchange (press T there). It makes one of six goods, which is cheap there, and is short of
-  another. For each good it shows the best place to sell, how far that is, and what you would make. Prices move with what people
+  another. For each good it shows the best place to sell, how far that is, and what you would make, and the Buy button warns you
+  when no star pays what a load costs. Prices move with what people
   bring. A blue ring marks the way, and warping costs nothing now. Ships carry 16 to 64 crates, and the shipwright sells Cargo Pods.
 - **Look at prices from anywhere.** On the star map, press P: what your cargo brings at every star, where each kind of goods is
   cheap and where they pay most, and the best trades for the size of your hold.
