@@ -713,6 +713,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 #include "holdings.inc"
 #include "doorstep.inc"
 #include "overlap.inc"
+#include "windows.inc"
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "run") return runtest((uint32_t)atoi(v[1]));
@@ -894,6 +895,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "quest") return questtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "doorstep") return doorsteptest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "overlap") return overlaptest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "windows") return windowstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "market") return markettest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "places") return placestest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "log") return logtest((uint32_t)atoi(v[1]));

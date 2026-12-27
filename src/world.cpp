@@ -135,6 +135,10 @@ void World::mesh(const Job& j, Done& d) {
     flood(sky);
     for (size_t i = 0; i < N; i++) if (uint8_t l = BLOCKS[reg[i]].light) { blk[i] = l; q.push_back((int)i); }
     flood(blk);
+    static thread_local std::vector<uint8_t> view; view.resize(N); // which sides of a window you can see out of: the ones with less of the sky than the side across from them. Only windows have an entry
+    auto roofed = [&](int i, int x, int z, int y, int f) { int n = 0, sx = FN[f][2], sz = FN[f][0]; for (int t = -3; t <= 3; t++) for (int k = 1; k <= 3; k++) { int dx = FN[f][0] * k + sx * t, dz = FN[f][2] * k + sz * t; if (isOpaque(reg[i + dz * W + dx])) break; n += y < low[(z + dz) * W + x + dx]; } return n; }; // under a stairwell to the roof it is as bright as in the street, but there is a ceiling beside it
+    for (int y = 0; y < H; y++) for (int z = CS - 1; z <= 2 * CS; z++) for (int x = CS - 1; x <= 2 * CS; x++) { int i = I(x, y, z); if (!isWindow(reg[i])) continue; view[i] = 0;
+        for (int f : {0, 1, 4, 5}) { int a = i + DI[f], c = i + DI[f ^ 1]; if (isOpaque(reg[a]) || isOpaque(reg[c]) || !(sky[a] != sky[c] ? sky[a] < sky[c] : roofed(i, x, z, y, f) > roofed(i, x, z, y, f ^ 1))) continue; view[i] |= (uint8_t)(1 << f); sky[i] = std::max(sky[i], (uint8_t)(sky[c] - 1)); blk[i] = std::max(blk[i], (uint8_t)std::max(0, std::max(blk[a], blk[c]) - 1)); } } // some light for the wall around the pane
     static thread_local std::vector<TVert> vo, vc, vw, vod, vcd; vo.clear(); vc.clear(); vw.clear(); vod.clear(); vcd.clear(); float mn = WH, mxy = 0; const Planet* P = j.planet; bool lava = P->lava;
     for (int y = 0; y < H; y++) for (int z = CS; z < 2 * CS; z++) for (int x = CS; x < 2 * CS; x++) {
         int i = I(x, y, z); uint8_t b = reg[i]; if (!b) continue; const BlockDef& B = BLOCKS[b]; int lx = x - CS, lz = z - CS, wx = j.cx * CS + lx, wz = j.cz * CS + lz; uint32_t hs = hash3(wx, y, wz, 77); auto all = [&] { return vo.size() + vc.size() + vw.size() + vod.size() + vcd.size(); }; size_t before = all();
@@ -154,7 +158,7 @@ void World::mesh(const Job& j, Done& d) {
             if (b == B_TOP || b == B_LEAF || b == B_LEAF2 || b == B_SAND || b == B_SNOW) { float n = gnoise2(wx / 16.0f, wz / 16.0f, 64, 4242) * 0.5f + gnoise2(wx / 64.0f, wz / 64.0f, 16, 4243) * 0.6f; float k = b == B_TOP ? 0.10f : 0.05f; tr *= 1 - k * 0.6f + n * k; tg *= 1 - k * 0.5f; tb *= 1 - k * 0.6f - n * k; }
             uint8_t R = (uint8_t)(sat(tr) * 255), G = (uint8_t)(sat(tg) * 255), Bc = (uint8_t)(sat(tb) * 255);
             for (int f = 0; f < 6; f++) {
-                int ny = y + FN[f][1]; if (ny < 0) continue; int o = i + DI[f]; uint8_t nb = ny >= H ? (uint8_t)B_AIR : reg[o]; if (isOpaque(nb) || (cut && nb == b)) continue;
+                int ny = y + FN[f][1]; if (ny < 0) continue; int o = i + DI[f]; uint8_t nb = ny >= H ? (uint8_t)B_AIR : reg[o]; bool inner = isWindow(b) && (view[i] >> f & 1), reveal = isWindow(nb) && view[o] && !(isWindow(b) && view[i]); if ((isOpaque(nb) && !reveal) || (cut && nb == b)) continue; // reveal: the thickness of the wall, seen through the window in it
                 int ax = f / 2, ua = ax == 0 ? 2 : 0, va = ax == 1 ? 2 : 1; int st[3] = {1, W * W, W}; int ao[4], sl[4], bl[4];
                 for (int c = 0; c < 4; c++) {
                     if (ny >= H) { ao[c] = 3; sl[c] = 15 * 16; bl[c] = 0; continue; }
@@ -162,8 +166,8 @@ void World::mesh(const Job& j, Done& d) {
                     bool vu = okv(ua, du), vv = okv(va, dv); int A = o + du * st[ua], C = o + dv * st[va], E = o + du * st[ua] + dv * st[va]; bool oa = vu && isOpaque(reg[A]), oc = vv && isOpaque(reg[C]), oe = vu && vv && isOpaque(reg[E]);
                     ao[c] = (oa && oc) ? 0 : 3 - oa - oc - oe; int s = sky[o], l = blk[o], n = 1; if (vu && !oa) { s += sky[A]; l += blk[A]; n++; } if (vv && !oc) { s += sky[C]; l += blk[C]; n++; } if (vu && vv && !oe && !(oa && oc)) { s += sky[E]; l += blk[E]; n++; } sl[c] = s * 16 / n; bl[c] = l * 16 / n;
                 }
-                bool dark = sl[0] + 8 < 16 && sl[1] + 8 < 16 && sl[2] + 8 < 16 && sl[3] + 8 < 16; auto& out = cut ? (dark ? vcd : vc) : (dark ? vod : vo); static const uint8_t AO[4] = {70, 135, 198, 255}; uint8_t tx = f == 2 ? B.top : f == 3 ? B.bottom : B.side; int rot = (ao[0] + ao[2] < ao[1] + ao[3]) ? 1 : 0;
-                for (int c0 = 0; c0 < 4; c0++) { int c = (c0 + rot) & 3; TVert t; t.x = (int16_t)((lx + FC[f][c][0]) * 32); t.y = (int16_t)((y + FC[f][c][1]) * 32); t.z = (int16_t)((lz + FC[f][c][2]) * 32); t.n = (uint8_t)f; t.ao = AO[ao[c]]; t.u = FUV[c][0]; t.v = FUV[c][1]; t.layer = tx; t.emis = B.emis; t.r = R; t.g = G; t.b = Bc; t.light = (uint8_t)(std::min(15, (sl[c] + 8) / 16) << 4 | std::min(15, (bl[c] + 8) / 16)); out.push_back(t); }
+                bool dark = sl[0] + 8 < 16 && sl[1] + 8 < 16 && sl[2] + 8 < 16 && sl[3] + 8 < 16; auto& out = inner ? vcd : reveal ? vod : cut ? (dark ? vcd : vc) : (dark ? vod : vo); /* both only matter from indoors, so only nearby */ static const uint8_t AO[4] = {70, 135, 198, 255}; uint8_t tx = inner ? (uint8_t)TX_WINDOW_IN : f == 2 ? B.top : f == 3 ? B.bottom : B.side; int rot = (ao[0] + ao[2] < ao[1] + ao[3]) ? 1 : 0;
+                for (int c0 = 0; c0 < 4; c0++) { int c = (c0 + rot) & 3; TVert t; t.x = (int16_t)((lx + FC[f][c][0]) * 32); t.y = (int16_t)((y + FC[f][c][1]) * 32); t.z = (int16_t)((lz + FC[f][c][2]) * 32); t.n = (uint8_t)f; t.ao = AO[ao[c]]; t.u = FUV[c][0]; t.v = FUV[c][1]; t.layer = tx; t.emis = inner ? 0 : B.emis; t.r = R; t.g = G; t.b = Bc; t.light = (uint8_t)(std::min(15, (sl[c] + 8) / 16) << 4 | std::min(15, (bl[c] + 8) / 16)); out.push_back(t); }
             }
         }
         if (all() != before) { mn = std::min(mn, (float)y); mxy = std::max(mxy, y + 1.2f); }
