@@ -851,6 +851,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "load") return loadtest();
     if (c > 2 && std::string(v[2]) == "gadgets") return gadgettest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "reels") return reeltest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "trips") return triptest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "log") return logtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "gadgetshots") return gadgetshots((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "extras") return extras((uint32_t)atoi(v[1]));

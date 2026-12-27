@@ -41,6 +41,12 @@ A log, on K
 - K opens the Log: finished tasks and what happened to you, the newest first, with how long ago. It can show the finished tasks
   alone. It is saved with the journey and keeps the last 200.
 
+The ring keeps to where you are going
+- On a trip of several warps, buying, selling or taking an errand at a stop on the way could move the blue ring or put it out. It
+  now stays until you arrive, or until you have sold what you were taking there.
+- When you have sold something and still carry more, the ring goes on to where the rest sells best. It used to stay out.
+- Pick a trade under Best trades that starts at another star, and the ring takes you there, and then to where it sells.
+
 ## 1.7.6
 
 The Exchange warns you before a bad buy
