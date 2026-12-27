@@ -338,6 +338,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 towns     # 240 towns: every door has a way to the square and the landing field, and growing moves no house
     ./build/lin/sk 777 life      # days in a town: into every house, talk, errands, growth, buying a house, a star that goes out
     ./build/lin/sk 42 townposter 0 5   # a picture of a city on a green world (add time of day, height, distance, heading, pitch)
+    ./build/lin/sk 777 factorypay  # what four Presses earn, for each trade good
     ./build/lin/sk 777 warsim    # simulated players of three kinds: how long the trade war takes them (HOURS=20)
     ./build/lin/sk 777 flywar 1 10   # a bot flies trade routes for ten minutes, with gentle enemies
     ./build/lin/sk 777 fits      # no words run out of their panel or over each other, on any screen, in five window sizes
