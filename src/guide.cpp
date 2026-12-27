@@ -19,7 +19,7 @@ std::string Game::starState(int i) const {
 
 // ---- which one next --------------------------------------------------------------------------------------------------------------
 int Game::nextStar() const { // the star you chose on the map, or else the one you are at, or else the nearest you can reach
-    if (stars.empty() || won > 0) return -1; /* the Heart lights the rest */ if (have(I_HEART) && !stars[0].lit) return 0; if (course >= 0 && course < (int)stars.size() && !stars[(size_t)course].lit) return course; if (!stars[(size_t)curSys].lit && curSys) return curSys;
+    if (stars.empty() || won > 0) return -1; /* the Heart lights the rest */ if ((creative || owned(I_HEART)) && !stars[0].lit) return 0; if (course >= 0 && course < (int)stars.size() && !stars[(size_t)course].lit) return course; if (!stars[(size_t)curSys].lit && curSys) return curSys;
     int best = -1; float bc = 1e9f; for (int i = 1; i < (int)stars.size(); i++) { const StarSys& s = stars[(size_t)i]; if (s.lit || i == curSys) continue; float c = hypotf(s.pos.x - stars[(size_t)curSys].pos.x, s.pos.y - stars[(size_t)curSys].pos.y) + (s.hush >= 1 ? 0.30f : 0) + (canReach(curSys, i) ? 0 : 5) + (captainFor(i) ? 0.6f : 0); if (c < bc) { bc = c; best = i; } } return best;
 }
 std::vector<int> Game::routeTo(int t) const { // the stars to warp through to get there, the last one being the star itself; fewest warps first

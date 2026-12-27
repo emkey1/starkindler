@@ -32,6 +32,13 @@ The trading tools cost more, and keep a part of your profit
 - What they cost is said before you pay. Every forecast has their part taken off, and the Exchange shows it before you sell.
 - If you knew them already you keep them. They start paused, and keep nothing until you turn them on.
 
+A Quest tab
+- The Heartseed has moved from the Ship tab to a Quest tab under Craft. You can only have one at a time, and Shift-click no longer
+  makes more. If you lose it you can grow another. Once you have it, the tab says where to take it, also when it is in the Vault.
+- When the Heart is lit, the Quest tab goes away, since nothing more needs a Heartseed. A second Spire at the Heart used to ask for
+  another one. Now it takes 4 Ember, as at any lit star.
+- With a full pack and no Vault in reach, growing the Heartseed waits instead of losing it.
+
 ## 1.8.1
 
 No more free money at one counter

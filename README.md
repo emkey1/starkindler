@@ -195,7 +195,7 @@ Factories go on while you are away, at the pace they had when you left, until th
 3. **The Hush spreads** from three dark stars along the lines on the star map, a little every minute. Lit stars slow it.
    It raids what you have lit. If you are there you fight; if you are not, turrets, pylons and power decide it.
 4. **Each kind of world hides one exotic.** Three of any exotic make a Warp Cell. Five each of five kinds,
-   plus the right research, grow the **Heartseed**.
+   plus the right research, grow the **Heartseed**, under Quest in the Craft list. One is all you need.
 5. **Kindle the Heart** at the galactic core, where the largest city of all stands empty, and the dark is over. Lose every light while the dark covers the map, and you are.
    On Normal, a galaxy you ignore lasts about two hours.
 6. **Then comes the trade war**, and it has no end.
