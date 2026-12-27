@@ -46,6 +46,10 @@ A Quest tab
   another one. Now it takes 4 Ember, as at any lit star.
 - With a full pack and no Vault in reach, growing the Heartseed waits instead of losing it.
 
+Water you can see
+- Water at the bottom of a hole looked like dark ground, and shallow sea like wet sand, most of all from right above and at night. It
+  takes the same light as the ground now, from your lamp too, and ripples run over it.
+
 ## 1.8.1
 
 No more free money at one counter

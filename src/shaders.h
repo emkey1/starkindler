@@ -130,7 +130,7 @@ vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) {
     float lr = length(wp) / max(F.lamp.w, 0.1); L += F.lamp.rgb * max(1.0 - lr, 0.0) * (0.45 + 0.55 * max(dot(n, -normalize(wp)), 0.0)) * (0.4 + 0.6 * ao);
     return L + 0.010;
 }
-vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float sh) {
+vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
     vec3 w = wp + F.camPos.xyz; float t = F.camPos.w;
     vec3 v = normalize(wp);
     float a = vnoise(vec3(w.xz * 0.55 + vec2(t * 0.35, t * 0.2), t * 0.3)), b = vnoise(vec3(w.xz * 0.9 - vec2(t * 0.3, t * 0.42), t * 0.4 + 9.0));
@@ -143,6 +143,12 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float sh) {
     vec3 r = reflect(v, n); r.y = abs(r.y);
     vec3 body = F.water.rgb * (F.sunCol.rgb * 0.45 * max(F.sunDir.y, 0.0) * mix(1.0, sh, 0.5) + F.ambCol.rgb * 0.8 + 0.01) * (sky * sky);
     vec3 spec = F.sunCol.rgb * pow(max(dot(r, F.sunDir.xyz), 0.0), 220.0) * 5.0 * sh * sky;
+    // seen from right above, clear water reflects next to nothing: whatever lights the ground lights it too, and ripples run over it, so that a puddle in a hole never passes for dark ground
+    vec3 L = lightAt(FA n0, wp, sky, blk, 1.0, sh); body = max(body, F.water.rgb * L * 0.9);
+    if (n0.y > 0.5) {
+        float c = vnoise(vec3(w.xz * 2.3 + vec2(t * 0.25, -t * 0.2), t * 0.45)), d = vnoise(vec3(w.xz * 3.1 - vec2(t * 0.2, t * 0.3), t * 0.4 + 5.0));
+        float line = smoothstep(0.10, 0.0, abs(c - d)); body += (F.water.rgb * 1.1 + 0.02 + line * 0.09) * L * max(1.0 - length(wp) / 28.0, 0.0);
+    }
     return mix(body, skyBase(FA r) * (0.2 + 0.8 * sky), fr * 0.85) + spec;
 }
 float waterAlpha(FP vec3 wp) { if (F.water.w > 1.0) return 1.0; float f = pow(1.0 - abs(normalize(wp).y), 3.0); return mix(F.water.w, 0.97, f); }
@@ -206,7 +212,7 @@ static const char* GL_TERRAIN_FS = V(
 static const char* GL_WATER_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
     uniform sampler2DShadow shm;
-    void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(wp, nrm, lit.x, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
+    void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
 static const char* GL_ENTITY_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec4 ne; layout(location = 2) in vec4 c;
     out vec3 wp; out vec3 nrm; out vec4 col; out float em;
@@ -227,7 +233,7 @@ static const char* GL_FAR_FS = V(
     void main() {
         if (length(wp.xz) < F.misc.y) discard;
         vec3 n = normalize(nrm), al = col.rgb; al *= al;
-        vec3 c = em > 0.5 ? waterShade(wp, vec3(0, 1, 0), 1.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
+        vec3 c = em > 0.5 ? waterShade(wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
         if (em > 0.02 && em < 0.5) { vec3 g = floor((wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
         o = vec4(applyFog(c, wp), 1.0);
     });
@@ -316,7 +322,7 @@ fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], co
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]]) {
-    float sh = shadowAt(F, shm, i.wp, i.nrm); vec3 c = waterShade(F, i.wp, i.nrm, i.lit.x, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
+    float sh = shadowAt(F, shm, i.wp, i.nrm); vec3 c = waterShade(F, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
 }
 vertex vec4 sh_terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
     const device TVert& v = V[id]; return F.shadowVP * vec4(vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz, 1.0);
@@ -339,7 +345,7 @@ fragment vec4 xray_fs(EOut i [[stage_in]], constant DrawT& D [[buffer(2)]]) { re
 fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]]) {
     if (length(i.wp.xz) < F.misc.y) discard_fragment();
     vec3 n = normalize(i.nrm), al = i.col.rgb; al *= al;
-    vec3 c = i.em > 0.5 ? waterShade(F, i.wp, vec3(0, 1, 0), 1.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
+    vec3 c = i.em > 0.5 ? waterShade(F, i.wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
     if (i.em > 0.02 && i.em < 0.5) { vec3 g = floor((i.wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (i.em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
