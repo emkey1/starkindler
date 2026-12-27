@@ -694,6 +694,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 }
 #include "gadgets.inc"
 #include "reels.inc"
+#include "market.inc"
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "run") return runtest((uint32_t)atoi(v[1]));
@@ -855,6 +856,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "gadgets") return gadgettest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "reels") return reeltest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "trips") return triptest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "market") return markettest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "log") return logtest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "gadgetshots") return gadgetshots((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "extras") return extras((uint32_t)atoi(v[1]));

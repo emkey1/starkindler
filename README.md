@@ -315,6 +315,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 reels     # every scene, and when each of them plays
     ./build/lin/sk 777 log       # how long messages stay, what goes into the log, and that a save keeps it
     ./build/lin/sk 777 trips     # trips of several warps: the ring stays on where you are going
+    ./build/lin/sk 777 market    # nobody gets rich by buying and selling at one counter
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving

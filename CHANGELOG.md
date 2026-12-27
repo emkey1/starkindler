@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1
+
+No more free money at one counter
+- With the Sharp eye card, buying crates and selling them back at the same base made a profit, as often as you liked. What you
+  bought at a counter now goes back there for what it cost and no more, less the broker's fee. Sharp eye works as before on
+  everything you buy, and on everything you sell that came from somewhere else.
+- Selling crates back where you bought them no longer counts for a season's goal, and no longer clears a glut.
+
 ## 1.8.0
 
 Light at work: build things that do something
