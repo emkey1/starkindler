@@ -18,6 +18,13 @@ Light at work: build things that do something
   lamps when Shades come.
 - A machine that its wire has switched off takes no power, and the outpost's numbers leave it out.
 
+A trader has things to learn
+- Research has a Trader branch, once the trade war is on. What used to be free is something you earn now: the Resale Ledger (250
+  Lumen) for the forecast on the Buy button, the Market Wire (400) for prices on the star map, and the Route Finder (1,200) for
+  Best trades. You can learn each of them where you miss it. Journeys under way need to learn them as well.
+- Everybody still sees what a deal comes to, what a sale gains or loses, the best place to sell, and the red warning on a load that
+  no star pays enough for.
+
 ## 1.7.6
 
 The Exchange warns you before a bad buy

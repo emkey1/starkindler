@@ -9,7 +9,7 @@ struct Slot { uint8_t item = 0; int n = 0; };
 constexpr int INV = 36, HOT = 9, STACK = 99;
 
 struct Tech { const char* name; const char* desc; int cost; int pre; int branch; }; // branch 0 explorer, 1 builder, 2 warden
-enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TE_MOVE, TECH_N }; constexpr int TECH_FIRST = 14; // how many there were at first: see serialize
+enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TE_MOVE, TE_WIRE, TE_LEDGER, TE_ROUTES, TECH_N }; constexpr int TECH_FIRST = 14; // how many there were at first: see serialize
 extern const Tech TECHS[TECH_N];
 
 struct StarSys {
@@ -172,6 +172,7 @@ public:
     void drawBases(Scene& s); void drawBase(Scene& s, const SpaceBase& B); void drawInside(Scene& s); void addPerson(ModelBatch& b, vec3 at, float yaw, int look, float sky); void addShipIn(ModelBatch& b, const mat4& m, float sky, float glow, int paint, int kind = 0); void uiShip();
     // the second act, once the Heart burns: trade, the houses and their charters. See houses.cpp
     mutable std::vector<int> madeAt; mutable uint32_t madeFor = 0; std::vector<Market> markets; std::vector<Hauler> haulers; std::array<Rival, HOUSE_N> rivals; float rivalT = 0, bidT = 420, feudT = 5400; std::vector<News> news; std::array<int, GOOD_N> hold{}, paidFor{}, local{}; int localSys = -1, lotSize = 2, sentCrates = 0, turnover = 0, relit = 0; float warT = 0, relightT = 0, lampT = 0, slice = 0, ambush = -1, wireT = -9; bool tripAuto = false, afterNext = false; Quest advice;
+    bool sees(int t) const { return creative || tech[(size_t)t]; } /* what a trader has to learn first: prices from afar, what a load will earn, the best trades */ int browsing() const { return sees(TE_WIRE) ? browse : -1; } int browseFirst() const; float learnBox(int t, float x, float y, float w);
     bool act2() const { return won > 0 && !markets.empty(); } void beginTrade(); void startAfter(); void stepTrade(float dt); void tradeMinute(); void relight(int sys, int by = -1); void addNews(int house, const std::string& t, bool say = false);
     bool openPort(int s) const { return s >= 0 && (stars[(size_t)s].lit || stars[(size_t)s].hush < 1); } bool atExchange() const { return act2() && docked() && planet.station == 1; } int makes(int s) const, wants(int s) const; float restStock(int s, int g) const, depthOf(int s, int g) const, unitPrice(int s, int g) const, brokerFee(int s) const; int forSale(int s, int g) const, roomFor(int s, int g) const, quote(int s, int g, int n, bool buy) const;
     int holdMax() const, holdOf(int kind) const, holdUsed() const; int buyGoods(int g, int n), sellGoods(int g, int n); void sellAll(); float wins(int s, float v) const; float shareGain(int s, float v) const; float deliver(int s, float v); void push(int s, int house, float x); void settle(int s); int charters(int house) const; int chartersNeeded() const { return ((int)stars.size() - 1) / 2 + 1; } int giftCost(int s) const; bool giveGift();

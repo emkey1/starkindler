@@ -9,6 +9,7 @@ const Tech TECHS[TECH_N] = {
     {"Hungry Drills", "Extractors work 60% faster.", 50, -1, 1}, {"Beam Focus", "Mine 80% faster.", 45, -1, 1}, {"Solar Weave", "Solar Arrays supply 5 power instead of 3.", 70, TE_REFINE, 1},
     {"Warding", "Unlocks the Ward Pylon.", 80, TE_LANCE, 2}, {"Overcharge", "Turrets hit 80% harder.", 90, TE_LANCE, 2}, {"Resonant Spires", "Spires take half damage, and lit stars resist raids.", 120, TE_WARD, 2},
     {"Beam Lance", "Your beam hits Shades twice as hard.", 50, -1, 2}, {"Pulse Drive", "Your ship flies 50% faster everywhere.", 70, TE_SCAN, 0}, {"Moving Light", "Unlocks Pushers, Lifts and Launch Pads.", 60, -1, 1},
+    {"Market Wire", "Prices of every star, on the star map.", 400, -1, 3}, {"Resale Ledger", "The Buy button says what a load will earn.", 250, -1, 3}, {"Route Finder", "Finds the best trades between all the stars.", 1200, TE_WIRE, 3},
 };
 static const char* LORE[] = {
     "We counted nine thousand stars. Then we counted again, and there were fewer.", "The Hush is not dark. Dark is only the shape it leaves.", "A Spire does not make light. It reminds the star how.",
