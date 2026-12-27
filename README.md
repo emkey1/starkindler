@@ -43,6 +43,7 @@ Press **?** at any time for a guide to every key.
 | V | In flight: cockpit view |
 | J | Codex |
 | K | Log: what you finished, and what happened, newest first |
+| O | Your places: your houses, your own star bases and your Spires, how far each is, and a button that points you there |
 | H, L | Use a Medgel, helmet lamp |
 | Esc | Pause, settings, save |
 | Cmd+Ctrl+F | Full screen |
@@ -325,6 +326,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 gadgets   # wires, switches, Pushers, Lifts, Launch Pads, and what Shades do to them
     ./build/lin/sk 777 reels     # every scene, and when each of them plays
     ./build/lin/sk 777 log       # how long messages stay, what goes into the log, and that a save keeps it
+    ./build/lin/sk 777 places    # your houses, bases and Spires listed from anywhere, and every button that takes you to one
     ./build/lin/sk 777 trips     # trips of several warps: the ring stays on where you are going
     ./build/lin/sk 777 factory   # belts, Loaders, Harvesters and the Press: nothing is lost or made on the way
     ./build/lin/sk 777 market    # nobody gets rich by buying and selling at one counter
@@ -374,6 +376,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/blocks.*` | Blocks, items, recipes, texture and icon painter |
 | `src/game.*` | Rules: player, ship, creatures, outposts, galaxy, the Hush, goals |
 | `src/factory.cpp` | Belts, Harvesters, Loaders and the Press |
+| `src/holdings.cpp` | Your places: what is yours, where it is and how to get there |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
 | `src/reels.cpp` | The scenes: the stars going out, the Heart, the trade part and Creative |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
