@@ -104,11 +104,14 @@ void World::set(int x, int y, int z, uint8_t v, bool record) {
 int World::groundY(float x, float z, int from) const { int ix = (int)floorf(x), iz = (int)floorf(z); if (planet && !chunks[(size_t)((wrapi(iz) / CS) * NC + wrapi(ix) / CS)].data) return planet->topSolid(ix, iz) + 1; // not streamed in yet: ask the generator
     for (int y = std::min(from, WH - 1); y > 0; y--) if (solid(ix, y, iz)) return y + 1; return 1; }
 int World::lightAt(int x, int y, int z) const { for (int k = y + 1; k < WH; k++) if (isOpaque(get(x, k, z))) return 0; return 1; }
+static bool touches(uint8_t b, vec3 o, vec3 d, float from, float to) { // whether a ray meets a thin thing on its way through that cell, rather than passing over it
+    if (b == B_LEVER || b == B_BUTTON) return true; for (int k = 0; k <= 8; k++) { vec3 q = o + d * (from + (to - from) * (float)k / 8); if (q.y < 0.28f || (b == B_WIRE && fabsf(q.x - 0.5f) < 0.2f && fabsf(q.z - 0.5f) < 0.2f)) return true; } return false;
+}
 RayHit World::raycast(vec3 o, vec3 d, float maxD, bool plants) const {
     RayHit h; ivec3 p{(int)floorf(o.x), (int)floorf(o.y), (int)floorf(o.z)}; int st[3]; float tm[3], td[3]; const float* O = &o.x; const float* D = &d.x; int* P = &p.x;
     for (int k = 0; k < 3; k++) { st[k] = D[k] > 0 ? 1 : -1; td[k] = D[k] != 0 ? fabsf(1 / D[k]) : 1e9f; tm[k] = D[k] != 0 ? (D[k] > 0 ? P[k] + 1 - O[k] : O[k] - P[k]) * td[k] : 1e9f; }
     ivec3 n; float t = 0;
-    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b)))) { h.hit = true; h.p = p; h.n = n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
+    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b) || (isThin(b) && touches(b, o - vec3((float)p.x, (float)p.y, (float)p.z), d, t, std::min(tm[0], std::min(tm[1], tm[2]))))))) { h.hit = true; h.p = p; h.n = n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
     return h;
 }
 
@@ -135,6 +138,7 @@ void World::mesh(const Job& j, Done& d) {
         if (B.flags & BF_PLANT) {
             float ox = ((hs & 15) - 7.5f) * 0.35f, oz = (((hs >> 4) & 15) - 7.5f) * 0.35f; uint8_t li = (uint8_t)(sky[i] << 4 | blk[i]), t = (uint8_t)(225 + (hs >> 8) % 30); float h = 0.85f + ((hs >> 12) & 7) * 0.04f;
             for (int k = 0; k < 2; k++) for (int c = 0; c < 4; c++) { float u = (c == 0 || c == 3) ? 0.1f : 0.9f, v = c < 2 ? 0 : h; TVert t4; t4.x = (int16_t)((lx + u) * 32 + ox); t4.y = (int16_t)((y + v) * 32); t4.z = (int16_t)((lz + (k ? 1 - u : u)) * 32 + oz); t4.n = 6; t4.ao = c < 2 ? 190 : 255; t4.u = FUV[c][0]; t4.v = FUV[c][1]; t4.layer = B.side; t4.emis = B.emis; t4.r = t4.g = t4.b = t; t4.light = li; (sky[i] ? vc : vcd).push_back(t4); }
+        } else if (isGadget(b) && (B.flags & BF_MODEL)) { // drawn afresh every frame instead, because they move and light up
         } else if (B.flags & BF_MODEL) {
             uint8_t li = (uint8_t)(sky[i] << 4 | blk[i]);
             for (auto& m : blockModel(b)) for (int f = 0; f < 6; f++) for (int c = 0; c < 4; c++) { TVert t; int p[3]; for (int k = 0; k < 3; k++) p[k] = FC[f][c][k] ? m.b[k] : m.a[k]; t.x = (int16_t)(lx * 32 + p[0] * 2); t.y = (int16_t)(y * 32 + p[1] * 2); t.z = (int16_t)(lz * 32 + p[2] * 2); t.n = (uint8_t)f; t.ao = p[1] < 3 && f != 2 ? 170 : 255; int ua = f < 2 ? 2 : 0, va = (f == 2 || f == 3) ? 2 : 1; t.u = (uint8_t)std::min(16, std::max(0, p[ua])); t.v = (uint8_t)std::min(16, std::max(0, va == 1 ? 16 - p[1] : p[2])); t.layer = m.tex; t.emis = m.emis; t.r = t.g = t.b = 250; t.light = li; (sky[i] ? vo : vod).push_back(t); }

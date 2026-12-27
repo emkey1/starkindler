@@ -2,7 +2,8 @@
 #define S BF_SOLID
 #define O (BF_SOLID | BF_OPAQUE)
 #define N BF_NATURAL
-const BlockDef BLOCKS[B_COUNT] = {
+#define NONE8 {}, {}, {}, {}, {}, {}, {}, {}
+const BlockDef BLOCKS[256] = {
     {"Air", 0, 0, 0, 0, 0, 0, 0, 0, 0, ""},
     {"Stone", TX_STONE, TX_STONE, TX_STONE, O | N, 0, 0, 1.0f, B_STONE, 1, "Common rock. Cuts into brick."},
     {"Dark Rock", TX_ROCK2, TX_ROCK2, TX_ROCK2, O | N, 0, 0, 1.3f, B_STONE, 1, "Dense banded rock."},
@@ -90,7 +91,24 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Grain", TX_CROP, TX_CROP, TX_CROP, BF_PLANT, 0, 0, 0.05f, I_FIBER, 2, ""},
     {"Greens", TX_CROP2, TX_CROP2, TX_CROP2, BF_PLANT, 0, 0, 0.05f, I_FIBER, 2, ""},
     {"Box", TX_BOX, TX_BOX, TX_BOX, O, 0, 0, 0.7f, B_BOX, 1, "This side up, wherever that is."},
+    {}, NONE8, NONE8, NONE8, NONE8, NONE8, // these ids are items
+    {"Lightwire", TX_GLOW, TX_GLOW, TX_GLOW, BF_MODEL, 0, 0, 0.15f, B_WIRE, 1, "Carries light from a switch to whatever it touches: doors, lamps, machines, gadgets. Wires that touch are one wire."},
+    {"Plated Lightwire", TX_WIREPLATE, TX_WIREPLATE, TX_WIREPLATE, O, 0, 0, 3.0f, B_WIREPLATE, 1, "Lightwire inside a full block, for running it through walls. Shades cannot break it."},
+    {"Lever", TX_METAL, TX_METAL, TX_METAL, BF_MODEL, 0, 0, 0.4f, B_LEVER, 1, "Press E to switch it on, and again to switch it off. Goes on floors, walls and ceilings."},
+    {"Button", TX_METAL, TX_METAL, TX_METAL, BF_MODEL, 0, 0, 0.4f, B_BUTTON, 1, "Press E and it is on for one second. Goes on floors, walls and ceilings."},
+    {"Floor Plate", TX_METAL, TX_METAL, TX_METAL, BF_MODEL, 0, 0, 0.6f, B_FPLATE, 1, "On while somebody stands on it. Press E to choose who counts."},
+    {"Sensor", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1.2f, B_SENSOR, 1, "On by itself: at night, near Shades, people or animals, or when the star is in danger. Press E to choose."},
+    {"Relay", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1.0f, B_RELAY, 1, "Takes light in from the back and sides and decides if any goes out in front. Press E to choose: either, both, not, flip or wait."},
+    {"Pusher", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1.6f, B_PUSHER, 1, "Pushes up to eight blocks one step while it gets light, then pulls the nearest one back. Needs power."},
+    {"Pusher", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1.6f, B_PUSHER, 1, ""},
+    {"Lift", TX_METAL, TX_METAL, TX_METAL, S | BF_MODEL, 0, 0, 1.6f, B_LIFT, 1, "Goes up while it gets light, and down when it does not. Put them side by side for a platform, up to five by five. Needs power."},
+    {"Launch Pad", TX_METAL, TX_METAL, TX_METAL, BF_MODEL, 0, 0, 1.2f, B_PAD, 1, "Throws whoever steps on it, and you land softly. Press E to choose how far. Needs power."},
+    {"Ember Battery", TX_COIL, TX_COIL, TX_COIL, S | BF_MODEL, 0, 0, 1.6f, B_BATTERY, 1, "Powers gadgets within 12 blocks where there is no Spire. Press E to put Ember in."},
+    {"Ward Lamp", TX_LAMP_B, TX_LAMP_B, TX_LAMP_B, S | BF_MODEL, 0, 0, 1.6f, B_WARD, 1, "Shades keep out of its light, nine blocks around, and burn in it. In a raid they push on, slower. Needs power. A wire can switch it."},
+    {"Ward Lamp", TX_LAMP_B, TX_LAMP_B, TX_LAMP_B, S | BF_MODEL, 15, 200, 1.6f, B_WARD, 1, ""},
+    {"Shadeplate", TX_SHADEPLATE, TX_SHADEPLATE, TX_SHADEPLATE, O, 0, 0, 3.0f, B_SHADEPLATE, 1, "Ember fused into brick. Shades cannot break it, so put your gadgets behind it."},
 };
+#undef NONE8
 #undef S
 #undef O
 #undef N
@@ -98,26 +116,26 @@ const BlockDef BLOCKS[B_COUNT] = {
 static const char* EXO_NAMES[EXO_COUNT] = {"Verdant Sap", "Sun Amber", "Cryolite", "Pyre Glass", "Spore Gel", "Prism Shard", "Helion Dust", "Deep Pearl"};
 static const char* EXO_FROM[EXO_COUNT] = {"lush", "arid", "frozen", "volcanic", "toxic", "prismatic", "barren", "ocean"};
 const char* itemName(uint8_t it) {
-    if (it < B_COUNT) return BLOCKS[it].name;
+    if (isBlock(it)) return BLOCKS[it].name;
     if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return EXO_NAMES[it - I_EXO0];
     switch (it) {
         case I_FIBER: return "Fiber"; case I_FERRITE: return "Ferrite"; case I_COPPER: return "Copper"; case I_EMBER: return "Ember"; case I_ALLOY: return "Alloy";
-        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_CORE: return "Base Core"; case I_CABIN: return "Cabin Kit"; case I_DOME: return "Glass Dome Kit"; case I_DECK: return "Deck Kit"; case I_BRIDGE: return "Bridge Kit"; case I_ANYEXO: return "Any exotic";
+        case I_CIRCUIT: return "Circuit"; case I_CELL: return "Launch Cell"; case I_WARP: return "Warp Cell"; case I_MEDGEL: return "Medgel"; case I_HEART: return "Heartseed"; case I_CORE: return "Base Core"; case I_CABIN: return "Cabin Kit"; case I_DOME: return "Glass Dome Kit"; case I_DECK: return "Deck Kit"; case I_BRIDGE: return "Bridge Kit"; case I_AIRLOCK: return "Airlock Kit"; case I_LIFTKIT: return "Lift Kit"; case I_WATCH: return "Watch Post Kit"; case I_ANYEXO: return "Any exotic";
     }
     return "?";
 }
 std::string itemTip(uint8_t it) {
-    if (it < B_COUNT) return BLOCKS[it].tip;
+    if (isBlock(it)) return BLOCKS[it].tip;
     if (it >= I_EXO0 && it < I_EXO0 + EXO_COUNT) return std::string("Exotic. Mined on ") + EXO_FROM[it - I_EXO0] + " worlds.";
     switch (it) {
         case I_FIBER: return "From plants and leaves. Burns, binds and heals."; case I_FERRITE: return "Rust-red ore. The bones of every machine."; case I_COPPER: return "Green-streaked ore. Carries power.";
         case I_EMBER: return "Warm orange crystal. Fuel for ships and spires."; case I_ALLOY: return "Ferrite hardened with fiber."; case I_CIRCUIT: return "Copper etched around an ember.";
-        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_CABIN: return "Right-click to unfold a cabin with a door, a lamp and a bunk. Good shelter on harsh worlds."; case I_DOME: return "Right-click to unfold a glass dome with a small garden."; case I_DECK: return "Right-click to unfold a level platform, eleven blocks across, with lamps."; case I_BRIDGE: return "Right-click to unfold eighteen blocks of bridge straight ahead."; case I_CORE: return "Unfolds into a space base of your own. Press B with it in open space."; case I_HEART: return "Kindles the star at the galactic core.";
+        case I_CELL: return "Fuel for one launch from a planet."; case I_WARP: return "Fuel for one jump between stars."; case I_MEDGEL: return "Restores 50 health. Press H to use."; case I_CABIN: return "Right-click to unfold a cabin with a door, a lamp and a bunk. Good shelter on harsh worlds."; case I_DOME: return "Right-click to unfold a glass dome with a small garden."; case I_DECK: return "Right-click to unfold a level platform, eleven blocks across, with lamps."; case I_BRIDGE: return "Right-click to unfold eighteen blocks of bridge straight ahead."; case I_AIRLOCK: return "Right-click to unfold a short passage with a door at each end. They open for you as you walk up, and for nobody else."; case I_LIFTKIT: return "Right-click to unfold a lift six blocks high, with a button below and one on the landing. Its battery starts with 5 Ember."; case I_WATCH: return "Right-click to unfold a post that sees Shades coming and lights its lamps. Its battery starts with 5 Ember."; case I_CORE: return "Unfolds into a space base of your own. Press B with it in open space."; case I_HEART: return "Kindles the star at the galactic core.";
     }
     return "";
 }
 enum { TK_NONE = -1, TK_SOLAR = 0 };
-// cat: 0 build, 1 parts, 2 machines, 3 ship, 4 what towns are built with
+// cat: 0 build, 1 parts, 2 machines, 3 ship, 4 what towns are built with, 5 gadgets
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
@@ -130,6 +148,10 @@ const std::vector<Recipe> RECIPES = {
     {I_CELL, 1, {{I_EMBER, 3}, {I_FIBER, 3}}, -1, 3}, {I_WARP, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 2}, {I_ANYEXO, 3}}, -1, 3},
     {B_BAY, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}}, -1, 2},
     {I_CORE, 1, {{I_ALLOY, 10}, {I_CIRCUIT, 6}, {I_ANYEXO, 3}}, -1, 3},
+    {B_WIRE, 8, {{I_COPPER, 1}, {I_EMBER, 1}}, -1, 5}, {B_LEVER, 1, {{I_FERRITE, 1}, {I_COPPER, 1}}, -1, 5}, {B_BUTTON, 1, {{I_FERRITE, 1}, {I_COPPER, 1}}, -1, 5}, {B_FPLATE, 1, {{I_FERRITE, 2}, {I_COPPER, 1}}, -1, 5}, {B_SENSOR, 1, {{I_CIRCUIT, 1}, {I_EXO0 + 5, 1}}, -1, 5}, {B_RELAY, 1, {{I_CIRCUIT, 1}, {I_COPPER, 1}}, -1, 5},
+    {B_PUSHER, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 1}}, 14, 5}, {B_LIFT, 3, {{I_ALLOY, 3}, {I_EXO0 + 2, 1}}, 14, 5}, {B_PAD, 1, {{I_ALLOY, 2}, {I_EXO0 + 1, 1}}, 14, 5}, {B_BATTERY, 1, {{I_ALLOY, 1}, {I_COPPER, 4}}, -1, 5},
+    {B_WARD, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 1}, {I_ANYEXO, 1}}, -1, 5}, {B_SHADEPLATE, 4, {{B_BRICK, 4}, {I_ALLOY, 1}, {I_EMBER, 1}}, -1, 5}, {B_WIREPLATE, 2, {{B_WIRE, 2}, {I_ALLOY, 1}}, -1, 5},
+    {I_AIRLOCK, 1, {{B_BRICK, 16}, {I_ALLOY, 2}, {I_COPPER, 4}}, -1, 5}, {I_WATCH, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EXO0 + 5, 1}, {I_EMBER, 6}}, -1, 5}, {I_LIFTKIT, 1, {{I_ALLOY, 8}, {I_CIRCUIT, 2}, {I_EXO0 + 2, 3}, {I_EMBER, 6}}, 14, 5},
     {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 3}, // plus five different exotics, checked in code
 };
 
@@ -149,7 +171,12 @@ const std::vector<MBox>& blockModel(uint8_t b) {
     static const std::vector<MBox> post = {{{6,0,6},{10,16,10},TX_PLANK,0}}, lantern = {{{7,0,7},{9,3,9},TX_METAL_DARK,0},{{4,3,4},{12,5,12},TX_METAL_DARK,0},{{5,5,5},{11,12,11},TX_GLOW,120},{{4,12,4},{12,14,12},TX_METAL_DARK,0},{{6,14,6},{10,16,10},TX_METAL_DARK,0}}, fence = {{{6,0,6},{10,15,10},TX_PLANK,0},{{0,5,7},{16,8,9},TX_PLANK,0},{{0,11,7},{16,14,9},TX_PLANK,0},{{7,5,0},{9,8,16},TX_PLANK,0},{{7,11,0},{9,14,16},TX_PLANK,0}};
     static const std::vector<MBox> table = {{{0,12,0},{16,14,16},TX_PLANK,0},{{1,0,1},{3,12,3},TX_PLANK,0},{{13,0,1},{15,12,3},TX_PLANK,0},{{1,0,13},{3,12,15},TX_PLANK,0},{{13,0,13},{15,12,15},TX_PLANK,0},{{5,14,5},{8,17,8},TX_CLOTH2,0}}, stool = {{{4,7,4},{12,9,12},TX_PLANK,0},{{5,0,5},{7,7,7},TX_PLANK,0},{{9,0,9},{11,7,11},TX_PLANK,0},{{9,0,5},{11,7,7},TX_PLANK,0},{{5,0,9},{7,7,11},TX_PLANK,0}};
     static const std::vector<MBox> awning = {{{0,12,0},{16,14,16},TX_AWNING,0},{{0,8,0},{16,12,1},TX_AWNING,0},{{0,8,15},{16,12,16},TX_AWNING,0},{{0,8,1},{1,12,15},TX_AWNING,0},{{15,8,1},{16,12,15},TX_AWNING,0}}, banner = {{{2,0,7},{14,16,9},TX_BANNER,0}}, sign = {{{7,13,0},{9,15,16},TX_METAL_DARK,0},{{7,2,3},{9,12,13},TX_SIGN,0}};
-    switch (b) { case B_POST: return post; case B_LANTERN: return lantern; case B_FENCE: return fence; case B_TABLE: return table; case B_STOOL: return stool; case B_AWNING: return awning; case B_BANNER: return banner; case B_SIGN: return sign; case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_BAY: return bay; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
+    // gadgets, as they are when nothing is happening. Up is away from what they stand on, and a relay points along z; scene drawing turns them (see drawGadgets)
+    static const std::vector<MBox> wire = {{{6,0,6},{10,2,10},TX_GLOW,255},{{0,0,7},{6,2,9},TX_GLOW,255},{{10,0,7},{16,2,9},TX_GLOW,255},{{7,0,0},{9,2,6},TX_GLOW,255},{{7,0,10},{9,2,16},TX_GLOW,255}}, lever = {{{4,0,4},{12,3,12},TX_METAL_DARK,0},{{7,3,7},{9,11,9},TX_METAL,0},{{6,11,6},{10,15,10},TX_GLOW,200}}, button = {{{3,0,3},{13,2,13},TX_METAL_DARK,0},{{5,2,5},{11,5,11},TX_GLOW,200}}, fplate = {{{1,0,1},{15,1,15},TX_METAL_DARK,0},{{2,1,2},{14,2,14},TX_METAL,0},{{6,2,6},{10,3,10},TX_GLOW,200}};
+    static const std::vector<MBox> sensor = {{{2,0,2},{14,3,14},TX_METAL_DARK,0},{{4,3,4},{12,11,12},TX_METAL,0},{{3,11,3},{13,15,13},TX_GLOW,200},{{5,15,5},{11,16,11},TX_METAL_DARK,0}}, relay = {{{1,0,1},{15,5,15},TX_METAL_DARK,0},{{6,5,2},{10,7,10},TX_COIL,60},{{4,5,10},{12,7,13},TX_GLOW,200},{{6,5,13},{10,7,16},TX_GLOW,200}};
+    static const std::vector<MBox> pusher = {{{1,0,1},{15,12,15},TX_METAL_DARK,0},{{0,2,0},{16,5,16},TX_METAL,0},{{0,12,0},{16,16,16},TX_COIL,40}}, pushArm = {{{6,0,6},{10,12,10},TX_METAL,0},{{0,12,0},{16,16,16},TX_COIL,40}}, lift = {{{0,0,0},{16,10,16},TX_METAL_DARK,0},{{2,10,2},{14,12,14},TX_GLOW,200},{{0,12,0},{16,16,16},TX_METAL,0}}, pad = {{{0,0,0},{16,2,16},TX_METAL_DARK,0},{{1,2,1},{15,3,15},TX_METAL,0},{{6,3,3},{10,4,10},TX_GLOW,220},{{4,3,8},{12,4,11},TX_GLOW,220},{{6,3,11},{10,4,14},TX_GLOW,220}};
+    static const std::vector<MBox> battery = {{{1,0,1},{15,3,15},TX_METAL_DARK,0},{{3,3,3},{13,12,13},TX_COIL,120},{{1,12,1},{15,14,15},TX_METAL_DARK,0},{{6,14,6},{10,16,10},TX_GLOW,200}}, ward = {{{4,0,4},{12,2,12},TX_METAL_DARK,0},{{7,2,7},{9,7,9},TX_METAL,0},{{4,7,4},{12,14,12},TX_LAMP_B,220},{{3,14,3},{13,16,13},TX_METAL_DARK,0}};
+    switch (b) { case B_WIRE: return wire; case B_LEVER: return lever; case B_BUTTON: return button; case B_FPLATE: return fplate; case B_SENSOR: return sensor; case B_RELAY: return relay; case B_PUSHER: return pusher; case B_PUSHARM: return pushArm; case B_LIFT: return lift; case B_PAD: return pad; case B_BATTERY: return battery; case B_WARD: case B_WARD_ON: return ward; case B_POST: return post; case B_LANTERN: return lantern; case B_FENCE: return fence; case B_TABLE: return table; case B_STOOL: return stool; case B_AWNING: return awning; case B_BANNER: return banner; case B_SIGN: return sign; case B_DOOR: return door; case B_DOOR_O: return doorO; case B_DOORZ: return doorZ; case B_DOORZ_O: return doorZO; case B_BUNK: return bunk; case B_TRADER: return trader; case B_BAY: return bay; case B_SPIRE: return spire; case B_DEADSPIRE: return dead; case B_EXTRACTOR: return extractor; case B_SOLAR: return solar; case B_REFINERY: return refinery; case B_TURRET: return turret; case B_PYLON: return pylon; }
     return none;
 }
 
@@ -227,6 +254,8 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     fill(TX_CLOTH2, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.90f, 0.90f, 0.86f) * (0.9f + 0.1f * p.h(x, y))); });
     { Painter p = T(TX_SHROOM); vec3 cap = lerp(P.flower, vec3(0.06f, 0.72f, 0.66f), 0.72f); for (int s = 0; s < 3; s++) { int bx = 3 + s * 5, H = 4 + (int)(p.h(s, 3) * 7); for (int k = 0; k < H; k++) p.put(bx, 15 - k, vec3(0.42f, 0.50f, 0.46f), 1); for (int y = 0; y < 3; y++) for (int x = -2 + (y == 2); x <= 2 - (y == 2); x++) if (15 - H - y >= 0) p.put(bx + x, 15 - H - y, cap * (0.8f + 0.12f * y), 1); } }
     fill(TX_RED, [&](Painter& p, int x, int y) { p.put(x, y, vec3(1.0f, 0.25f, 0.2f), 1); });
+    fill(TX_SHADEPLATE, [&](Painter& p, int x, int y) { int row = y / 8, ox = (x + row * 8) % 16; bool j = y % 8 == 7 || ox == 15, v = !j && (abs(ox - 7) + abs(y % 8 - 3) == 3); p.put(x, y, v ? vec3(1.0f, 0.62f, 0.26f) : vec3(0.34f, 0.33f, 0.42f) * (j ? 0.55f : 0.90f + 0.14f * p.h(x, y)), v ? 0.7f : 0); });
+    fill(TX_WIREPLATE, [&](Painter& p, int x, int y) { bool e = x == 0 || y == 0 || x == 15 || y == 15, w = x == 7 || x == 8 || y == 7 || y == 8; p.put(x, y, w && !e ? vec3(0.55f, 0.36f, 0.20f) : vec3(0.46f, 0.49f, 0.56f) * (e ? 0.66f : 0.94f + 0.08f * p.h(x, y))); });
     // what towns are made of
     auto plaster = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { p.put(x, y, c * (0.94f + 0.07f * p.mott(x, y, 1) + (p.h(x, y, 4) > 0.95f ? -0.05f : 0))); }); };
     plaster(TX_WALL, P.wall); plaster(TX_WALL2, P.wall2); plaster(TX_WALL3, P.wall3);
@@ -260,7 +289,8 @@ void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std:
     auto smp = [&](int t, float u, float v, float& a) { int x = std::min(15, std::max(0, (int)(u * 16))), y = std::min(15, std::max(0, (int)(v * 16))); const uint8_t* p = &tex[(t * 256 + y * 16 + x) * 4]; a = p[3] / 255.0f; return vec3(p[0] / 255.0f, p[1] / 255.0f, p[2] / 255.0f); };
     // Boxes are ray traced in an isometric view with 2x2 samples.
     vec3 D = normalize(vec3(-1, -0.82f, -1)), R = normalize(cross(D, vec3(0, 1, 0))), U = cross(R, D);
-    for (int b = 1; b < B_COUNT; b++) {
+    for (int b = 1; b < B_END; b++) {
+        if (!isBlock((uint8_t)b)) continue;
         const BlockDef& B = BLOCKS[b];
         if (B.flags & BF_PLANT) { for (int y = 0; y < ICON; y++) for (int x = 0; x < ICON; x++) { float a; vec3 c = smp(B.side, (x + 0.5f) / ICON, (y + 0.5f) / ICON, a); if (a > 0.5f) put(b, x, y, c * 1.1f, 1); } continue; }
         std::vector<MBox> boxes = blockModel((uint8_t)b); bool model = !boxes.empty();

@@ -9,7 +9,7 @@ struct Slot { uint8_t item = 0; int n = 0; };
 constexpr int INV = 36, HOT = 9, STACK = 99;
 
 struct Tech { const char* name; const char* desc; int cost; int pre; int branch; }; // branch 0 explorer, 1 builder, 2 warden
-enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TECH_N };
+enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TE_MOVE, TECH_N }; constexpr int TECH_FIRST = 14; // how many there were at first: see serialize
 extern const Tech TECHS[TECH_N];
 
 struct StarSys {
@@ -19,8 +19,11 @@ struct StarSys {
 struct Mach { uint8_t type; ivec3 p; int mode = 0; float cd = 0, yaw = 0, pitch = 0; };
 struct Outpost {
     int sys = 0, planet = 0; ivec3 spire; bool kindled = false; float hp = 100, maxHp = 100; std::vector<Mach> m; std::string name;
-    float supply = 0, demand = 0, eff = 1, acc[8] = {}; int count(uint8_t t) const { int n = 0; for (auto& q : m) n += q.type == t; return n; }
+    float supply = 0, demand = 0, eff = 1, acc[8] = {}; int warding = 0; /* Ward Lamps that burn on its power */ int count(uint8_t t) const { int n = 0; for (auto& q : m) n += q.type == t; return n; }
 };
+struct Gadget { ivec3 p; uint8_t b = 0, dir = 2, mode = 0, was = 0; bool on = false, out = false; float t = 0, charge = 0, h = 0, move = 0; int net = -1, by[6] = {-1, -1, -1, -1, -1, -1}; }; // see gadgets.cpp. was: the lamp this one is while its wire is lit; charge: Ember in a battery; h: how high a lift stands; by: its neighbours in the list
+struct Rig { std::vector<Gadget> g; std::vector<ivec3> off; }; // the gadgets of one world, and the machines their wires have switched off
+struct Slab { float x, z, y0, y1; }; struct Lift { std::vector<int> of; int why = 0; }; constexpr int GADGET_MAX = 3000;
 struct Raid { bool active = false; int outpost = -1; float eta = 0; float strength = 0; int wave = 0, toSpawn = 0; float spawnCd = 0; bool live = false; };
 enum MobKind { M_FAUNA, M_CRAWLER, M_WISP, M_BRUTE };
 struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false, hunt = false, pet = false; int stuck = 0; };
@@ -130,12 +133,16 @@ public:
     bool petHave = false, riding = false; uint32_t petSeed = 0; int petBiome = 0, petKind = 0; float petSize = 1, rideY = 0; Species petSp; const Species& spec(const Mob& m) const { return m.pet ? petSp : planet.fauna[(size_t)m.species]; }
     void clearExtras(); void stepPets(float dt); void stepPet(Mob& m, float dt); int petTarget() const; void befriend(int i); bool luring() const { return !aboard && !inSpace && pl.inv[(size_t)pl.sel].item == I_FIBER; }
     // waystations, gear, doors and beds
-    std::vector<std::pair<ivec3, uint8_t>> unfold; size_t unfoldAt = 0; void kitCells(uint8_t kit, ivec3& o, int& dir, std::vector<std::pair<ivec3, uint8_t>>& out) const; bool placeKit(); void stepUnfold(); // prefab buildings
+    std::vector<std::pair<ivec3, uint8_t>> unfold; size_t unfoldAt = 0; void kitCells(uint8_t kit, ivec3& o, int& dir, std::vector<std::pair<ivec3, uint8_t>>& out); bool placeKit(); void stepUnfold(); // prefab buildings
     int tradePoi = -1; std::unordered_map<uint32_t, int> sold; std::vector<Offer> offers(int poi) const; bool trade(int poi, int i); uint32_t soldKey(int poi, int i, const Offer& o) const; std::string postName(int poi) const; bool charted() const { return discovered.count(hash2((int)planet.seed, 77, 0xC4A27)) > 0; }
     bool owns(int g) const { return discovered.count(0xE2000000u + (uint32_t)g) > 0; } float reach() const { return owns(G_LENS) ? 8.5f : 5.5f; }
     Errand job; Errand jobAt(int poi) const; std::string jobText(const Errand& j) const; bool jobReady() const; void finishJob(); void stepJob(); int creaturesKnown() const { int n = 0; for (auto& l : codex) n += l.cat == "Creature"; return n; }
     // now and then a star shard comes down within walking distance
     float starT = 200, fallT = 0, fallenT = 0; vec3 fallAt; vec3 fallPos() const { return fallAt + vec3(-70, 120, -46) * (fallT / 4.0f); } void stepFallen(float dt);
+    // gadgets: see gadgets.cpp
+    std::unordered_map<uint32_t, Rig> rigs; std::unordered_map<int, int> gadAt; bool gadFresh = false; uint32_t rigFor = 0; int nets = 0, gadTick = 0; float gadT = 0, flung = 0, clawT = -9; std::vector<int> batteries, wards; std::vector<Lift> lifts; std::vector<Slab> slabs; std::unordered_map<int, bool> doorLit; std::vector<std::array<int, 6>> kitBits, unfoldBits; // how the gadgets in a kit are set: where, which way, which choice, how much Ember
+    uint8_t blockAt(ivec3 p) const; Gadget* gadget(ivec3 p); bool switchedOff(uint32_t world, ivec3 p) const, barred(ivec3 q) const; void indexGadgets(); void layLifts(); void arriveGadgets(); void tidyGadgets(); void gadgetPlaced(ivec3 q, uint8_t b, int dir, int mode = 0, float charge = 0); void gadgetGone(ivec3 q, uint8_t b, bool drop); bool pusherOf(ivec3 arm, ivec3& at); int gadgetDir(uint8_t b) const; std::string gadgetNo(uint8_t b, ivec3 q);
+    int powerAt(ivec3 p, float ember, bool spend); float nearby(ivec3 p, float v) const; bool pushable(ivec3 p, uint8_t b); void shift(ivec3 from, int dir); bool push(int i), pull(int i); bool hitsSlab(vec3 p, float hw, float h, float* top = nullptr) const; void stepLifts(float dt); void stepPads(float dt); bool sensed(const Gadget& a) const; void tickGadgets(); void stepGadgets(float dt); bool warded(vec3 p, vec3& away) const; void shadesAtGadgets(); std::string gadgetVerb(ivec3 p), gadgetState(ivec3 p); void useGadget(ivec3 p); void drawGadgets(Scene& s); RayHit aimAt(float far) const;
     bool homeSet = false; int homeSys = 0, homePlanet = 0; vec3 homePos; bool useExtras(const RayHit& h); void sleepAt(ivec3 p);
 
     // space bases: see bases.cpp
@@ -204,7 +211,7 @@ public:
     bool collide(vec3 p, float hw, float h) const; void moveBox(vec3& p, vec3& v, float hw, float h, float dt, bool& ground, bool stepUp) const; bool captureWanted() const { return started && screen == UI_NONE; }
 private:
     void addShip(ModelBatch& b, const mat4& m, float sky, float glow, bool wreck, float gear); void addFauna(ModelBatch& b, const Mob& m, vec3 rel, float sky); void addShade(ModelBatch& b, const Mob& m, vec3 rel, float sky); float skyAt(vec3 p) const; void quadBeam(std::vector<PVert>& out, vec3 a, vec3 b, float w, vec3 c, float alpha) const; void bill(std::vector<PVert>& out, vec3 p, float sz, vec3 c, float alpha) const; void titlePlanet(); int titleState = 0; vec3 camR{1, 0, 0}, camU{0, 1, 0};
-    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt);  void crash(); bool sane(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); template <class F> void basesIO(F& io, bool bays); template <class F> void crewIO(F& io); template <class F> void tradeIO(F& io); template <class F> void townsIO(F& io); float dustT = 0, autosave = 0;
+    void makeGalaxy(); void stepPlayer(float dt, Input& in); void stepShip(float dt, Input& in); void stepSpace(float dt, Input& in); void stepMobs(float dt); void stepPosts(float dt); void stepHush(float dt); void stepFx(float dt); void stepSpawns(float dt);  void crash(); bool sane(); template <class F> void serialize(F& io); template <class F> void extrasIO(F& io); template <class F> void basesIO(F& io, bool bays); template <class F> void crewIO(F& io); template <class F> void tradeIO(F& io); template <class F> void townsIO(F& io); template <class F> void gadgetsIO(F& io); float dustT = 0, autosave = 0;
     // ui helpers
     void ringAround(float x, float y, float r, vec4 c, float w = 1.5f, float from = 0, float part = 1); int lines(const std::string& t, float w, float s) const;
     void rect(float x, float y, float w, float h, vec4 c); void grad(float x, float y, float w, float h, vec4 a, vec4 b); void frameBox(float x, float y, float w, float h, vec4 c, float t = 1); float text(float x, float y, float s, const std::string& t, vec4 c, int align = 0, int font = 0); float textW(const std::string& t, float s, int font = 0) const; float wrap(float x, float y, float w, float s, const std::string& t, vec4 c, float lh = 1.3f); void icon(int item, float x, float y, float s, float a = 1); bool button(float x, float y, float w, float h, const std::string& t, bool on = true, bool hot = false); void panel(float x, float y, float w, float h, const char* title); bool over(float x, float y, float w, float h) const; void slot(int i, float x, float y, float s, bool sel); void bar(float x, float y, float w, float h, float v, vec4 c); void line(float x0, float y0, float x1, float y1, float w, vec4 c); void disc(float x, float y, float r, vec4 c, int n = 24);
