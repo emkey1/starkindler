@@ -1,23 +1,6 @@
 # Changelog
 
-## 1.9.0 (not released yet)
-
-Your places
-- Press O, or the button on the star map or the planet map, for a list of your houses, your own star bases and your Spires at every
-  star: which world, which star, and how far. "Point me there" puts the ring on its star. On the world you are on, "Show on the map"
-  opens the planet map.
-- A house sign on the star map marks every star where you own a house, and once the Heart burns the star's list of worlds says which
-  one it is on. Before, only the first part's map did.
-
-Placing blocks
-- A right-click that places nothing now says why: the slot is empty, the thing in it is no block, it is too far away, or you are
-  standing in the way. Before, nothing happened and nothing was said.
-
-Building kits
-- A kit no longer cuts into what is already built. Its frame turns red, the blocks in the way are marked, a line says what they are,
-  and the kit stays in your hand. Before, a Cabin could take a bite out of a Glass Dome. Floors still join: a Bridge carries on from a
-  Deck, and a Cabin can stand on one.
-- Unfold a kit exactly over a damaged building of the same kind and it puts back what is missing.
+## 1.9.0
 
 Factories
 - Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
@@ -48,6 +31,23 @@ The trading tools cost more, and keep a part of your profit
   carry, and of what you buy in the next ten minutes. The Market Wire, turned on, also counts for what you carry already.
 - What they cost is said before you pay. Every forecast has their part taken off, and the Exchange shows it before you sell.
 - If you knew them already you keep them. They start paused, and keep nothing until you turn them on.
+
+Your places
+- Press O, or the button on the star map or the planet map, for a list of your houses, your own star bases and your Spires at every
+  star: which world, which star, and how far. "Point me there" puts the ring on its star. On the world you are on, "Show on the map"
+  opens the planet map.
+- A house sign on the star map marks every star where you own a house, and once the Heart burns the star's list of worlds says which
+  one it is on. Before, only the first part's map did.
+
+Placing blocks
+- A right-click that places nothing now says why: the slot is empty, the thing in it is no block, it is too far away, or you are
+  standing in the way. Before, nothing happened and nothing was said.
+
+Building kits
+- A kit no longer cuts into what is already built. Its frame turns red, the blocks in the way are marked, a line says what they are,
+  and the kit stays in your hand. Before, a Cabin could take a bite out of a Glass Dome. Floors still join: a Bridge carries on from a
+  Deck, and a Cabin can stand on one.
+- Unfold a kit exactly over a damaged building of the same kind and it puts back what is missing.
 
 A Quest tab
 - The Heartseed has moved from the Ship tab to a Quest tab under Craft. You can only have one at a time, and Shift-click no longer
