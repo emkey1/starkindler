@@ -154,6 +154,26 @@ A warning shows when something is in the way, and the pulse drive brakes by itse
 Cabin, Glass Dome, Deck and Bridge kits (under Building) unfold a whole structure in front of you with one right-click, on a
 planet or on your own base.
 
+### Gadgets
+
+The Gadgets tab holds what you need to build things that do something. A switch gives light, Lightwire carries it, and whatever the
+wire touches obeys: doors, lamps, outpost machines, Pushers, Lifts, Launch Pads and Ward Lamps. Point at a part to read what it is
+doing and what it still needs, and press E to change how it is set.
+
+| Part | What it does |
+| --- | --- |
+| Lever, Button, Floor Plate | On until you switch it off, for one second, or while somebody stands on it |
+| Sensor | On at night, near Shades, people or animals, or when the star is in danger |
+| Relay | Takes light in from the back and sides, and gives it out in front: either, both, not, flip, or wait 1 to 30 seconds |
+| Pusher | Pushes up to eight blocks one step, and pulls the nearest one back |
+| Lift | Goes up 3 to 24 blocks and carries you. Side by side, up to five by five, they make one platform |
+| Launch Pad | Throws you 8 or 16 blocks up, or 12, 24 or 40 along. You land softly |
+| Ember Battery | Power within 12 blocks, where there is no kindled Spire within 26 |
+| Ward Lamp, Shadeplate, Plated Lightwire | Burns Shades and keeps them away; a block they cannot break; a wire inside such a block |
+
+Shades are drawn to gadgets that are lit, on Fierce at any time and on Gentle only in a raid. Three kits come ready wired: an
+Airlock, a Lift and a Watch Post.
+
 ### How it fits together
 
 1. **Mend the ship** with 4 Alloy and 2 Circuits, then build a **Spire** and **kindle** it with 10 Ember.
@@ -289,6 +309,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 bases     # docking, the inside of a base, asteroids, wraiths, building your own
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
     ./build/lin/sk 777 leave     # 120 launches and 48 landings at bases of every size: nobody is in your way
+    ./build/lin/sk 777 gadgets   # wires, switches, Pushers, Lifts, Launch Pads, and what Shades do to them
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
@@ -332,6 +353,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/world.*`, `src/jobs.h` | Chunk streaming on worker threads or Web Workers, light, meshing, edits |
 | `src/blocks.*` | Blocks, items, recipes, texture and icon painter |
 | `src/game.*` | Rules: player, ship, creatures, outposts, galaxy, the Hush, goals |
+| `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |

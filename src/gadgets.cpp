@@ -23,7 +23,7 @@ constexpr float PUSH_COST = 0.05f, PAD_COST = 0.1f, LIFT_COST = 0.02f, WARD_COST
 uint8_t Game::blockAt(ivec3 p) const { // also where the ground has not been streamed in
     int c = (wrapi(p.z) / CS) * NC + wrapi(p.x) / CS; if (world.chunks[(size_t)c].data) return world.get(p.x, p.y, p.z); auto e = world.edits.find(c); if (e == world.edits.end()) return 0; auto q = e->second.find((uint16_t)Planet::idx(wrapi(p.x) % CS, p.y, wrapi(p.z) % CS)); return q == e->second.end() ? (uint8_t)0 : q->second;
 }
-Gadget* Game::gadget(ivec3 p) { if (gadAt.empty()) return nullptr; auto i = gadAt.find(keyOf(p)); return i == gadAt.end() ? nullptr : &rigs[planet.seed].g[(size_t)i->second]; }
+Gadget* Game::gadget(ivec3 p) { if (!gadFresh || rigFor != planet.seed) indexGadgets(); if (gadAt.empty()) return nullptr; auto i = gadAt.find(keyOf(p)); return i == gadAt.end() ? nullptr : &rigs[planet.seed].g[(size_t)i->second]; }
 bool Game::switchedOff(uint32_t world, ivec3 p) const { auto r = rigs.find(world); if (r == rigs.end()) return false; for (auto& q : r->second.off) if (q == p) return true; return false; }
 bool Game::barred(ivec3 q) const { return q.y < 1 || q.y >= WH - 1 || (!creative && townLand((float)q.x, (float)q.z) && !mine(q)); }
 
@@ -132,7 +132,7 @@ void Game::tickGadgets() { // a tenth of a second
     auto word = [&](ivec3 q) { auto i = told.find(keyOf(q)); return i == told.end() ? 0 : i->second & 2 ? 2 : 1; }; // 0 nobody says anything, 1 off, 2 on
     // gadgets that move or shine
     for (size_t i = 0; i < G.size(); i++) { int w = word(G[i].p); switch (G[i].b) {
-        case B_PUSHER: { G[i].out = w == 2; if (G[i].t > 0) { G[i].t -= 0.1f; break; } if (G[i].out != G[i].on) { bool on = !G[i].on; ivec3 at = G[i].p; bool ok = on ? push((int)i) : pull((int)i); if (!gadFresh) indexGadgets(); if (Gadget* a = gadget(at)) { a->t = ok ? 0.15f : 0.4f; if (ok) a->on = on; } } break; }
+        case B_PUSHER: { G[i].out = w == 2; if (G[i].t > 0) { G[i].t = std::max(0.0f, G[i].t - 0.1f); break; } if (G[i].out != G[i].on) { bool on = !G[i].on; ivec3 at = G[i].p; bool ok = on ? push((int)i) : pull((int)i); if (!gadFresh) indexGadgets(); if (Gadget* a = gadget(at)) { a->t = ok ? 0.15f : 0.4f; if (ok) a->on = on; } } break; }
         case B_PAD: G[i].out = w != 1; G[i].on = G[i].out && powerAt(G[i].p, PAD_COST, false) % 3; break;
         case B_WARD: case B_WARD_ON: { bool on = w != 1 && powerAt(G[i].p, WARD_COST * 0.1f, true) % 3; G[i].out = w != 1; if (on != (G[i].b == B_WARD_ON)) { G[i].b = on ? B_WARD_ON : B_WARD; G[i].on = on; world.set(G[i].p.x, G[i].p.y, G[i].p.z, G[i].b); sfx(S_KINDLE, nearby(G[i].p, 0.35f), on ? 1.4f : 0.8f); } break; }
         case B_BATTERY: G[i].on = G[i].charge > 0; break; } }
@@ -197,7 +197,7 @@ static vec3 paintOf(uint8_t tex) { return tex == TX_METAL ? vec3(0.66f, 0.68f, 0
 static void addModel(ModelBatch& b, const mat4& M, uint8_t kind, bool on, float alpha = 1) { for (auto& m : blockModel(kind)) { bool glow = m.tex == TX_GLOW || m.tex == TX_LAMP_B; vec3 c = paintOf(m.tex); if (glow && !on) c = c * 0.38f; b.box(M, vec3(m.a[0] / 16.0f - 0.5f, m.a[1] / 16.0f - 0.5f, m.a[2] / 16.0f - 0.5f), vec3(m.b[0] / 16.0f - 0.5f, m.b[1] / 16.0f - 0.5f, m.b[2] / 16.0f - 0.5f), c, glow && on ? 0.95f : 0, alpha); } }
 void Game::drawGadgets(Scene& s) {
     auto rel = [&](ivec3 p) { return vec3(wrapd(p.x + 0.5f - s.cam.x), p.y + 0.5f - s.cam.y, wrapd(p.z + 0.5f - s.cam.z)); }; ModelBatch& b = s.models;
-    if (rigFor == planet.seed && !gadAt.empty()) for (int pass = 0; pass < 2; pass++) { // under the sky, and out of it
+    if (rigFor == planet.seed && !gadFresh) indexGadgets(); if (rigFor == planet.seed && !gadAt.empty()) for (int pass = 0; pass < 2; pass++) { // under the sky, and out of it
         auto& G = rigs[planet.seed].g; b.begin(mat4(), pass ? 0.35f : 1.0f, pass ? 0.35f : 0.1f); vec3 lamp(1.0f, 0.76f, 0.36f), dark(0.36f, 0.27f, 0.21f);
         for (auto& a : G) { if (a.was || (a.b != B_WIREPLATE && !isGadget(a.b))) continue; vec3 q = rel(a.p); float l = length(q); if (l > 80 || (l > 3 && dot(q, s.fwd) < l * 0.35f - 1) || (carries(a.b) && l > 56) || (world.lightAt(a.p.x, a.p.y, a.p.z) > 0) == (pass == 1)) continue; mat4 T = translate(q);
             if (a.b == B_WIREPLATE) { if (a.on) for (int f = 0; f < 3; f++) { vec3 e(0.505f), w(0.505f); (&e.x)[f] = 0.07f; (&w.x)[(f + 1) % 3] = 0.07f; (&w.x)[f] = 0.44f; if (f == 0) { b.box(T, {-0.07f, -0.44f, -0.505f}, {0.07f, 0.44f, 0.505f}, lamp, 0.95f); b.box(T, {-0.505f, -0.44f, -0.07f}, {0.505f, 0.44f, 0.07f}, lamp, 0.95f); } if (f == 1) b.box(T, {-0.07f, -0.505f, -0.44f}, {0.07f, 0.505f, 0.44f}, lamp, 0.95f); } continue; }

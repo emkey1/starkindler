@@ -111,7 +111,7 @@ RayHit World::raycast(vec3 o, vec3 d, float maxD, bool plants) const {
     RayHit h; ivec3 p{(int)floorf(o.x), (int)floorf(o.y), (int)floorf(o.z)}; int st[3]; float tm[3], td[3]; const float* O = &o.x; const float* D = &d.x; int* P = &p.x;
     for (int k = 0; k < 3; k++) { st[k] = D[k] > 0 ? 1 : -1; td[k] = D[k] != 0 ? fabsf(1 / D[k]) : 1e9f; tm[k] = D[k] != 0 ? (D[k] > 0 ? P[k] + 1 - O[k] : O[k] - P[k]) * td[k] : 1e9f; }
     ivec3 n; float t = 0;
-    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b) || (isThin(b) && touches(b, o - vec3((float)p.x, (float)p.y, (float)p.z), d, t, std::min(tm[0], std::min(tm[1], tm[2]))))))) { h.hit = true; h.p = p; h.n = n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
+    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b) || (isThin(b) && touches(b, o - vec3((float)p.x, (float)p.y, (float)p.z), d, t, std::min(tm[0], std::min(tm[1], tm[2]))))))) { h.hit = true; h.p = p; h.n = isThin(b) && n == ivec3{} ? ivec3{0, 1, 0} : n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
     return h;
 }
 

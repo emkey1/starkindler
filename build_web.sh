@@ -8,7 +8,7 @@ FLAGS="-target wasm32-wasi -std=c++20 -O3 -ffp-contract=off -msimd128 -fno-excep
 for f in src/*.cpp web/*.cpp; do
   [ $f = web/tests.cpp -a "$1" != tests ] && continue
   o=$O/$(basename $f).o
-  if [ ! -f $o ] || [ $f -nt $o ] || [ -n "$(find src web -name '*.h' -newer $o -print -quit)" ] || [ src/gfx_gl.inc -nt $o -a $f = web/gfx_web.cpp ] || [ headless/script.inc -nt $o -a $f = web/tests.cpp ]; then
+  if [ ! -f $o ] || [ $f -nt $o ] || [ -n "$(find src web -name '*.h' -newer $o -print -quit)" ] || [ src/gfx_gl.inc -nt $o -a $f = web/gfx_web.cpp ] || [ -n "$(find headless -name "*.inc" -newer $o -print -quit)" -a $f = web/tests.cpp ]; then
     echo "  cc $f"; $ZIG c++ $FLAGS -c $f -o $o & pids+=($!)
     if [ ${#pids[@]} -ge $(getconf _NPROCESSORS_ONLN) ]; then wait ${pids[0]}; pids=("${pids[@]:1}"); fi
   fi

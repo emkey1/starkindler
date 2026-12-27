@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.8.0
+
+Light at work: build things that do something
+- There is a Gadgets tab under Craft. Lightwire carries light from a switch to whatever it touches: doors, lamps, Turrets,
+  Extractors, Refineries, Pylons and the new gadgets. Wires that touch are one wire.
+- Switches: Lever, Button and Floor Plate. A Sensor switches itself on at night, near Shades, people or animals, or when the star
+  is in danger. A Relay decides: either, both, not, flip, or wait.
+- Pushers move up to eight blocks one step and pull one back. Lifts carry you up to 24 blocks, on platforms up to five by five.
+  Launch Pads throw you 8 to 40 blocks, and you land softly. Research Moving Light to make these three.
+- Things that move need power: a kindled Spire within 26 blocks, or an Ember Battery within 12. Wires, switches and Sensors do not.
+- On Fierce, Shades go for gadgets that are lit and claw at what they can reach. On Gentle they only do so in a raid. Protect them
+  with Shadeplate, which Shades cannot break, Plated Lightwire for running a wire through a wall, and Ward Lamps, which burn Shades
+  and keep them nine blocks away. In a raid they push on through the light, but slower.
+- Point at any gadget to read how it is set, and what it still needs. E changes it.
+- Three new kits: an Airlock whose doors open only for you, a Lift with a button below and above, and a Watch Post that lights its
+  lamps when Shades come.
+- A machine that its wire has switched off takes no power, and the outpost's numbers leave it out.
+
 ## 1.7.6
 
 The Exchange warns you before a bad buy
