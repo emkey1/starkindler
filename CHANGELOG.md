@@ -13,6 +13,12 @@ Deep Ruins
 - The prize is 100 Lumen and a part nobody else can show you: the Great Door, three blocks wide and three high, which opens
   while its wire is lit. Shades cannot break it.
 
+## 1.9.1 (not released yet)
+
+- You can see out of the windows of houses in towns, from any room, by day and night. That goes for a house you already own as well
+  as for everybody else's. From the street they look as they always did, and nobody can see in.
+- A window you build into your own walls works the same way, as long as it is brighter outside than in.
+
 ## 1.9.0
 
 Factories

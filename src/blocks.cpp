@@ -72,7 +72,7 @@ const BlockDef BLOCKS[256] = {
     {"Slate", TX_ROOF2, TX_ROOF2, TX_PLANK, O, 0, 0, 0.8f, B_ROOF2, 1, "A darker roof."},
     {"Paving", TX_PAVE, TX_PAVE, TX_PAVE, O, 0, 0, 1.2f, B_PAVE, 1, "Small stones, laid close."},
     {"Flagstone", TX_PAVE2, TX_PAVE2, TX_PAVE2, O, 0, 0, 1.2f, B_PAVE2, 1, "Large stones, for squares."},
-    {"Window", TX_WALL, TX_WINDOW, TX_WALL, O, 0, NIGHTGLOW, 0.6f, B_WINDOW, 1, "Lit from inside after dark."},
+    {"Window", TX_WALL, TX_WINDOW, TX_WALL, O, 0, NIGHTGLOW, 0.6f, B_WINDOW, 1, "See out of it from indoors. Lit from inside after dark."},
     {"Dark Window", TX_WALL, TX_WINDOW_OFF, TX_WALL, O, 0, 0, 0.6f, B_WINDOW_OFF, 1, "Nobody home."},
     {"Dead Lamp", TX_LAMP_OFF, TX_LAMP_OFF, TX_LAMP_OFF, O, 0, 0, 0.4f, B_LAMP_OFF, 1, "It has not been lit for a long time."},
     {"Tilled Soil", TX_SOIL, TX_SUB, TX_SUB, O, 0, 0, 0.5f, B_SOIL, 1, "Somebody has put work into this."},
@@ -290,6 +290,7 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     auto window = [&](int t, bool lit) { fill(t, [&, lit](Painter& p, int x, int y) { bool wall = x < 2 || x > 13 || y < 1 || y > 13, sill = y == 13 || y == 14, frame = !wall && (x == 2 || x == 13 || y == 1 || y == 12 || x == 7 || x == 8 || y == 6); vec3 pane = lit ? vec3(0.98f, 0.78f, 0.46f) * (0.80f + 0.20f * h01(hash3(x > 7, y > 6, 5, p.seed)) + 0.012f * (13 - y)) : vec3(0.10f, 0.12f, 0.15f) * (0.8f + 0.5f * (((x + y) % 11) < 2)); if (!lit && x > 8 && y < 6 && x + y > 13) pane = vec3(0.02f);
         p.put(x, y, sill && x > 0 && x < 15 ? lerp(P.wall, P.wood, 0.7f) * 0.95f : wall ? P.wall * (0.94f + 0.06f * p.mott(x, y, 1)) : frame ? lerp(P.wood, vec3(0.92f, 0.90f, 0.84f), 0.55f) : pane, lit && !wall && !frame && !sill ? 1 : 0); }); };
     window(TX_WINDOW, true); window(TX_WINDOW_OFF, false);
+    fill(TX_WINDOW_IN, [&](Painter& p, int x, int y) { bool sill = y > 13, frame = x == 0 || x == 15 || y == 0 || x == 7 || x == 8 || y == 5; p.put(x, y, (sill ? lerp(P.wall, P.wood, 0.7f) * 0.95f : lerp(P.wood, vec3(0.92f, 0.90f, 0.84f), 0.55f)) * (0.95f + 0.05f * p.h(x, y)), sill || frame ? 1 : 0); }); // from indoors: a frame, and nothing where the panes are
     fill(TX_LAMP_OFF, [&](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; p.put(x, y, e ? vec3(0.26f, 0.24f, 0.25f) * (0.8f + 0.3f * p.h(x, y)) : vec3(0.20f, 0.19f, 0.18f) * (0.8f + 0.3f * p.mott(x, y, 1) + ((x * 3 + y * 2) % 13 == 0 ? 0.5f : 0))); });
     fill(TX_SOIL, [&](Painter& p, int x, int y) { float f = 0.5f + 0.5f * sinf(y * TAU / 5.333f); p.put(x, y, lerp(P.sub, vec3(0.30f, 0.20f, 0.13f), 0.6f) * (0.62f + 0.46f * f + 0.14f * p.h(x, y))); });
     fill(TX_HAY, [&](Painter& p, int x, int y) { float g = p.vn(x / 1.0f, y / 4.0f, 16, 1); bool band = x == 4 || x == 11; p.put(x, y, band ? vec3(0.46f, 0.32f, 0.16f) : vec3(0.90f, 0.74f, 0.34f) * (0.70f + 0.38f * g)); });

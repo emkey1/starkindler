@@ -31,7 +31,7 @@ enum Tex : uint8_t {
     TX_FERRITE, TX_COPPER, TX_EMBER, TX_EXOTIC, TX_PLANK, TX_BRICK, TX_GLASS, TX_LAMP, TX_PLATE, TX_TILE,
     TX_METAL, TX_METAL_DARK, TX_PANEL, TX_COIL, TX_GRILLE, TX_GLOW, TX_CRATE, TX_RUIN, TX_GLYPH, TX_CACHE, TX_MONOLITH, TX_HULL, TX_GLYPH_OFF, TX_RED,
     TX_LAMP_B, TX_LAMP_G, TX_LAMP_R, TX_SHROOM, TX_GEODE, TX_CLOTH, TX_CLOTH2, TX_FIELD, TX_PANE,
-    TX_WALL, TX_WALL2, TX_WALL3, TX_TIMBER, TX_ROOF, TX_ROOF2, TX_PAVE, TX_PAVE2, TX_WINDOW, TX_WINDOW_OFF, TX_LAMP_OFF, TX_SOIL, TX_HAY, TX_SHELF, TX_HEARTH, TX_BARREL, TX_BARRELTOP, TX_AWNING, TX_BANNER, TX_SIGN, TX_CROP, TX_CROP2, TX_BOX, TX_SHADEPLATE, TX_WIREPLATE, TX_DEEPWALL, TX_DEEPSLAB, TX_DEEPRUNE,
+    TX_WALL, TX_WALL2, TX_WALL3, TX_TIMBER, TX_ROOF, TX_ROOF2, TX_PAVE, TX_PAVE2, TX_WINDOW, TX_WINDOW_OFF, TX_LAMP_OFF, TX_SOIL, TX_HAY, TX_SHELF, TX_HEARTH, TX_BARREL, TX_BARRELTOP, TX_AWNING, TX_BANNER, TX_SIGN, TX_CROP, TX_CROP2, TX_BOX, TX_SHADEPLATE, TX_WIREPLATE, TX_DEEPWALL, TX_DEEPSLAB, TX_DEEPRUNE, TX_WINDOW_IN,
     TX_COUNT
 };
 
@@ -48,6 +48,7 @@ struct BlockDef {
 extern const BlockDef BLOCKS[256]; // by id, with nothing in it where there is no such block
 inline bool isSolid(uint8_t b) { return BLOCKS[b].flags & BF_SOLID; }
 inline bool isOpaque(uint8_t b) { return BLOCKS[b].flags & BF_OPAQUE; }
+inline bool isWindow(uint8_t b) { return b == B_WINDOW || b == B_WINDOW_OFF; } // you can see out of one from indoors, and not in: see World::mesh
 inline bool isPlant(uint8_t b) { return BLOCKS[b].flags & BF_PLANT; }
 inline bool isMachine(uint8_t b) { return b >= B_SPIRE && b <= B_CRATE; }
 inline bool isDoor(uint8_t b) { return b >= B_DOOR && b <= B_DOORZ_O; }
