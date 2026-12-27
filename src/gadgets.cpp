@@ -11,7 +11,7 @@ static vec3 middle(ivec3 p) { return {p.x + 0.5f, p.y + 0.5f, p.z + 0.5f}; }
 static bool carries(uint8_t b) { return b == B_WIRE || b == B_WIREPLATE; }
 static bool gives(uint8_t b) { return b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_SENSOR || b == B_RELAY; }
 static bool shines(uint8_t b) { return isLamp(b) || b == B_LANTERN; }
-static bool obeys(uint8_t b) { return isDoor(b) || shines(b) || b == B_TURRET || b == B_EXTRACTOR || b == B_REFINERY || b == B_PYLON || b == B_PUSHER || b == B_LIFT || b == B_PAD || b == B_WARD || b == B_WARD_ON; }
+static bool obeys(uint8_t b) { return isDoor(b) || shines(b) || b == B_TURRET || b == B_EXTRACTOR || b == B_REFINERY || b == B_PYLON || b == B_PUSHER || b == B_LIFT || b == B_PAD || b == B_WARD || b == B_WARD_ON || isWorks(b); }
 
 // what E chooses from, for each kind
 enum { SE_NIGHT, SE_SHADES, SE_PEOPLE, SE_ANIMALS, SE_DANGER, SENSE_N }; static const char* SENSE[SENSE_N] = {"at night", "when Shades come within 14 blocks", "when somebody is within 6 blocks", "when an animal is within 6 blocks", "when this star has gone dark or a raid is coming"};
@@ -34,28 +34,30 @@ void Game::indexGadgets() { // who is where, who touches whom, and which wires a
         bool lift = G[i].b == B_LIFT; int id = lift ? (int)lifts.size() : nets++; if (lift) lifts.push_back({}); q.assign(1, (int)i); G[i].net = id; float low = 1e9f; int m = G[i].mode; bool up = false;
         for (size_t h = 0; h < q.size(); h++) { Gadget& a = G[(size_t)q[h]]; low = std::min(low, a.h); up |= a.on; for (int d = 0; d < 6; d++) if (int n = a.by[d]; n >= 0 && G[(size_t)n].net < 0 && (lift ? G[(size_t)n].b == B_LIFT && WAY[d].y == 0 : carries(G[(size_t)n].b))) { G[(size_t)n].net = id; q.push_back(n); } }
         if (lift) { lifts.back().of = q; for (int k : q) { G[(size_t)k].h = low; G[(size_t)k].mode = (uint8_t)m; G[(size_t)k].on = up; } } } // one platform, one height
-    layLifts();
+    layLifts(); layBelts();
 }
 void Game::layLifts() { auto& G = rigs[planet.seed].g; slabs.clear(); for (auto& l : lifts) for (int k : l.of) if (const Gadget& a = G[(size_t)k]; a.h > 0.001f) slabs.push_back({a.p.x + 0.5f, a.p.z + 0.5f, a.p.y + 0.75f + a.h, a.p.y + 1.0f + a.h}); }
 
 void Game::arriveGadgets() { // a world has just been loaded
-    for (auto& o : posts) if (o.warding) { o.warding = 0; refreshPost(o); } doorLit.clear(); gadT = 0; tidyGadgets(); indexGadgets(); }
+    for (auto& o : posts) if (o.warding || o.works) { o.warding = o.works = 0; refreshPost(o); } doorLit.clear(); gadT = 0; tidyGadgets(); indexGadgets(); }
 void Game::tidyGadgets() { // entries whose block has gone, however it went
     auto it = rigs.find(planet.seed); if (it == rigs.end()) return; auto& G = it->second.g; size_t n = G.size(); std::erase_if(G, [&](const Gadget& a) { return blockAt(a.p) != a.b; }); if (G.size() != n) gadFresh = false;
 }
 void Game::gadgetPlaced(ivec3 q, uint8_t b, int dir, int mode, float charge) { q = {wrapi(q.x), q.y, wrapi(q.z)}; auto& G = rigs[planet.seed].g; std::erase_if(G, [&](const Gadget& a) { return a.p == q; }); Gadget a; a.p = q; a.b = b; a.dir = (uint8_t)dir; a.mode = (uint8_t)mode; a.charge = charge; G.push_back(a); gadFresh = false; }
 void Game::gadgetGone(ivec3 q, uint8_t b, bool drop) { // called once its block is no longer there
     q = {wrapi(q.x), q.y, wrapi(q.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); Gadget* a = gadget(q); if (!a) return; Gadget was = *a; auto& G = rigs[planet.seed].g; std::erase_if(G, [&](const Gadget& k) { return k.p == q; }); gadFresh = false;
-    if (b == B_PUSHER && was.on) { ivec3 arm = step1(q, was.dir); if (blockAt(arm) == B_PUSHARM) world.set(arm.x, arm.y, arm.z, B_AIR); } if (b == B_BATTERY && drop && was.charge >= 1) give(I_EMBER, (int)was.charge);
+    if (b == B_PUSHER && was.on) { ivec3 arm = step1(q, was.dir); if (blockAt(arm) == B_PUSHARM) world.set(arm.x, arm.y, arm.z, B_AIR); } if (b == B_BATTERY && drop && was.charge >= 1) give(I_EMBER, (int)was.charge); if (isWorks(b) && drop) { if (was.item) give(was.item, 1, false); emptyPress(was); }
 }
 bool Game::pusherOf(ivec3 arm, ivec3& at) { if (rigFor != planet.seed || !gadFresh) indexGadgets(); for (int d = 0; d < 6; d++) { ivec3 q = step1(arm, d); if (Gadget* a = gadget(q); a && a->b == B_PUSHER && a->on && a->dir == opposite(d)) { at = q; return true; } } return false; }
 
 int Game::gadgetDir(uint8_t b) const { // which way one would point if you placed it now
     vec3 d = look(); if (b == B_LEVER || b == B_BUTTON) { RayHit h = world.raycast(eyePos(), d, reach()); if (h.hit) for (int k = 0; k < 6; k++) if (WAY[k] == h.n) return k; return 2; }
-    if (b == B_PUSHER && fabsf(d.y) > 0.72f) return d.y > 0 ? 2 : 3; if (b != B_PUSHER && b != B_RELAY && b != B_PAD) return 2; return fabsf(d.x) > fabsf(d.z) ? (d.x > 0 ? 0 : 1) : (d.z > 0 ? 4 : 5);
+    if (b == B_PUSHER && fabsf(d.y) > 0.72f) return d.y > 0 ? 2 : 3; if (b != B_PUSHER && b != B_RELAY && b != B_PAD && b != B_BELT) return 2; return fabsf(d.x) > fabsf(d.z) ? (d.x > 0 ? 0 : 1) : (d.z > 0 ? 4 : 5);
 }
 std::string Game::gadgetNo(uint8_t b, ivec3 q) { // why it cannot go there, if it cannot
     if (rigFor != planet.seed || !gadFresh) indexGadgets(); if ((int)rigs[planet.seed].g.size() >= GADGET_MAX) return "This world has " + std::to_string(GADGET_MAX) + " gadget parts, which is all it can hold.";
+    if (b == B_BELT) { int n = 0; for (auto& a : rigs[planet.seed].g) n += a.b == B_BELT; if (n >= BELT_MAX) return "This world has " + std::to_string(BELT_MAX) + " belts, which is all it can hold."; }
+    if (b == B_PRESS) if (int s = spireFor(q); s >= 0) { int n = 0; for (auto& a : rigs[planet.seed].g) n += a.b == B_PRESS && spireFor(a.p) == s; if (n >= PRESS_MAX) return "This Spire runs four Presses already, which is all it can."; }
     if (b == B_LIFT) { int x0 = 0, x1 = 0, z0 = 0, z1 = 0; auto& G = rigs[planet.seed].g; for (int d : {0, 1, 4, 5}) if (Gadget* a = gadget(step1(q, d)); a && a->b == B_LIFT) for (int k : lifts[(size_t)a->net].of) { int x = (int)wrapd((float)(G[(size_t)k].p.x - q.x)), z = (int)wrapd((float)(G[(size_t)k].p.z - q.z)); x0 = std::min(x0, x); x1 = std::max(x1, x); z0 = std::min(z0, z); z1 = std::max(z1, z); } if (x1 - x0 >= 5 || z1 - z0 >= 5) return "A lift can be five blocks wide at most."; }
     return "";
 }
@@ -135,7 +137,7 @@ void Game::tickGadgets() { // a tenth of a second
         case B_PUSHER: { G[i].out = w == 2; if (G[i].t > 0) { G[i].t = std::max(0.0f, G[i].t - 0.1f); break; } if (G[i].out != G[i].on) { bool on = !G[i].on; ivec3 at = G[i].p; bool ok = on ? push((int)i) : pull((int)i); if (!gadFresh) indexGadgets(); if (Gadget* a = gadget(at)) { a->t = ok ? 0.15f : 0.4f; if (ok) a->on = on; } } break; }
         case B_PAD: G[i].out = w != 1; G[i].on = G[i].out && powerAt(G[i].p, PAD_COST, false) % 3; break;
         case B_WARD: case B_WARD_ON: { bool on = w != 1 && powerAt(G[i].p, WARD_COST * 0.1f, true) % 3; G[i].out = w != 1; if (on != (G[i].b == B_WARD_ON)) { G[i].b = on ? B_WARD_ON : B_WARD; G[i].on = on; world.set(G[i].p.x, G[i].p.y, G[i].p.z, G[i].b); sfx(S_KINDLE, nearby(G[i].p, 0.35f), on ? 1.4f : 0.8f); } break; }
-        case B_BATTERY: G[i].on = G[i].charge > 0; break; } }
+        case B_BATTERY: G[i].on = G[i].charge > 0; break; case B_BELT: case B_HARVESTER: case B_LOADER: case B_PRESS: G[i].held = w == 1; break; } }
     for (auto& l : lifts) { int w = 0; for (int k : l.of) w = std::max(w, word(G[(size_t)k].p)); if (w) for (int k : l.of) G[(size_t)k].on = w == 2; }
     // lamps go dark, and come back as they were
     std::vector<Gadget> more; for (auto& w : who) if (shines(w.second) && word(w.first) == 1 && !barred(w.first)) { Gadget a; a.p = w.first; a.was = w.second; a.b = B_LAMP_OFF; world.set(a.p.x, a.p.y, a.p.z, B_LAMP_OFF); more.push_back(a); } for (auto& a : G) if (a.was && word(a.p) != 1) { world.set(a.p.x, a.p.y, a.p.z, a.was); a.b = 255; } if (std::erase_if(G, [](const Gadget& a) { return a.b == 255; })) gadFresh = false; if (!more.empty()) { G.insert(G.end(), more.begin(), more.end()); gadFresh = false; }
@@ -145,11 +147,11 @@ void Game::tickGadgets() { // a tenth of a second
     // machines rest while their wire is dark
     if (!gadFresh) indexGadgets(); std::vector<ivec3> off; for (auto& w : who) if (isMachine(w.second) && word(w.first) == 1) off.push_back(w.first); int glow = 0; for (auto& o : posts) if (o.sys == curSys && o.planet == curPlanet) { int n = 0; if (o.kindled) for (int i : wards) if (i < (int)G.size() && G[(size_t)i].b == B_WARD_ON && length(vec3(wrapd((float)(o.spire.x - G[(size_t)i].p.x)), (float)(o.spire.y - G[(size_t)i].p.y), wrapd((float)(o.spire.z - G[(size_t)i].p.z)))) < SPIRE_FAR) n++; glow += n != o.warding; o.warding = n; }
     if (off != R.off || glow) { R.off = off; for (auto& o : posts) if (o.sys == curSys && o.planet == curPlanet) refreshPost(o); }
-    if (!gadFresh) indexGadgets(); shadesAtGadgets();
+    if (!gadFresh) indexGadgets(); tickFactory(); shadesAtGadgets();
 }
 void Game::stepGadgets(float dt) {
     flung = std::max(0.0f, flung - dt); if (rigFor != planet.seed) arriveGadgets(); if (rigs[planet.seed].g.empty()) { if (!gadAt.empty()) indexGadgets(); gadT = 0; if (!rigs[planet.seed].off.empty()) tickGadgets(); return; }
-    for (gadT += dt; gadT >= 0.1f; gadT -= 0.1f) tickGadgets(); for (auto& a : rigs[planet.seed].g) if (a.b == B_PUSHER) a.move = approach(a.move, a.on ? 1.0f : 0.0f, dt * 9); if (!gadFresh) indexGadgets(); stepLifts(dt); stepPads(dt);
+    for (gadT += dt; gadT >= 0.1f; gadT -= 0.1f) tickGadgets(); for (auto& a : rigs[planet.seed].g) if (a.b == B_PUSHER) a.move = approach(a.move, a.on ? 1.0f : 0.0f, dt * 9); if (!gadFresh) indexGadgets(); stepLifts(dt); stepPads(dt); rideBelts(dt);
 }
 
 // ---- Shades ----------------------------------------------------------------------------------------------------------------------
@@ -166,11 +168,11 @@ void Game::shadesAtGadgets() { // light that does something draws them, and what
 
 // ---- you and the E key -----------------------------------------------------------------------------------------------------------
 std::string Game::gadgetVerb(ivec3 p) { // what E does to it
-    Gadget* a = gadget(p); if (!a) return "Look at it"; switch (a->b) { case B_LEVER: return a->on ? "Switch it off" : "Switch it on"; case B_BUTTON: return "Press it"; case B_FPLATE: return "Change who counts"; case B_SENSOR: return "Change what it looks for"; case B_RELAY: return "Change what it does"; case B_PUSHER: return "Turn it"; case B_LIFT: return "Change how high it goes"; case B_PAD: return "Change where it throws you";
+    Gadget* a = gadget(p); if (!a) return "Look at it"; if (isWorks(a->b)) return worksVerb(*a); switch (a->b) { case B_LEVER: return a->on ? "Switch it off" : "Switch it on"; case B_BUTTON: return "Press it"; case B_FPLATE: return "Change who counts"; case B_SENSOR: return "Change what it looks for"; case B_RELAY: return "Change what it does"; case B_PUSHER: return "Turn it"; case B_LIFT: return "Change how high it goes"; case B_PAD: return "Change where it throws you";
         case B_BATTERY: { int n = std::min({10, BATTERY_MAX - (int)a->charge, creative ? 10 : have(I_EMBER)}); return n > 0 ? "Put in " + std::to_string(n) + " Ember" : a->charge >= BATTERY_MAX - 1 ? "It is full" : "You have no Ember to put in"; } default: return "Check its power"; }
 }
 std::string Game::gadgetState(ivec3 p) { // how it is set, and what it is doing or what keeps it from doing it
-    Gadget* a = gadget(p); if (!a) return ""; const std::string lit = a->on ? ". It is on" : ". It is off"; auto wire = [&] { for (int d = 0; d < 6; d++) if (a->by[d] >= 0) { const Gadget& n = rigs[planet.seed].g[(size_t)a->by[d]]; if (carries(n.b) || (gives(n.b) && (n.b != B_RELAY || n.dir == opposite(d)))) return true; } return false; };
+    Gadget* a = gadget(p); if (!a) return ""; if (isWorks(a->b)) return worksState(p); const std::string lit = a->on ? ". It is on" : ". It is off"; auto wire = [&] { for (int d = 0; d < 6; d++) if (a->by[d] >= 0) { const Gadget& n = rigs[planet.seed].g[(size_t)a->by[d]]; if (carries(n.b) || (gives(n.b) && (n.b != B_RELAY || n.dir == opposite(d)))) return true; } return false; };
     switch (a->b) { case B_WIRE: case B_WIREPLATE: return a->on ? "Lit" : "Dark"; case B_LEVER: return a->on ? "On" : "Off"; case B_BUTTON: return "On for one second"; case B_FPLATE: return std::string(a->mode ? "Only you, your companion and townspeople" : "Anyone counts, Shades and animals too") + lit; case B_SENSOR: return std::string("On ") + SENSE[a->mode % SENSE_N] + lit;
         case B_RELAY: return (a->mode < RE_WAIT ? std::string(RELAY[a->mode]) : "Wait: passes light on after " + std::to_string((int)WAITS[clampi(a->mode - RE_WAIT, 0, 4)]) + (a->mode == RE_WAIT ? " second" : " seconds")) + lit;
         case B_PUSHER: { std::string s = std::string("Pushes ") + WAY_NAME[a->dir]; int w = powerAt(a->p, PUSH_COST, false); return !wire() ? s + ". It needs a wire or a switch beside it" : w % 3 == 0 ? powerText(w) : a->out != a->on ? s + ". Something is in the way" : s + ". " + powerText(w); }
@@ -181,7 +183,7 @@ std::string Game::gadgetState(ivec3 p) { // how it is set, and what it is doing 
     return "";
 }
 void Game::useGadget(ivec3 p) {
-    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1);
+    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1); if (isWorks(a->b)) { useWorks(*a); sfx(S_CLICK); toast(worksState(p) + ".", blue); return; }
     if (a->b == B_LEVER) { a->on = !a->on; sfx(S_CLICK, 0.8f, a->on ? 1.2f : 0.9f); return; } if (a->b == B_BUTTON) { a->t = 1.05f; sfx(S_CLICK, 0.8f, 1.3f); return; }
     if (a->b == B_BATTERY) { int n = std::min({10, BATTERY_MAX - (int)a->charge, creative ? 10 : have(I_EMBER)}); if (n <= 0 || !take(I_EMBER, n)) { toast(gadgetVerb(p) + ".", {1, 0.7f, 0.5f}); sfx(S_DENY); return; } a->charge += (float)n; sfx(S_PICK, 0.8f, 0.8f); toast(gadgetState(p) + ".", {1, 0.85f, 0.5f}); return; }
     if (a->b == B_PUSHER) { if (a->on) { toast("It has to pull back first.", {1, 0.7f, 0.5f}); sfx(S_DENY); return; } static const uint8_t NEXT[6] = {4, 5, 3, 0, 1, 2}; a->dir = NEXT[a->dir]; sfx(S_CLICK); toast(gadgetState(p) + ".", blue); return; }
@@ -191,7 +193,7 @@ void Game::useGadget(ivec3 p) {
 
 // ---- drawing ---------------------------------------------------------------------------------------------------------------------
 static mat4 turned(uint8_t b, int dir) { // the models stand up from the floor, and what points sideways points along z
-    mat4 r; if (b == B_RELAY || b == B_PAD) r = rotY(dir == 0 ? PI / 2 : dir == 1 ? -PI / 2 : dir == 5 ? PI : 0); else if (dir == 3) r = rotX(PI); else if (dir == 0 || dir == 1) r = rotZ(dir ? PI / 2 : -PI / 2); else if (dir == 4 || dir == 5) r = rotX(dir == 4 ? PI / 2 : -PI / 2); return r;
+    mat4 r; if (b == B_RELAY || b == B_PAD || b == B_BELT) r = rotY(dir == 0 ? PI / 2 : dir == 1 ? -PI / 2 : dir == 5 ? PI : 0); else if (dir == 3) r = rotX(PI); else if (dir == 0 || dir == 1) r = rotZ(dir ? PI / 2 : -PI / 2); else if (dir == 4 || dir == 5) r = rotX(dir == 4 ? PI / 2 : -PI / 2); return r;
 }
 static vec3 paintOf(uint8_t tex) { return tex == TX_METAL ? vec3(0.66f, 0.68f, 0.72f) : tex == TX_METAL_DARK ? vec3(0.28f, 0.30f, 0.35f) : tex == TX_COIL ? vec3(0.88f, 0.54f, 0.24f) : tex == TX_LAMP_B ? vec3(0.45f, 0.80f, 1.0f) : vec3(1.0f, 0.78f, 0.40f); }
 static void addModel(ModelBatch& b, const mat4& M, uint8_t kind, bool on, float alpha = 1) { for (auto& m : blockModel(kind)) { bool glow = m.tex == TX_GLOW || m.tex == TX_LAMP_B; vec3 c = paintOf(m.tex); if (glow && !on) c = c * 0.38f; b.box(M, vec3(m.a[0] / 16.0f - 0.5f, m.a[1] / 16.0f - 0.5f, m.a[2] / 16.0f - 0.5f), vec3(m.b[0] / 16.0f - 0.5f, m.b[1] / 16.0f - 0.5f, m.b[2] / 16.0f - 0.5f), c, glow && on ? 0.95f : 0, alpha); } }
@@ -202,7 +204,7 @@ void Game::drawGadgets(Scene& s) {
         for (auto& a : G) { if (a.was || (a.b != B_WIREPLATE && !isGadget(a.b))) continue; vec3 q = rel(a.p); float l = length(q); if (l > 80 || (l > 3 && dot(q, s.fwd) < l * 0.35f - 1) || (carries(a.b) && l > 56) || (world.lightAt(a.p.x, a.p.y, a.p.z) > 0) == (pass == 1)) continue; mat4 T = translate(q);
             if (a.b == B_WIREPLATE) { if (a.on) for (int f = 0; f < 3; f++) { vec3 e(0.505f), w(0.505f); (&e.x)[f] = 0.07f; (&w.x)[(f + 1) % 3] = 0.07f; (&w.x)[f] = 0.44f; if (f == 0) { b.box(T, {-0.07f, -0.44f, -0.505f}, {0.07f, 0.44f, 0.505f}, lamp, 0.95f); b.box(T, {-0.505f, -0.44f, -0.07f}, {0.505f, 0.44f, 0.07f}, lamp, 0.95f); } if (f == 1) b.box(T, {-0.07f, -0.505f, -0.44f}, {0.07f, 0.505f, 0.44f}, lamp, 0.95f); } continue; }
             if (a.b == B_WIRE) { vec3 c = a.on ? lamp : dark; float e = a.on ? 1.0f : 0; b.box(T, {-0.11f, -0.5f, -0.11f}, {0.11f, -0.37f, 0.11f}, c, e); for (int d = 0; d < 6; d++) { if (d == 3) continue; bool to = a.by[d] >= 0 && (carries(G[(size_t)a.by[d]].b) || G[(size_t)a.by[d]].was || obeys(G[(size_t)a.by[d]].b) || (gives(G[(size_t)a.by[d]].b))); if (!to && a.by[d] < 0) to = l < 24 && obeys(blockAt(step1(a.p, d))); if (!to) continue; if (d == 2) b.box(T, {-0.06f, -0.37f, -0.06f}, {0.06f, 0.5f, 0.06f}, c, e); else { vec3 lo(-0.06f, -0.49f, -0.06f), hi(0.06f, -0.40f, 0.06f); if (WAY[d].x > 0) { lo.x = 0.11f; hi.x = 0.5f; } else if (WAY[d].x < 0) { lo.x = -0.5f; hi.x = -0.11f; } else if (WAY[d].z > 0) { lo.z = 0.11f; hi.z = 0.5f; } else { lo.z = -0.5f; hi.z = -0.11f; } b.box(T, lo, hi, c, e); } } continue; }
-            mat4 M = T * turned(a.b, a.dir);
+            mat4 M = T * turned(a.b, a.dir); if (isWorks(a.b)) { drawWorks(b, a, a.b == B_BELT ? M : T, l); continue; }
             if (a.b == B_LEVER) { b.box(M, {-0.25f, -0.5f, -0.25f}, {0.25f, -0.31f, 0.25f}, paintOf(TX_METAL_DARK)); mat4 S = M * translate({0, -0.36f, 0}) * rotX(a.on ? 0.65f : -0.65f); b.box(S, {-0.05f, 0, -0.05f}, {0.05f, 0.5f, 0.05f}, paintOf(TX_METAL)); b.box(S, {-0.11f, 0.46f, -0.11f}, {0.11f, 0.68f, 0.11f}, a.on ? lamp : dark, a.on ? 1.0f : 0); continue; }
             if (a.b == B_BUTTON) { b.box(M, {-0.31f, -0.5f, -0.31f}, {0.31f, -0.38f, 0.31f}, paintOf(TX_METAL_DARK)); b.box(M, {-0.19f, -0.38f, -0.19f}, {0.19f, a.on ? -0.33f : -0.19f, 0.19f}, a.on ? lamp : vec3(0.80f, 0.50f, 0.22f), a.on ? 1.0f : 0.1f); continue; }
             if (a.b == B_PUSHER || a.b == B_PUSHARM) { if (a.b == B_PUSHARM) continue; vec3 c = paintOf(TX_COIL); b.box(M, {-0.44f, -0.5f, -0.44f}, {0.44f, 0.25f, 0.44f}, paintOf(TX_METAL_DARK)); b.box(M, {-0.5f, -0.38f, -0.5f}, {0.5f, -0.19f, 0.5f}, paintOf(TX_METAL)); mat4 H = M * translate({0, a.move, 0}); b.box(H, {-0.5f, 0.25f, -0.5f}, {0.5f, 0.5f, 0.5f}, c); b.box(H, {-0.18f, 0.5f, -0.18f}, {0.18f, 0.505f, 0.18f}, a.out ? lamp : dark, a.out ? 1.0f : 0); if (a.move > 0.01f) b.box(M, {-0.13f, 0.25f, -0.13f}, {0.13f, 0.25f + a.move, 0.13f}, paintOf(TX_METAL)); continue; }
@@ -211,5 +213,5 @@ void Game::drawGadgets(Scene& s) {
         } }
     uint8_t it = pl.inv[(size_t)pl.sel].item; ivec3 at; if (aboard || muteHints || screen != UI_NONE || !(isGadget(it) || it == B_WIREPLATE) || sealed() || !aimCell(at)) return; int dir = gadgetDir(it); vec3 q = rel(at); vec3 k(0.35f, 0.85f, 1.0f); // where it would go, and which way it would point
     b.begin(translate(q), 1, 0.6f, 0, 0.55f, vec3(1), false); if (it != B_WIREPLATE) addModel(b, turned(it, dir), it, true); else b.box({-0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, 0.5f}, {0.46f, 0.49f, 0.56f});
-    if (it == B_PUSHER || it == B_RELAY || it == B_PAD) { mat4 A = it == B_PUSHER ? turned(it, dir) : turned(it, dir) * rotX(PI / 2); b.begin(translate(q), 1, 1, 0, 0.75f, vec3(1), false); b.box(A, {-0.05f, 0.55f, -0.05f}, {0.05f, 1.05f, 0.05f}, k, 0.7f); for (int i = 0; i < 4; i++) { float w = 0.20f - 0.05f * (float)i, y = 1.05f + 0.08f * (float)i; b.box(A, {-w, y, -w}, {w, y + 0.08f, w}, k, 0.7f); } }
+    if (it == B_PUSHER || it == B_RELAY || it == B_PAD || it == B_BELT) { mat4 A = it == B_PUSHER ? turned(it, dir) : turned(it, dir) * rotX(PI / 2); b.begin(translate(q), 1, 1, 0, 0.75f, vec3(1), false); b.box(A, {-0.05f, 0.55f, -0.05f}, {0.05f, 1.05f, 0.05f}, k, 0.7f); for (int i = 0; i < 4; i++) { float w = 0.20f - 0.05f * (float)i, y = 1.05f + 0.08f * (float)i; b.box(A, {-w, y, -w}, {w, y + 0.08f, w}, k, 0.7f); } }
 }

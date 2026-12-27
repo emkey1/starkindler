@@ -693,6 +693,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
     G.leaveBase(); clean(); step(30); clean(); pic("war_space"); G.won = 2; G.endText = "More than half of the stars fly your colours, and every lane between them is lit."; G.turnover = 184220; G.sentCrates = 4312; for (int a : {2, 3, 4, 5, 6, 7, 13}) { G.setAge(a); G.screen = UI_END; G.endT = 9; pic("end_age" + std::to_string(a)); } G.screen = UI_HOUSES; pic("houses_won"); G.screen = UI_NONE; G.started = false; G.afterNext = true; G.screen = UI_TITLE; frames(3); pic("war_title"); G.afterNext = false; return 0;
 }
 #include "gadgets.inc"
+#include "factory.inc"
 #include "reels.inc"
 #include "market.inc"
 static int script(int c, char** v) {
@@ -854,6 +855,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "creative") return creativetest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "load") return loadtest();
     if (c > 2 && std::string(v[2]) == "gadgets") return gadgettest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "factory") return factorytest((uint32_t)atoi(v[1])); if (c > 2 && std::string(v[2]) == "factoryshots") return factoryshots((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "reels") return reeltest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "trips") return triptest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "market") return markettest((uint32_t)atoi(v[1]));

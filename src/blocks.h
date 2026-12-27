@@ -18,6 +18,7 @@ enum Block : uint8_t {
     B_COUNT,
     // ids from 100 on belong to the items below, so blocks go on after those
     B_LATER = 128, B_WIRE = B_LATER, B_WIREPLATE, B_LEVER, B_BUTTON, B_FPLATE, B_SENSOR, B_RELAY, B_PUSHER, B_PUSHARM, B_LIFT, B_PAD, B_BATTERY, B_WARD, B_WARD_ON, B_SHADEPLATE, // gadgets, added in 1.8: see gadgets.cpp
+    B_BELT, B_HARVESTER, B_LOADER, B_PRESS, // factories, added in 1.9: see factory.cpp
     B_END
 };
 inline bool isBlock(uint8_t b) { return b < B_COUNT || (b >= B_LATER && b < B_END); }
@@ -34,7 +35,7 @@ enum Tex : uint8_t {
 };
 
 enum Item : uint8_t { // where isBlock says so, the id is the block itself
-    I_NONE = 0, I_FIBER = 100, I_FERRITE, I_COPPER, I_EMBER, I_ALLOY, I_CIRCUIT, I_CELL, I_WARP, I_MEDGEL, I_HEART, I_CORE, I_CABIN, I_DOME, I_DECK, I_BRIDGE, I_AIRLOCK, I_LIFTKIT, I_WATCH,
+    I_NONE = 0, I_FIBER = 100, I_FERRITE, I_COPPER, I_EMBER, I_ALLOY, I_CIRCUIT, I_CELL, I_WARP, I_MEDGEL, I_HEART, I_CORE, I_CABIN, I_DOME, I_DECK, I_BRIDGE, I_AIRLOCK, I_LIFTKIT, I_WATCH, I_WORKSHOP,
     I_EXO0 = 120, // one exotic per biome: 120..127
     I_ANYEXO = 200
 };
@@ -52,8 +53,9 @@ inline bool isDoor(uint8_t b) { return b >= B_DOOR && b <= B_DOORZ_O; }
 inline bool isOpenDoor(uint8_t b) { return b == B_DOOR_O || b == B_DOORZ_O; }
 inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_LAMP_R); }
 constexpr uint8_t NIGHTGLOW = 10; // a block that gives off this much shines only after dark, like a window: see the shaders
-inline bool isGadget(uint8_t b) { return b >= B_WIRE && b <= B_WARD_ON; } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
-inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD; } // you walk through these, and can still point at them
+inline bool isWorks(uint8_t b) { return b >= B_BELT && b <= B_PRESS; } // the parts of a factory, which are gadgets too
+inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b); } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
+inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD || b == B_BELT; } // you walk through these, and can still point at them
 inline bool shadeProof(uint8_t b) { return b == B_SHADEPLATE || b == B_WIREPLATE; }
 inline bool isUsable(uint8_t b) { return (isGadget(b) && b != B_WIRE && b != B_WIREPLATE && b != B_PUSHARM) || isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY; }
 
@@ -64,7 +66,7 @@ extern const std::vector<Recipe> RECIPES;
 const char* itemName(uint8_t it);
 std::string itemTip(uint8_t it);
 inline bool isPlaceable(uint8_t it) { return it > 0 && isBlock(it); }
-inline bool isKit(uint8_t it) { return it >= I_CABIN && it <= I_WATCH; } // a whole building in one item
+inline bool isKit(uint8_t it) { return it >= I_CABIN && it <= I_WORKSHOP; } // a whole building in one item
 
 // A machine or prop made of small boxes inside one block; units are 1/16 block.
 struct MBox { int8_t a[3], b[3]; uint8_t tex, emis; };

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.9.0 (not released yet)
+
+Factories, the first part
+- Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
+- A Belt carries things the way you looked when you placed it, up and down steps one block high, into a Press, a Vault Crate or a
+  Spire. Where it can only go left or right it shares out between the two, and a dark wire closes one of them. E turns it.
+- A Press makes Circuits (4 a minute), Medgels (1.5) or Launch Cells (2) out of what belts bring it. What it has no use for goes on
+  to the Vault, so nothing ever gets stuck in front of it. A Spire can run four.
+- A Harvester gathers Fiber where plants grow and sand elsewhere. A Loader takes one kind of thing out of the Vault. An Extractor
+  with a belt beside it feeds the belt; without one it fills the Vault, as before.
+- All but Belts need a kindled Spire within 26 blocks, and power: 3 for a Press, 2 for a Harvester, 1 for a Loader. A wire can
+  switch each of them off, and then it takes none.
+- Point at any part to read what it does and what it waits for. Its lamp is bright at work, amber while it waits, and red when
+  something is missing.
+- The Workshop Kit unfolds near a Spire with everything in place. Pull its lever and it makes Circuits.
+
 ## 1.8.1
 
 No more free money at one counter

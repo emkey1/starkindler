@@ -9,7 +9,7 @@ struct Slot { uint8_t item = 0; int n = 0; };
 constexpr int INV = 36, HOT = 9, STACK = 99;
 
 struct Tech { const char* name; const char* desc; int cost; int pre; int branch; }; // branch 0 explorer, 1 builder, 2 warden
-enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TE_MOVE, TE_WIRE, TE_LEDGER, TE_ROUTES, TECH_N }; constexpr int TECH_FIRST = 14; // how many there were at first: see serialize
+enum { TE_JET, TE_SUIT, TE_SCAN, TE_HEART, TE_JUMP, TE_REFINE, TE_DRILL, TE_BEAM, TE_SOLAR, TE_WARD, TE_TURRET, TE_SPIRE, TE_LANCE, TE_BOOST, TE_MOVE, TE_WIRE, TE_LEDGER, TE_ROUTES, TE_PRESS, TECH_N }; constexpr int TECH_FIRST = 14; // how many there were at first: see serialize
 extern const Tech TECHS[TECH_N];
 
 struct StarSys {
@@ -19,11 +19,11 @@ struct StarSys {
 struct Mach { uint8_t type; ivec3 p; int mode = 0; float cd = 0, yaw = 0, pitch = 0; };
 struct Outpost {
     int sys = 0, planet = 0; ivec3 spire; bool kindled = false; float hp = 100, maxHp = 100; std::vector<Mach> m; std::string name;
-    float supply = 0, demand = 0, eff = 1, acc[8] = {}; int warding = 0; /* Ward Lamps that burn on its power */ int count(uint8_t t) const { int n = 0; for (auto& q : m) n += q.type == t; return n; }
+    float supply = 0, demand = 0, eff = 1, acc[8] = {}; int warding = 0, works = 0; /* Ward Lamps that burn on its power, and what its factory takes */ int count(uint8_t t) const { int n = 0; for (auto& q : m) n += q.type == t; return n; }
 };
-struct Gadget { ivec3 p; uint8_t b = 0, dir = 2, mode = 0, was = 0; bool on = false, out = false; float t = 0, charge = 0, h = 0, move = 0; int net = -1, by[6] = {-1, -1, -1, -1, -1, -1}; }; // see gadgets.cpp. was: the lamp this one is while its wire is lit; charge: Ember in a battery; h: how high a lift stands; by: its neighbours in the list
+struct Gadget { ivec3 p; uint8_t b = 0, dir = 2, mode = 0, was = 0; bool on = false, out = false; float t = 0, charge = 0, h = 0, move = 0; int net = -1, by[6] = {-1, -1, -1, -1, -1, -1}; uint8_t item = 0, from = 0, to = 0, has[3] = {}, why = 0; bool held = false, turn = false; float work = 0; int go[6] = {-1, -1, -1, -1, -1, -1}, rise = 0; /* of a factory: see factory.cpp */ }; // see gadgets.cpp. was: the lamp this one is while its wire is lit; charge: Ember in a battery; h: how high a lift stands; by: its neighbours in the list
 struct Rig { std::vector<Gadget> g; std::vector<ivec3> off; }; // the gadgets of one world, and the machines their wires have switched off
-struct Slab { float x, z, y0, y1; }; struct Lift { std::vector<int> of; int why = 0; }; constexpr int GADGET_MAX = 3000;
+struct Slab { float x, z, y0, y1; }; struct Lift { std::vector<int> of; int why = 0; }; constexpr int GADGET_MAX = 3000, BELT_MAX = 600, PRESS_MAX = 4; /* a world, a world, a Spire */
 struct Raid { bool active = false; int outpost = -1; float eta = 0; float strength = 0; int wave = 0, toSpawn = 0; float spawnCd = 0; bool live = false; };
 enum MobKind { M_FAUNA, M_CRAWLER, M_WISP, M_BRUTE };
 struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false, hunt = false, pet = false; int stuck = 0; };
@@ -123,7 +123,7 @@ public:
     std::string killer; enum Reel { RE_FALL, RE_HEART, RE_TRADE, RE_MAKE, REEL_N }; int reel = RE_FALL; void playReel(int k); void stepReel(float dt); void endIntro(); /* the scenes: how it begins, the Heart lit, the trade war, and Creative */ float introT = 0, wakeT = 0, black = 0, cardT = 99; std::string cardA, cardB;
     int tut = TUT_N; float tutT = 0, tutOk = 0, tutA = 0; vec3 tutMark; bool tutHas = false; uint32_t tips = 0; struct TipCard { std::string title, body; float t; }; std::vector<TipCard> tipQ;
     enum { TUT_LOOK, TUT_MOVE, TUT_JET, TUT_SCAN, TUT_MINE, TUT_FIBER, TUT_PACK, TUT_CRAFT, TUT_PLACE, TUT_GOAL, TUT_N };
-    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN, TIP_HULL, TIP_TRADE, TIP_SELL, TIP_CHARTER, TIP_ROUTE, TIP_RAIDER, TIP_GROW, TIP_HAPPEN, TIP_RANK, TIP_TOWN, TIP_HALL, TIP_EMPTY, TIP_HOUSE, TIP_GADGET };
+    enum { TIP_NIGHT, TIP_SPIRE, TIP_KINDLED, TIP_RAID, TIP_FLY, TIP_SPACE, TIP_HAZARD, TIP_MAP, TIP_RESEARCH, TIP_PLANETMAP, TIP_ANIMAL, TIP_TRADER, TIP_BUNK, TIP_BASE, TIP_ORBIT, TIP_STARS, TIP_CAPTAIN, TIP_HULL, TIP_TRADE, TIP_SELL, TIP_CHARTER, TIP_ROUTE, TIP_RAIDER, TIP_GROW, TIP_HAPPEN, TIP_RANK, TIP_TOWN, TIP_HALL, TIP_EMPTY, TIP_HOUSE, TIP_GADGET, TIP_WORKS };
     void stepTutorial(float dt, Input& in); void tip(int id, const char* title, const char* body); void placeCard(const std::string& a, const std::string& b) { cardA = a; cardB = b; cardT = 0; }
 
     // exploring: what you have seen of each world, and a waypoint
@@ -142,7 +142,7 @@ public:
     // gadgets: see gadgets.cpp
     std::unordered_map<uint32_t, Rig> rigs; std::unordered_map<int, int> gadAt; bool gadFresh = false; uint32_t rigFor = 0; int nets = 0, gadTick = 0; float gadT = 0, flung = 0, clawT = -9; std::vector<int> batteries, wards; std::vector<Lift> lifts; std::vector<Slab> slabs; std::unordered_map<int, bool> doorLit; std::vector<std::array<int, 6>> kitBits, unfoldBits; // how the gadgets in a kit are set: where, which way, which choice, how much Ember
     uint8_t blockAt(ivec3 p) const; Gadget* gadget(ivec3 p); bool switchedOff(uint32_t world, ivec3 p) const, barred(ivec3 q) const; void indexGadgets(); void layLifts(); void arriveGadgets(); void tidyGadgets(); void gadgetPlaced(ivec3 q, uint8_t b, int dir, int mode = 0, float charge = 0); void gadgetGone(ivec3 q, uint8_t b, bool drop); bool pusherOf(ivec3 arm, ivec3& at); int gadgetDir(uint8_t b) const; std::string gadgetNo(uint8_t b, ivec3 q);
-    int powerAt(ivec3 p, float ember, bool spend); float nearby(ivec3 p, float v) const; bool pushable(ivec3 p, uint8_t b); void shift(ivec3 from, int dir); bool push(int i), pull(int i); bool hitsSlab(vec3 p, float hw, float h, float* top = nullptr) const; void stepLifts(float dt); void stepPads(float dt); bool sensed(const Gadget& a) const; void tickGadgets(); void stepGadgets(float dt); bool warded(vec3 p, vec3& away) const; void shadesAtGadgets(); std::string gadgetVerb(ivec3 p), gadgetState(ivec3 p); void useGadget(ivec3 p); void drawGadgets(Scene& s); RayHit aimAt(float far) const;
+    int powerAt(ivec3 p, float ember, bool spend); float nearby(ivec3 p, float v) const; bool pushable(ivec3 p, uint8_t b); void shift(ivec3 from, int dir); bool push(int i), pull(int i); bool hitsSlab(vec3 p, float hw, float h, float* top = nullptr) const; void stepLifts(float dt); void stepPads(float dt); bool sensed(const Gadget& a) const; void tickGadgets(); void stepGadgets(float dt); bool warded(vec3 p, vec3& away) const; void shadesAtGadgets(); std::string gadgetVerb(ivec3 p), gadgetState(ivec3 p); void useGadget(ivec3 p); void drawGadgets(Scene& s); std::vector<int> beltRun; void layBelts(); int spireFor(ivec3 p) const; bool leads(ivec3 p, bool full = false); int emit(ivec3 p, uint8_t item); bool takes(int i, uint8_t item, bool put, int side); bool toVault(uint8_t item); void tickFactory(); void rideBelts(float dt); void emptyPress(Gadget& a); std::string worksVerb(const Gadget& a), worksState(ivec3 p); void useWorks(Gadget& a); void drawWorks(ModelBatch& b, const Gadget& a, const mat4& T, float far); RayHit aimAt(float far) const;
     bool homeSet = false; int homeSys = 0, homePlanet = 0; vec3 homePos; bool useExtras(const RayHit& h); void sleepAt(ivec3 p);
 
     // space bases: see bases.cpp
