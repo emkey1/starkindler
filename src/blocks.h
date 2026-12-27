@@ -19,6 +19,7 @@ enum Block : uint8_t {
     // ids from 100 on belong to the items below, so blocks go on after those
     B_LATER = 128, B_WIRE = B_LATER, B_WIREPLATE, B_LEVER, B_BUTTON, B_FPLATE, B_SENSOR, B_RELAY, B_PUSHER, B_PUSHARM, B_LIFT, B_PAD, B_BATTERY, B_WARD, B_WARD_ON, B_SHADEPLATE, // gadgets, added in 1.8: see gadgets.cpp
     B_BELT, B_HARVESTER, B_LOADER, B_PRESS, B_STORE, // factories, added in 1.9: see factory.cpp
+    B_DEEPWALL, B_DEEPSLAB, B_DEEPRUNE, B_GREAT, B_GREATPART, B_GREAT_O, B_GREATPART_O, // the Deep Ruins, and the Great Door that one of them teaches, added in 1.10: see ruins.cpp
     B_END
 };
 inline bool isBlock(uint8_t b) { return b < B_COUNT || (b >= B_LATER && b < B_END); }
@@ -30,7 +31,7 @@ enum Tex : uint8_t {
     TX_FERRITE, TX_COPPER, TX_EMBER, TX_EXOTIC, TX_PLANK, TX_BRICK, TX_GLASS, TX_LAMP, TX_PLATE, TX_TILE,
     TX_METAL, TX_METAL_DARK, TX_PANEL, TX_COIL, TX_GRILLE, TX_GLOW, TX_CRATE, TX_RUIN, TX_GLYPH, TX_CACHE, TX_MONOLITH, TX_HULL, TX_GLYPH_OFF, TX_RED,
     TX_LAMP_B, TX_LAMP_G, TX_LAMP_R, TX_SHROOM, TX_GEODE, TX_CLOTH, TX_CLOTH2, TX_FIELD, TX_PANE,
-    TX_WALL, TX_WALL2, TX_WALL3, TX_TIMBER, TX_ROOF, TX_ROOF2, TX_PAVE, TX_PAVE2, TX_WINDOW, TX_WINDOW_OFF, TX_LAMP_OFF, TX_SOIL, TX_HAY, TX_SHELF, TX_HEARTH, TX_BARREL, TX_BARRELTOP, TX_AWNING, TX_BANNER, TX_SIGN, TX_CROP, TX_CROP2, TX_BOX, TX_SHADEPLATE, TX_WIREPLATE,
+    TX_WALL, TX_WALL2, TX_WALL3, TX_TIMBER, TX_ROOF, TX_ROOF2, TX_PAVE, TX_PAVE2, TX_WINDOW, TX_WINDOW_OFF, TX_LAMP_OFF, TX_SOIL, TX_HAY, TX_SHELF, TX_HEARTH, TX_BARREL, TX_BARRELTOP, TX_AWNING, TX_BANNER, TX_SIGN, TX_CROP, TX_CROP2, TX_BOX, TX_SHADEPLATE, TX_WIREPLATE, TX_DEEPWALL, TX_DEEPSLAB, TX_DEEPRUNE,
     TX_COUNT
 };
 
@@ -54,14 +55,15 @@ inline bool isOpenDoor(uint8_t b) { return b == B_DOOR_O || b == B_DOORZ_O; }
 inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_LAMP_R); }
 constexpr uint8_t NIGHTGLOW = 10; // a block that gives off this much shines only after dark, like a window: see the shaders
 inline bool isWorks(uint8_t b) { return b >= B_BELT && b <= B_STORE; } // the parts of a factory, which are gadgets too
-inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b); } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
-inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD || b == B_BELT; } // you walk through these, and can still point at them
-inline bool shadeProof(uint8_t b) { return b == B_SHADEPLATE || b == B_WIREPLATE; }
-inline bool isUsable(uint8_t b) { return (isGadget(b) && b != B_WIRE && b != B_WIREPLATE && b != B_PUSHARM) || isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY; }
+inline bool isGreat(uint8_t b) { return b >= B_GREAT && b <= B_GREATPART_O; } // a Great Door: the block in the middle of its foot, which has the entry, and the eight around it
+inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b) || isGreat(b); } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
+inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD || b == B_BELT || b == B_GREAT_O; } // you walk through these, and can still point at them
+inline bool shadeProof(uint8_t b) { return b == B_SHADEPLATE || b == B_WIREPLATE || isGreat(b); }
+inline bool isUsable(uint8_t b) { return (isGadget(b) && b != B_WIRE && b != B_WIREPLATE && b != B_PUSHARM) || isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY || b == B_DEEPRUNE; }
 
 struct Ingr { uint8_t item; int n; };
-struct Recipe { uint8_t out; int n; std::vector<Ingr> in; int tech; int cat; }; // tech: -1, index into TECHS, or KNOWN_IN_TOWNS
-constexpr int KNOWN_IN_TOWNS = 100; // builders there show you how
+struct Recipe { uint8_t out; int n; std::vector<Ingr> in; int tech; int cat; }; // tech: -1, index into TECHS, KNOWN_IN_TOWNS or KNOWN_BELOW
+constexpr int KNOWN_IN_TOWNS = 100, KNOWN_BELOW = 101; // builders there show you how; a Deep Ruin does
 extern const std::vector<Recipe> RECIPES;
 const char* itemName(uint8_t it);
 std::string itemTip(uint8_t it);

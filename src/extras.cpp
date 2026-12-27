@@ -59,6 +59,7 @@ void Game::stepPet(Mob& m, float dt) {
 // ---- doors, bunks, counters and creatures: everything E does that is not a machine -------------------------------------
 bool Game::useExtras(const RayHit& h) {
     uint8_t b = h.hit ? h.block : 0; if (lightLamp()) return true; if (int who = soulNear(); who >= 0) { talkSoul(who); return true; }
+    if (isDoor(b) && deepOwn(h.p)) { toast(deepHeld(h.p) ? "It stays open now." : "It has no handle. It opens when its wire is lit.", {1, 0.85f, 0.6f}); sfx(S_DENY, 0.6f); return true; }
     if (isDoor(b)) { bool open = isOpenDoor(b); uint8_t to = b == B_DOOR ? B_DOOR_O : b == B_DOOR_O ? B_DOOR : b == B_DOORZ ? B_DOORZ_O : B_DOORZ; ivec3 q = h.p; for (int k = -1; k <= 1; k++) if (world.get(q.x, q.y + k, q.z) == b && (!open || fabsf(wrapd(q.x + 0.5f - pl.pos.x)) > 0.75f || fabsf(wrapd(q.z + 0.5f - pl.pos.z)) > 0.75f)) world.set(q.x, q.y + k, q.z, to, !townLand((float)q.x, (float)q.z) || mine(q)); sfx(S_PLACE, 0.6f, open ? 0.7f : 0.9f); return true; }
     if (b == B_BUNK) { sleepAt(h.p); return true; }
     if (b == B_BAY) { OwnBase* o = hereBase(); int n = o ? o->bays : 0; toast(std::to_string(n) + (n == 1 ? " bay brings" : " bays bring") + " about " + std::to_string(std::min(n, 12) * 6) + " ore a minute to the Vault. Twelve bays is the most one base can run.", {0.7f, 0.95f, 1}); sfx(S_CLICK); return true; }
@@ -148,6 +149,7 @@ std::vector<ivec3> Game::kitClash(const std::vector<std::pair<ivec3, uint8_t>>& 
     std::vector<ivec3> out; int fresh = 0;
     for (auto& c : cells) {
         ivec3 q = c.first; if (q.y < 1 || q.y >= WH - 1) continue; uint8_t was = world.get(q.x, q.y, q.z), b = c.second; bool floor = q.y == floorY;
+        if (deepAt(q) != RuinPlan::WILD) { fresh++; out.push_back(q); continue; }
         if (was == b || (isDoor(was) && isDoor(b) && (was == B_DOOR || was == B_DOOR_O) == (b == B_DOOR))) continue;
         fresh++; if (was == B_AIR || was == B_WATER || was == B_BEDROCK) continue;
         if (BLOCKS[was].flags & BF_NATURAL) { // the ground is, but not a wall somebody made of it. Loose earth never counts
@@ -158,6 +160,7 @@ std::vector<ivec3> Game::kitClash(const std::vector<std::pair<ivec3, uint8_t>>& 
     if (changes) *changes = fresh; return out;
 }
 std::string Game::kitNo(uint8_t kit, const std::vector<ivec3>& clash) const { // says what is in the way, by the kind there is most of
+    for (auto& q : clash) if (deepAt(q) != RuinPlan::WILD) return std::string("No room for the ") + itemName(kit) + ". The ruin is in the way.";
     int n[256] = {}, top = 0; for (auto& q : clash) { int b = world.get(q.x, q.y, q.z); if (++n[b] > n[top]) top = b; } int more = (int)clash.size() - n[top];
     return std::string("No room for the ") + itemName(kit) + ". In the way: " + BLOCKS[top].name + (n[top] > 1 ? " x" + std::to_string(n[top]) : "") + (more ? " and " + std::to_string(more) + (more > 1 ? " other blocks" : " other block") : "") + ".";
 }

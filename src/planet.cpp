@@ -239,4 +239,5 @@ void Planet::genChunk(int cx, int cz, uint8_t* b) const {
     // living caves: groves of glowcaps on the floor, geodes in the ceiling
     Rng cv(hash2(cx, cz, seed + 4711)); for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { float grove = smooth(0.02f, 0.22f, gnoise2((ox + x) / 16.0f, (oz + z) / 16.0f, 64, seed + 951)); int lim = std::min(SEA - 4, (int)hh[z][x] - 6);
         for (int y = 3; y < lim; y++) { if (b[idx(x, y, z)] != B_AIR) continue; uint8_t lo = b[idx(x, y - 1, z)], hi = b[idx(x, y + 1, z)]; if ((lo == B_STONE || lo == B_ROCK2 || lo == B_TOP || lo == B_SUB || lo == B_SNOW || lo == B_SAND) && cv.f() < 0.02f + 0.22f * grove) b[idx(x, y, z)] = B_SHROOM; if ((hi == B_STONE || hi == B_ROCK2) && cv.f() < 0.010f + 0.03f * grove) b[idx(x, y + 1, z)] = B_GEODE; } }
+    if (ruin.s.here()) for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) if (wrapi(ox + x - ruin.x0) < ruin.w && wrapi(oz + z - ruin.z0) < ruin.l) for (int y = std::max(1, ruin.y0); y < std::min(WH, ruin.y0 + ruin.h); y++) if (uint8_t q = ruin.at(ox + x, y, oz + z); q != RuinPlan::WILD) b[idx(x, y, z)] = q;
 }

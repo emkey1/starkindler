@@ -1,5 +1,6 @@
 // Procedural planets: palette, terrain shape, flora, ruins, hazards and wildlife, all from one seed.
 #pragma once
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -42,6 +43,15 @@ struct FloorMap { // where there is room to walk inside a space base, in half-me
 
 std::string makeName(uint32_t seed, int style); // 0 star, 1 planet, 2 creature
 
+// A Deep Ruin: where it lies and how it is built, which is all a worker must know to build the same one. See ruins.cpp
+struct RuinSpec { int x = -1, y = 0, z = -1, n = 0, kind = 0; /* the middle of the first room's near wall and its floor, how many steps lead down to it, and which one it is */ bool here() const { return x >= 0; } bool operator==(const RuinSpec&) const = default; };
+struct RuinBit { ivec3 p; uint8_t b, dir, mode; bool on; int room; }; // a gadget that belongs to it, as it was left
+struct RuinPlan { // every block of it, in a box
+    static constexpr uint8_t WILD = 255; RuinSpec s; int x0 = 0, y0 = 0, z0 = 0, w = 0, h = 0, l = 0; std::vector<uint8_t> c; std::vector<RuinBit> bits;
+    uint8_t at(int x, int y, int z) const { int a = wrapi(x - x0), b = y - y0, d = wrapi(z - z0); return a < w && d < l && b >= 0 && b < h ? c[(size_t)((b * l + d) * w + a)] : WILD; }
+};
+RuinPlan planRuin(const RuinSpec& s);
+
 struct Planet {
     uint32_t seed = 1; std::string name; Biome biome = LUSH; Palette pal;
     vec3 zenith, horizon, fog, water; float waterAlpha = 0.7f; bool lava = false, frozenSea = false;
@@ -63,6 +73,7 @@ struct Planet {
 
     Town town; std::vector<std::vector<std::pair<uint16_t, uint8_t>>> townStamps; // the settlement on this world, if there is one, and its blocks per chunk
 
+    RuinPlan ruin; void dig(const RuinSpec& s) { ruin = planRuin(s); } RuinSpec ruinSite(int kind, const std::function<bool(int x, int z)>& taken) const; // the ruin under this world, if there is one, and good ground for one; ask once it is prepared. taken: whether something of yours is near there
     void prepare();
     void settle(const TownSpec& s);              // before prepare() it says what to build; after it, builds the place again as it is now
     std::vector<ivec3> townSites(int cap) const; // good ground for a place that size, best first; ask while the world is still wild

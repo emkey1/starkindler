@@ -335,6 +335,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 market    # nobody gets rich by buying and selling at one counter
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 overlap   # kits next to, on and into what is already built
+    ./build/lin/sk 777 ruins     # the first Deep Ruin: room for it, its three rooms, and the Great Door
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit

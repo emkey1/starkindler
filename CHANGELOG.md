@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.10.0 (not released yet)
+
+Deep Ruins
+- Under one world near where you start, somebody left a stair, three rooms and three locks. The locks are made of the same
+  Lightwire, Pushers and Relays that you build with. More ruins follow.
+- Reading the glyphs in a Ruin tells you where it is. From then on it is on the star map, on the map of its world and in Your
+  places (O), which points you there. If you have read glyphs before, it is marked already.
+- The stone at the top of the stair lists all you need, and how much of it you carry. Every room has a stone of its own, which
+  tells you how if you ask, and which gives your parts back and sets the lock as it was if you get stuck.
+- Nothing cuts the walls. You can leave at any time, a room you got through stays open, and the way back never shuts.
+- The prize is 100 Lumen and a part nobody else can show you: the Great Door, three blocks wide and three high, which opens
+  while its wire is lit. Shades cannot break it.
+
 ## 1.9.0
 
 Factories
