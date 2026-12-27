@@ -14,7 +14,7 @@ namespace gfx { // a graphics chip that says yes to everything
 bool gSkipDraw = false; static uint32_t ids = 1; Buf newBuf(const void*, size_t n) { return n ? ids++ : 0; } void freeBuf(Buf) {} void setTerrainTex(int, int, const uint8_t*) {} void setUITex(int, int, int, const uint8_t*) {} bool begin(const Frame&) { return !gSkipDraw; } void target(Target) {} void quads(Pipe, Buf, int, int, const DrawU&) {} void quadsTemp(Pipe, const void*, size_t, int, const DrawU&) {} void fullscreen(Pipe, const DrawU&, Target, Target, Target) {} void end() {} const char* deviceName() { return "none"; } void requestCapture() {} bool takeCapture(int&, int&, uint8_t*&) { return false; }
 }
 size_t glBufferBytes() { return 0; }
-static void shot(const std::string&) {}
+static void shot(const std::string&) {} void glReadBack(std::vector<uint8_t>& p) { p.assign((size_t)gPlat.pxW * (size_t)gPlat.pxH * 4, 0); } // so the test "pit", which looks at the picture, is for the Mac version only
 #include "../headless/script.inc"
 static void serve() {
     static bool busy = false; if (busy) return; busy = true; auto jobs = std::move(post); post.clear(); for (auto& j : jobs) { auto a = runJob(j.data(), j.size()); Unpack in{a.data(), a.data() + a.size()}; if (a[0] == JOB_CAMP) { in.get<int>(); campFound(in); } else if (a[0] == JOB_SITES) { in.get<int>(); sitesFound(in); } else if (g) g->world.receive(in); } busy = false;

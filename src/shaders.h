@@ -147,7 +147,7 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
     vec3 L = lightAt(FA n0, wp, sky, blk, 1.0, sh); body = max(body, F.water.rgb * L * 0.9);
     if (n0.y > 0.5) {
         float c = vnoise(vec3(w.xz * 2.3 + vec2(t * 0.25, -t * 0.2), t * 0.45)), d = vnoise(vec3(w.xz * 3.1 - vec2(t * 0.2, t * 0.3), t * 0.4 + 5.0));
-        float line = smoothstep(0.10, 0.0, abs(c - d)); body += (F.water.rgb * 1.1 + 0.02 + line * 0.09) * L * max(1.0 - length(wp) / 28.0, 0.0);
+        float line = 1.0 - smoothstep(0.0, 0.10, abs(c - d)); body += (F.water.rgb * 1.1 + 0.02 + line * 0.09) * L * max(1.0 - length(wp) / 28.0, 0.0);
     }
     return mix(body, skyBase(FA r) * (0.2 + 0.8 * sky), fr * 0.85) + spec;
 }
