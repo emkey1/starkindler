@@ -140,7 +140,7 @@ std::string itemTip(uint8_t it) {
     return "";
 }
 enum { TK_NONE = -1, TK_SOLAR = 0 };
-// cat: 0 build, 1 parts, 2 machines, 3 ship, 4 what towns are built with, 5 gadgets
+// cat: 0 build, 1 parts, 2 machines, 3 ship, 4 what towns are built with, 5 gadgets, 6 what a quest asks for, once: see Game::questOver
 const std::vector<Recipe> RECIPES = {
     {B_PLANK, 4, {{B_LOG, 1}}, -1, 0}, {B_BRICK, 4, {{B_STONE, 4}}, -1, 0}, {B_GLASS, 4, {{B_SAND, 3}, {I_EMBER, 1}}, -1, 0}, {B_GLASS, 2, {{B_STONE, 4}, {I_EMBER, 1}}, -1, 0}, {B_LAMP, 2, {{I_EMBER, 1}, {I_COPPER, 1}}, -1, 0},
     {B_TILE, 4, {{B_STONE, 2}, {B_SAND, 2}}, -1, 0}, {B_PLATE, 4, {{I_ALLOY, 1}, {B_STONE, 2}}, -1, 0},
@@ -158,7 +158,7 @@ const std::vector<Recipe> RECIPES = {
     {B_WARD, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 1}, {I_ANYEXO, 1}}, -1, 5}, {B_SHADEPLATE, 4, {{B_BRICK, 4}, {I_ALLOY, 1}, {I_EMBER, 1}}, -1, 5}, {B_WIREPLATE, 2, {{B_WIRE, 2}, {I_ALLOY, 1}}, -1, 5},
     {B_BELT, 6, {{I_FERRITE, 2}, {I_FIBER, 1}}, 18, 5}, {B_PRESS, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 3}}, 18, 5}, {B_LOADER, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 1}}, 18, 5}, {B_HARVESTER, 1, {{I_ALLOY, 2}, {I_CIRCUIT, 1}}, 18, 5}, {B_STORE, 1, {{I_ALLOY, 3}, {B_PLANK, 8}}, 18, 5},
     {I_WORKSHOP, 1, {{I_ALLOY, 12}, {I_CIRCUIT, 6}, {I_COPPER, 8}, {B_GLASS, 4}}, 18, 5}, {I_AIRLOCK, 1, {{B_BRICK, 16}, {I_ALLOY, 2}, {I_COPPER, 4}}, -1, 5}, {I_WATCH, 1, {{I_ALLOY, 4}, {I_CIRCUIT, 2}, {I_EXO0 + 5, 1}, {I_EMBER, 6}}, -1, 5}, {I_LIFTKIT, 1, {{I_ALLOY, 8}, {I_CIRCUIT, 2}, {I_EXO0 + 2, 3}, {I_EMBER, 6}}, 14, 5},
-    {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 3}, // plus five different exotics, checked in code
+    {I_HEART, 1, {{I_WARP, 2}, {I_ALLOY, 10}, {I_ANYEXO, 0}}, 3, 6}, // plus five different exotics, checked in code
 };
 
 const std::vector<MBox>& blockModel(uint8_t b) {
