@@ -39,7 +39,7 @@ void Game::indexGadgets() { // who is where, who touches whom, and which wires a
 void Game::layLifts() { auto& G = rigs[planet.seed].g; slabs.clear(); for (auto& l : lifts) for (int k : l.of) if (const Gadget& a = G[(size_t)k]; a.h > 0.001f) slabs.push_back({a.p.x + 0.5f, a.p.z + 0.5f, a.p.y + 0.75f + a.h, a.p.y + 1.0f + a.h}); }
 
 void Game::arriveGadgets() { // a world has just been loaded
-    for (auto& o : posts) if (o.warding || o.works) { o.warding = o.works = 0; refreshPost(o); } doorLit.clear(); gadT = 0; tidyGadgets(); indexGadgets(); }
+    for (auto& o : posts) if (o.warding) { o.warding = 0; refreshPost(o); } doorLit.clear(); gadT = 0; tidyGadgets(); indexGadgets(); }
 void Game::tidyGadgets() { // entries whose block has gone, however it went
     auto it = rigs.find(planet.seed); if (it == rigs.end()) return; auto& G = it->second.g; size_t n = G.size(); std::erase_if(G, [&](const Gadget& a) { return blockAt(a.p) != a.b; }); if (G.size() != n) gadFresh = false;
 }
@@ -57,6 +57,7 @@ int Game::gadgetDir(uint8_t b) const { // which way one would point if you place
 std::string Game::gadgetNo(uint8_t b, ivec3 q) { // why it cannot go there, if it cannot
     if (rigFor != planet.seed || !gadFresh) indexGadgets(); if ((int)rigs[planet.seed].g.size() >= GADGET_MAX) return "This world has " + std::to_string(GADGET_MAX) + " gadget parts, which is all it can hold.";
     if (b == B_BELT) { int n = 0; for (auto& a : rigs[planet.seed].g) n += a.b == B_BELT; if (n >= BELT_MAX) return "This world has " + std::to_string(BELT_MAX) + " belts, which is all it can hold."; }
+    if (b == B_STORE) if (int s = spireFor(q); s >= 0 && storeFor(s) >= 0) return "This Spire has a Store already, and one is all it can have.";
     if (b == B_PRESS) if (int s = spireFor(q); s >= 0) { int n = 0; for (auto& a : rigs[planet.seed].g) n += a.b == B_PRESS && spireFor(a.p) == s; if (n >= PRESS_MAX) return "This Spire runs four Presses already, which is all it can."; }
     if (b == B_LIFT) { int x0 = 0, x1 = 0, z0 = 0, z1 = 0; auto& G = rigs[planet.seed].g; for (int d : {0, 1, 4, 5}) if (Gadget* a = gadget(step1(q, d)); a && a->b == B_LIFT) for (int k : lifts[(size_t)a->net].of) { int x = (int)wrapd((float)(G[(size_t)k].p.x - q.x)), z = (int)wrapd((float)(G[(size_t)k].p.z - q.z)); x0 = std::min(x0, x); x1 = std::max(x1, x); z0 = std::min(z0, z); z1 = std::max(z1, z); } if (x1 - x0 >= 5 || z1 - z0 >= 5) return "A lift can be five blocks wide at most."; }
     return "";
@@ -137,7 +138,7 @@ void Game::tickGadgets() { // a tenth of a second
         case B_PUSHER: { G[i].out = w == 2; if (G[i].t > 0) { G[i].t = std::max(0.0f, G[i].t - 0.1f); break; } if (G[i].out != G[i].on) { bool on = !G[i].on; ivec3 at = G[i].p; bool ok = on ? push((int)i) : pull((int)i); if (!gadFresh) indexGadgets(); if (Gadget* a = gadget(at)) { a->t = ok ? 0.15f : 0.4f; if (ok) a->on = on; } } break; }
         case B_PAD: G[i].out = w != 1; G[i].on = G[i].out && powerAt(G[i].p, PAD_COST, false) % 3; break;
         case B_WARD: case B_WARD_ON: { bool on = w != 1 && powerAt(G[i].p, WARD_COST * 0.1f, true) % 3; G[i].out = w != 1; if (on != (G[i].b == B_WARD_ON)) { G[i].b = on ? B_WARD_ON : B_WARD; G[i].on = on; world.set(G[i].p.x, G[i].p.y, G[i].p.z, G[i].b); sfx(S_KINDLE, nearby(G[i].p, 0.35f), on ? 1.4f : 0.8f); } break; }
-        case B_BATTERY: G[i].on = G[i].charge > 0; break; case B_BELT: case B_HARVESTER: case B_LOADER: case B_PRESS: G[i].held = w == 1; break; } }
+        case B_BATTERY: G[i].on = G[i].charge > 0; break; case B_BELT: case B_HARVESTER: case B_LOADER: case B_PRESS: case B_STORE: G[i].held = w == 1; break; } }
     for (auto& l : lifts) { int w = 0; for (int k : l.of) w = std::max(w, word(G[(size_t)k].p)); if (w) for (int k : l.of) G[(size_t)k].on = w == 2; }
     // lamps go dark, and come back as they were
     std::vector<Gadget> more; for (auto& w : who) if (shines(w.second) && word(w.first) == 1 && !barred(w.first)) { Gadget a; a.p = w.first; a.was = w.second; a.b = B_LAMP_OFF; world.set(a.p.x, a.p.y, a.p.z, B_LAMP_OFF); more.push_back(a); } for (auto& a : G) if (a.was && word(a.p) != 1) { world.set(a.p.x, a.p.y, a.p.z, a.was); a.b = 255; } if (std::erase_if(G, [](const Gadget& a) { return a.b == 255; })) gadFresh = false; if (!more.empty()) { G.insert(G.end(), more.begin(), more.end()); gadFresh = false; }
@@ -183,7 +184,7 @@ std::string Game::gadgetState(ivec3 p) { // how it is set, and what it is doing 
     return "";
 }
 void Game::useGadget(ivec3 p) {
-    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1); if (isWorks(a->b)) { useWorks(*a); sfx(S_CLICK); toast(worksState(p) + ".", blue); return; }
+    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1); if (isWorks(a->b)) { if (!useWorks(*a)) return; sfx(S_CLICK); toast(worksState(p) + ".", blue); return; }
     if (a->b == B_LEVER) { a->on = !a->on; sfx(S_CLICK, 0.8f, a->on ? 1.2f : 0.9f); return; } if (a->b == B_BUTTON) { a->t = 1.05f; sfx(S_CLICK, 0.8f, 1.3f); return; }
     if (a->b == B_BATTERY) { int n = std::min({10, BATTERY_MAX - (int)a->charge, creative ? 10 : have(I_EMBER)}); if (n <= 0 || !take(I_EMBER, n)) { toast(gadgetVerb(p) + ".", {1, 0.7f, 0.5f}); sfx(S_DENY); return; } a->charge += (float)n; sfx(S_PICK, 0.8f, 0.8f); toast(gadgetState(p) + ".", {1, 0.85f, 0.5f}); return; }
     if (a->b == B_PUSHER) { if (a->on) { toast("It has to pull back first.", {1, 0.7f, 0.5f}); sfx(S_DENY); return; } static const uint8_t NEXT[6] = {4, 5, 3, 0, 1, 2}; a->dir = NEXT[a->dir]; sfx(S_CLICK); toast(gadgetState(p) + ".", blue); return; }

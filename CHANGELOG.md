@@ -2,7 +2,7 @@
 
 ## 1.9.0 (not released yet)
 
-Factories, the first part
+Factories
 - Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
 - A Belt carries things the way you looked when you placed it, up and down steps one block high, into a Press, a Vault Crate or a
   Spire. Where it can only go left or right it shares out between the two, and a dark wire closes one of them. E turns it.
@@ -15,6 +15,14 @@ Factories, the first part
 - Point at any part to read what it does and what it waits for. Its lamp is bright at work, amber while it waits, and red when
   something is missing.
 - The Workshop Kit unfolds near a Spire with everything in place. Pull its lever and it makes Circuits.
+- Press E on a Press or a Loader to choose from a list what it makes or takes, with what each thing needs and how fast it goes.
+- Once the Heart burns, a Press can make crates of all six trade goods. They go into a Store beside it, which holds 64, one for each
+  Spire. A world makes half as many again of the good it suits. Land within 26 blocks of a Store and press E on it to load your
+  ship, the dearest crates first.
+- Factories go on while you are away, as fast as they worked while you were there and no faster. Extractors and Harvesters fill the
+  Vault, and Presses take from it. A Press waits when the Store is full, and the log tells you.
+- Captains who stop at a star where you have a Store collect from it. Those crates cost nothing, so the whole sale is profit.
+- A raid you lose while away can break one part of a factory instead of a machine. It never breaks the Store.
 
 ## 1.8.1
 

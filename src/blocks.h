@@ -18,7 +18,7 @@ enum Block : uint8_t {
     B_COUNT,
     // ids from 100 on belong to the items below, so blocks go on after those
     B_LATER = 128, B_WIRE = B_LATER, B_WIREPLATE, B_LEVER, B_BUTTON, B_FPLATE, B_SENSOR, B_RELAY, B_PUSHER, B_PUSHARM, B_LIFT, B_PAD, B_BATTERY, B_WARD, B_WARD_ON, B_SHADEPLATE, // gadgets, added in 1.8: see gadgets.cpp
-    B_BELT, B_HARVESTER, B_LOADER, B_PRESS, // factories, added in 1.9: see factory.cpp
+    B_BELT, B_HARVESTER, B_LOADER, B_PRESS, B_STORE, // factories, added in 1.9: see factory.cpp
     B_END
 };
 inline bool isBlock(uint8_t b) { return b < B_COUNT || (b >= B_LATER && b < B_END); }
@@ -37,9 +37,9 @@ enum Tex : uint8_t {
 enum Item : uint8_t { // where isBlock says so, the id is the block itself
     I_NONE = 0, I_FIBER = 100, I_FERRITE, I_COPPER, I_EMBER, I_ALLOY, I_CIRCUIT, I_CELL, I_WARP, I_MEDGEL, I_HEART, I_CORE, I_CABIN, I_DOME, I_DECK, I_BRIDGE, I_AIRLOCK, I_LIFTKIT, I_WATCH, I_WORKSHOP,
     I_EXO0 = 120, // one exotic per biome: 120..127
-    I_ANYEXO = 200
+    I_ANYEXO = 200, I_CRATE0 // crates of trade goods, one for each kind, which are never in a pack: 201..206
 };
-constexpr int EXO_COUNT = 8;
+constexpr int EXO_COUNT = 8, CRATE_COUNT = 6; inline bool isCargo(uint8_t it) { return it >= I_CRATE0 && it < I_CRATE0 + CRATE_COUNT; }
 
 struct BlockDef {
     const char* name; uint8_t top, side, bottom; uint8_t flags; uint8_t light, emis; float hard; uint8_t drop, dropN; const char* tip;
@@ -53,7 +53,7 @@ inline bool isDoor(uint8_t b) { return b >= B_DOOR && b <= B_DOORZ_O; }
 inline bool isOpenDoor(uint8_t b) { return b == B_DOOR_O || b == B_DOORZ_O; }
 inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_LAMP_R); }
 constexpr uint8_t NIGHTGLOW = 10; // a block that gives off this much shines only after dark, like a window: see the shaders
-inline bool isWorks(uint8_t b) { return b >= B_BELT && b <= B_PRESS; } // the parts of a factory, which are gadgets too
+inline bool isWorks(uint8_t b) { return b >= B_BELT && b <= B_STORE; } // the parts of a factory, which are gadgets too
 inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b); } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
 inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD || b == B_BELT; } // you walk through these, and can still point at them
 inline bool shadeProof(uint8_t b) { return b == B_SHADEPLATE || b == B_WIREPLATE; }

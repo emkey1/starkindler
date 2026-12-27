@@ -181,6 +181,10 @@ grow, sand elsewhere) and Loaders (one kind of thing out of the Vault) give them
 Cells. What comes out goes on a belt that leads away, or straight into the Vault. The Workshop Kit has all of it in place: pull its
 lever.
 
+Once the Heart burns, a Press also makes crates of trade goods, which go into a **Store** beside it (64 crates, one for each Spire).
+Press E on the Store to load a ship that stands within 26 blocks, or let your captains collect when their route stops at that star.
+Factories go on while you are away, at the pace they had when you left, until the Store is full.
+
 ### How it fits together
 
 1. **Mend the ship** with 4 Alloy and 2 Circuits, then build a **Spire** and **kindle** it with 10 Ember.
