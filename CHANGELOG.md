@@ -9,6 +9,10 @@ Your places
 - A house sign on the star map marks every star where you own a house, and once the Heart burns the star's list of worlds says which
   one it is on. Before, only the first part's map did.
 
+Placing blocks
+- A right-click that places nothing now says why: the slot is empty, the thing in it is no block, it is too far away, or you are
+  standing in the way. Before, nothing happened and nothing was said.
+
 Factories
 - Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
 - A Belt carries things the way you looked when you placed it, up and down steps one block high, into a Press, a Vault Crate or a

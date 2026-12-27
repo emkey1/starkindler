@@ -214,9 +214,12 @@ void Game::stepPlayer(float dt, Input& in) {
     if (in.mpressed[1]) { rightNew = true; rightDone = p.cool > 0.23f; }
     if (act && (in.mdown[1] || in.mpressed[1]) && p.cool <= 0 && !rightDone) {
         uint8_t it = p.inv[(size_t)p.sel].item; if (rightNew) { RayHit h = aimAt(5.5f); if (h.hit && isUsable(h.block) && !(isPlaceable(it) && (in.down[K_SHIFT] || (isGadget(h.block) && h.block != B_LEVER && h.block != B_BUTTON)))) { use(); rightDone = true; } } rightNew = false; p.cool = 0.22f;
-        if (!rightDone && place() && (isMachine(it) || isKit(it) || isDoor(it) || (isGadget(it) && it != B_WIRE && it != B_WIREPLATE && it != B_BELT) || it == B_BUNK || it == B_BAY)) { rightDone = true; p.cool = 0.55f; }
+        bool put = !rightDone && place(); rightDid |= put; if (!cannot.empty() && !p.inv[(size_t)p.sel].item && cannotSaid != cannot) { toast(cannotSaid = cannot, {1, 0.7f, 0.5f}); sfx(S_DENY); }
+        if (put && (isMachine(it) || isKit(it) || isDoor(it) || (isGadget(it) && it != B_WIRE && it != B_WIREPLATE && it != B_BELT) || it == B_BUNK || it == B_BAY)) { rightDone = true; p.cool = 0.55f; }
     }
-    if (!in.mdown[1]) rightNew = rightDone = false;
+    if (!in.mdown[1]) { // the button is up: if it placed nothing at all, say why. Not sooner, or it would nag whoever holds it down while they jump and build under their feet
+        if (act && !rightDid && !cannot.empty() && cannotSaid != cannot) { toast(cannot, {1, 0.7f, 0.5f}); sfx(S_DENY); } cannot.clear(); cannotSaid.clear(); rightNew = rightDone = rightDid = false;
+    }
     if (act && in.pressed['E']) use(); if (act && in.pressed['F']) scan(); if (act && in.pressed['H']) { if (p.hp >= 99) toast("You feel fine."); else if (take(I_MEDGEL, 1)) { p.hp = std::min(100.0f, p.hp + 50); sfx(S_PICK); toast("Better.", {0.7f, 1, 0.7f}); } else toast("No Medgel. Craft one from fiber and ember.", {1, 0.6f, 0.5f}); }
 }
 void Game::breakBlock(ivec3 q, bool drop) {
@@ -236,11 +239,18 @@ bool Game::aimCell(ivec3& q) const { // where the block in your hand would go, i
     RayHit h = world.raycast(eyePos(), look(), reach()); if (h.hit && isPlant(h.block) && onMe(h.p)) h = world.raycast(eyePos(), look(), reach(), false); // see past the grass you stand in
     if (!h.hit) return false; q = isPlant(h.block) ? h.p : ivec3{h.p.x + h.n.x, h.p.y + h.n.y, h.p.z + h.n.z}; uint8_t cur = world.get(q.x, q.y, q.z); return q.y < WH - 1 && (cur == B_AIR || cur == B_WATER || isPlant(cur)) && !onMe(q);
 }
+std::string Game::whyNot() const { // what keeps the thing in your hand from going where you point
+    const Slot& s = pl.inv[(size_t)pl.sel]; if (!s.item) { bool any = false; for (int i = 0; i < HOT; i++) any |= isPlaceable(pl.inv[(size_t)i].item); return "Slot " + std::to_string(pl.sel + 1) + " is empty. " + (any ? "Press 1 to 9 or scroll to pick a block to place." : "Press Tab and move a block into it to place it."); }
+    std::string n = itemName(s.item); if (!isPlaceable(s.item)) return n + " cannot be placed. Pick a block with 1 to 9.";
+    RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit) return world.raycast(eyePos(), look(), 60).hit ? "Too far away to place " + n + ". Go closer." : "Point at the ground or a block to place " + n + ".";
+    ivec3 q = isPlant(h.block) ? h.p : ivec3{h.p.x + h.n.x, h.p.y + h.n.y, h.p.z + h.n.z}; if (q.y >= WH - 1) return "You cannot build any higher.";
+    uint8_t cur = world.get(q.x, q.y, q.z); return cur == B_AIR || cur == B_WATER || isPlant(cur) ? "You are standing in the way. Step back to place " + n + " there." : std::string("There is something there already: ") + BLOCKS[cur].name + ".";
+}
 bool Game::place() {
-    if (sealed()) { toast("You can only build on a base of your own.", {1, 0.7f, 0.5f}); sfx(S_DENY); return false; }
-    Slot& s = pl.inv[pl.sel]; if (!s.item) return false; if (isKit(s.item)) return placeKit(); if (!isPlaceable(s.item)) { if (s.item == I_MEDGEL && pl.hp < 99) { take(I_MEDGEL, 1); pl.hp = std::min(100.0f, pl.hp + 50); sfx(S_PICK); } return false; }
-    ivec3 q; if (!aimCell(q)) return false; if (heldBack(q)) return false;
-    uint8_t b = s.item; if (b == B_SPIRE && docked()) { toast("A Spire needs a world under it.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) return false; }
+    cannot.clear(); if (sealed()) { toast("You can only build on a base of your own.", {1, 0.7f, 0.5f}); sfx(S_DENY); return false; }
+    Slot& s = pl.inv[pl.sel]; if (!s.item) { cannot = whyNot(); return false; } if (isKit(s.item)) return placeKit(); if (!isPlaceable(s.item)) { if (s.item == I_MEDGEL && pl.hp < 99) { take(I_MEDGEL, 1); pl.hp = std::min(100.0f, pl.hp + 50); sfx(S_PICK); } else cannot = s.item == I_MEDGEL ? "You feel fine." : whyNot(); return false; }
+    ivec3 q; if (!aimCell(q)) { cannot = whyNot(); return false; } if (heldBack(q)) return false;
+    uint8_t b = s.item; if (b == B_SPIRE && docked()) { toast("A Spire needs a world under it.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) { cannot = "Too high up for a Spire."; return false; } }
     int post = -1; if (isMachine(b) && b != B_SPIRE && b != B_CRATE) { post = postNear(vec3((float)q.x, (float)q.y, (float)q.z), 26); if (post < 0) { toast("Machines need a Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } }
     int dir = 2; if (isGadget(b)) { if (std::string no = gadgetNo(b, {wrapi(q.x), q.y, wrapi(q.z)}); !no.empty()) { toast(no, {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } dir = gadgetDir(b); }
     if (b == B_BAY) { OwnBase* o = hereBase(); if (!o) { toast("A Drone Bay belongs on a space base of your own.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } o->bays++; }

@@ -1,0 +1,24 @@
+// What the right button does in front of the door of a Glass Dome that stands above the ground.  ./build/lin/sk 777 doorstep
+static int doorsteptest(uint32_t seed) {
+    wipe(); gfx::gSkipDraw = true; g = new Game; Game& G = *g; G.skipIntro = true; G.foes = 0; G.viewDist = 6; frames(2); G.newGame(seed); G.tut = Game::TUT_N; G.tips = ~0u; G.ship.ok = true; G.cardT = 99; frames(2);
+    vec3 at = G.pl.pos; at.x = floorf(at.x) + 40.5f; at.z = floorf(at.z) + 0.5f; G.world.finishAll(at, 5); const int y0 = 60; for (int z = -20; z <= 10; z++) for (int x = -10; x <= 10; x++) for (int y = y0 - 4; y < y0 + 12; y++) G.world.set((int)floorf(at.x) + x, y, (int)floorf(at.z) + z, y < y0 ? B_STONE : B_AIR);
+    G.pl.pos = at; G.pl.pos.y = y0 + 0.02f; G.pl.yaw = 0; G.pl.pitch = 0; G.pl.vel = {}; frames(2); G.pl.inv[0] = {I_DOME, 1}; G.pl.sel = 0; ivec3 o; int dir; std::vector<std::pair<ivec3, uint8_t>> cells; G.kitCells(I_DOME, o, dir, cells); CHECK(G.place(), "the dome unfolds"); for (int t = 0; t < 400 && !G.unfold.empty(); t++) step(1); frames(30);
+    ivec3 door{o.x, o.y, o.z - 1}; CHECK(isDoor(G.world.get(door.x, door.y, door.z)), "its door is there");
+    for (int z = 0; z <= 10; z++) for (int x = -8; x <= 8; x++) for (int y = y0 - 2; y < y0; y++) G.world.set(o.x + x, y, o.z + z, B_AIR); // dig the ground away, two deep
+    auto click = [&] { in.mpressed[1] = in.mdown[1] = true; frames(1); in.mdown[1] = false; frames(12); };
+    auto told = [&](const char* t) { for (auto& q : G.toasts) if (q.s.find(t) != std::string::npos) return true; return false; }; auto stand = [&](int z) { G.pl.pos = vec3(o.x + 0.5f, y0 - 2 + 0.02f, o.z + z + 0.5f); G.pl.vel = {}; G.toasts.clear(); frames(2); };
+    int tried = 0, placed = 0, silent = 0; for (int dz = 0; dz <= 4; dz++) for (int dx = -2; dx <= 2; dx++) for (int sz = 1; sz <= 4; sz++) { ivec3 c{o.x + dx, y0 - 3, o.z + dz}; stand(sz); aim(vec3(c.x + 0.5f, c.y + 1.0f, c.z + 0.5f)); RayHit h = G.world.raycast(G.eyePos(), G.look(), G.reach()); if (!(h.p == c) || h.n.y != 1 || (dx == 0 && dz == sz)) continue; G.pl.inv[0] = {B_STONE, 5}; click(); tried++; if (G.world.get(c.x, c.y + 1, c.z) == B_STONE) { placed++; silent += G.toasts.empty(); G.world.set(c.x, c.y + 1, c.z, B_AIR); } }
+    CHECK(tried > 80 && placed == tried && silent == tried, "a door keeps nobody from placing: %d of %d, and nothing is said", placed, tried);
+    // and what places nothing says why
+    ivec3 c{o.x, y0 - 3, o.z + 1}; vec3 top(c.x + 0.5f, c.y + 1.0f, c.z + 0.5f); auto none = [&] { return G.world.get(c.x, c.y + 1, c.z) == B_AIR; };
+    for (auto& s : G.pl.inv) s = Slot(); G.pl.inv[3] = {B_STONE, 9}; G.pl.sel = 7; stand(3); aim(top); click(); CHECK(none() && told("Slot 8 is empty. Press 1 to 9"), "an empty slot says so"); G.pl.inv[3] = Slot(); stand(3); aim(top); click(); CHECK(told("Press Tab and move a block"), "and where to find a block when no slot has one");
+    G.pl.sel = 0; G.pl.inv[0] = {I_CIRCUIT, 2}; stand(3); aim(top); click(); CHECK(none() && told("Circuit cannot be placed") && G.pl.inv[0].n == 2, "a Circuit is no block");
+    G.pl.inv[0] = {B_STONE, 5}; stand(1); aim(top); click(); CHECK(none() && told("standing in the way") && G.pl.inv[0].n == 5, "nor can you place one where you stand");
+    stand(9); aim(top); click(); CHECK(none() && told("Too far away"), "or out of reach"); stand(9); G.pl.pitch = 1.2f; G.pl.yaw = PI; click(); CHECK(told("Point at the ground"), "or into the sky");
+    // held down: a pillar under your feet without a word, and the last block says so once
+    stand(3); G.pl.pitch = -1.5f; G.pl.inv[0] = {B_STONE, 2}; G.toasts.clear(); int high = 0, said = 0; in.mpressed[1] = in.mdown[1] = true; for (int i = 0; i < 150; i++) { in.down[K_SPACE] = i % 30 < 3; if (i % 30 == 0) in.pressed[K_SPACE] = true; frames(1); if (G.pl.inv[0].item && told("standing in the way")) said++; } in = Input(); frames(2); for (int y = y0 - 2; y < y0 + 4; y++) high += G.world.get(o.x, y, o.z + 3) == B_STONE; int empties = 0; for (auto& q : G.toasts) empties += q.s.find("is empty") != std::string::npos; CHECK(high == 2 && !said && empties == 1, "jump and build under your feet: %d high, %d words about the way, %d about the empty slot", high, said, empties);
+    for (int y = y0 - 2; y < y0 + 4; y++) G.world.set(o.x, y, o.z + 3, B_AIR); // the pillar goes again
+    G.pl.inv[0] = Slot(); stand(4); aim(vec3(door.x + 0.5f, door.y + 0.5f, door.z + 0.5f)); click(); CHECK(isOpenDoor(G.world.get(door.x, door.y, door.z)) && G.toasts.empty(), "an empty hand still opens the door, and nothing is said");
+    if (getenv("PICS")) { G.pl.sel = 7; stand(4); aim(top); click(); gfx::gSkipDraw = false; render("doorstep"); }
+    printf("%s: %d failures\n", fails ? "DOORSTEP TEST FAILED" : "DOORSTEP TEST PASSED", fails); return fails;
+}
