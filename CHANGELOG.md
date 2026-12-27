@@ -2,6 +2,13 @@
 
 ## 1.9.0 (not released yet)
 
+Your places
+- Press O, or the button on the star map or the planet map, for a list of your houses, your own star bases and your Spires at every
+  star: which world, which star, and how far. "Point me there" puts the ring on its star. On the world you are on, "Show on the map"
+  opens the planet map.
+- A house sign on the star map marks every star where you own a house, and once the Heart burns the star's list of worlds says which
+  one it is on. Before, only the first part's map did.
+
 Factories
 - Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
 - A Belt carries things the way you looked when you placed it, up and down steps one block high, into a Press, a Vault Crate or a
