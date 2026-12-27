@@ -42,6 +42,7 @@ Press **?** at any time for a guide to every key.
 | M | Star map, and orders for your captains |
 | V | In flight: cockpit view |
 | J | Codex |
+| K | Log: what you finished, and what happened, newest first |
 | H, L | Use a Medgel, helmet lamp |
 | Esc | Pause, settings, save |
 | Cmd+Ctrl+F | Full screen |
@@ -50,7 +51,8 @@ In the ship: mouse steers, W and S set the throttle, Shift boosts (pulse drive i
 down, E lands. Climb past 350 m to reach space. In space the left mouse button fires the laser, E docks at a base you are
 close to, holding E warps to the star you point at, and B unfolds a base of your own. Fly at a planet to enter it.
 
-A new journey opens with a short intro and ten hands-on first steps. Space skips the intro, and Esc has a button that
+A new journey opens with a short intro and ten hands-on first steps. Lighting the Heart, the trade part and Creative each
+have a scene of their own. Space skips any of them, and Esc has a button that
 skips the steps.
 
 **Enemies are optional.** Set them to Off, Gentle or Fierce on the title screen or in the pause menu, at any time.
@@ -310,6 +312,8 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
     ./build/lin/sk 777 leave     # 120 launches and 48 landings at bases of every size: nobody is in your way
     ./build/lin/sk 777 gadgets   # wires, switches, Pushers, Lifts, Launch Pads, and what Shades do to them
+    ./build/lin/sk 777 reels     # every scene, and when each of them plays
+    ./build/lin/sk 777 log       # how long messages stay, what goes into the log, and that a save keeps it
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
@@ -354,6 +358,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/blocks.*` | Blocks, items, recipes, texture and icon painter |
 | `src/game.*` | Rules: player, ship, creatures, outposts, galaxy, the Hush, goals |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
+| `src/reels.cpp` | The scenes: the stars going out, the Heart, the trade part and Creative |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |

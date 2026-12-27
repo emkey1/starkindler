@@ -30,6 +30,17 @@ What comes with your rank
   add up. It used to name the first square only, as if you needed all three.
 - Beside them stands what earns points for the next rank, and how many.
 
+Every part has a scene of its own
+- The stars going out opens a new journey, and only that. Lighting the Heart now has its own scene, and another one opens the trade
+  part, whether you got there by lighting the Heart or started there. Creative has its own as well, which you see when you start in
+  Creative. Space skips any of them.
+
+A log, on K
+- What you finish stays on the screen for 14 seconds instead of 5, small messages do not push it out, and it waits while something
+  is open in front of it.
+- K opens the Log: finished tasks and what happened to you, the newest first, with how long ago. It can show the finished tasks
+  alone. It is saved with the journey and keeps the last 200.
+
 ## 1.7.6
 
 The Exchange warns you before a bad buy
