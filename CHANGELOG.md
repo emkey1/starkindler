@@ -24,6 +24,14 @@ Factories
 - Captains who stop at a star where you have a Store collect from it. Those crates cost nothing, so the whole sale is profit.
 - A raid you lose while away can break one part of a factory instead of a machine. It never breaks the Store.
 
+The trading tools cost more, and keep a part of your profit
+- The Resale Ledger costs 500 Lumen and then keeps 2% of your profit, the Market Wire 1,500 and 4%, the Route Finder 5,000 and 6%.
+  They keep nothing of a sale that loses money. Captains and contracts do not pay for them.
+- You can pause each of them under Research, at the Exchange or on the map, and it stops helping. It still keeps its part of what you
+  carry, and of what you buy in the next ten minutes. The Market Wire, turned on, also counts for what you carry already.
+- What they cost is said before you pay. Every forecast has their part taken off, and the Exchange shows it before you sell.
+- If you knew them already you keep them. They start paused, and keep nothing until you turn them on.
+
 ## 1.8.1
 
 No more free money at one counter

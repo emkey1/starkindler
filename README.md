@@ -208,9 +208,11 @@ a cold dock, and three old houses that want its charter. You are the fourth.
 - **Buy and sell.** Every base has an Exchange (press T there). It makes one of six goods, which is cheap there, and is short of
   another. For each good it shows the best place to sell, how far that is, and what a crate would make you, and the Buy button
   warns you when no star pays what a load costs. Prices move with what people bring. A blue ring marks the way, and warping costs nothing now. Ships carry 16 to 64 crates, and the shipwright sells Cargo Pods.
-- **Learn the trade.** Research has a Trader branch. The Resale Ledger (250 Lumen) puts on every Buy button what that load will
-  earn. The Market Wire (400) opens prices on the star map, press P: what your cargo brings at every star, and where each kind of
-  goods is cheap and where they pay most. The Route Finder (1,200) finds the best trades for the size of your hold.
+- **Learn the trade.** Research has a Trader branch. Each of its tools costs something once, and then keeps a part of your profit
+  while it is on. The Resale Ledger (500 Lumen, then 2%) puts on every Buy button what that load will earn. The Market Wire (1,500,
+  then 4%) opens prices on the star map, press P: what your cargo brings at every star, and where each kind of goods is cheap and
+  where they pay most. The Route Finder (5,000, then 6%) finds the best trades for the size of your hold. They keep nothing of a
+  sale that loses money, and every forecast has their part taken off already. Pause them under Research, at the Exchange or on the map.
 - **Charters.** Every sale wins you a part of that star's trade. More than half of it wins the charter, which pays you by the minute.
   The other houses bid for charters, yours among them, and you hear of it in time to do something. You can also fly ahead of the
   light and kindle a star yourself, for a good start there.
@@ -340,6 +342,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 42 townposter 0 5   # a picture of a city on a green world (add time of day, height, distance, heading, pitch)
     ./build/lin/sk 777 factorypay  # what four Presses earn, for each trade good
     ./build/lin/sk 777 warsim    # simulated players of three kinds: how long the trade war takes them (HOURS=20)
+    TOOLS=1 ./build/lin/sk 777 warsim  # the same, with the trading tools bought and always on
     ./build/lin/sk 777 flywar 1 10   # a bot flies trade routes for ten minutes, with gentle enemies
     ./build/lin/sk 777 fits      # no words run out of their panel or over each other, on any screen, in five window sizes
     ./build/lin/sk 777 journeys  # several journeys side by side: new ones, switching, deleting, undoing

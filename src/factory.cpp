@@ -56,7 +56,7 @@ bool Game::stow(uint8_t item) { // a crate from a belt or a Press that is taken 
     int g = item - I_CRATE0; ivec3 me{(int)floorf(pl.pos.x), (int)floorf(pl.pos.y), (int)floorf(pl.pos.z)}; if (int s = spireFor(me); s >= 0) if (int i = storeFor(s); i >= 0) if (Gadget& a = rigs[planet.seed].g[(size_t)i]; inStore(a) < STORE_MAX) { a.crate[g]++; return true; } if (shipBy(me) && holdUsed() < holdMax()) { hold[(size_t)g]++; return true; } return false;
 }
 int Game::loadShip(Gadget& a) { // the dearest first, since the hold may not take them all
-    int all = 0; std::string t; for (int g = GOOD_N; g-- > 0;) { int n = std::min<int>(a.crate[g], holdMax() - holdUsed()); if (n <= 0) continue; a.crate[g] = (uint8_t)(a.crate[g] - n); hold[(size_t)g] += n; all += n; t += (t.empty() ? "" : ", ") + std::to_string(n) + " " + GOODS[g].name; }
+    int all = 0; std::string t; for (int g = GOOD_N; g-- > 0;) { int n = std::min<int>(a.crate[g], holdMax() - holdUsed()); if (n <= 0) continue; a.crate[g] = (uint8_t)(a.crate[g] - n); hold[(size_t)g] += n; claim(g, n); all += n; t += (t.empty() ? "" : ", ") + std::to_string(n) + " " + GOODS[g].name; }
     if (!all) return 0; int left = inStore(a); done("Loaded " + t + "." + (left ? " Your hold is full, so " + std::to_string(left) + (left > 1 ? " crates stay here." : " crate stays here.") : ""), {0.62f, 1, 0.72f}); sfx(S_PICK, 0.8f, 0.8f); if (act2()) { if (tripAuto || trip < 0) { tripAuto = true; pointAt(); } refreshAdvice(); } return all;
 }
 int Game::storeWorth(const Gadget& a, int& at) const { // at the star that pays best for most of it, before the broker's fee
