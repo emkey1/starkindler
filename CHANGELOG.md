@@ -25,6 +25,10 @@ A trader has things to learn
 - Everybody still sees what a deal comes to, what a sale gains or loses, the best place to sell, and the red warning on a load that
   no star pays enough for.
 
+What comes with your rank
+- Every card under Your house says what you have now and what the next square would make it. Each square counts by itself, and they
+  add up. It used to name the first square only, as if you needed all three.
+
 ## 1.7.6
 
 The Exchange warns you before a bad buy

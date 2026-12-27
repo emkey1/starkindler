@@ -69,7 +69,7 @@ struct News { float when = 0; int house = -1; std::string text; };
 // what keeps it going for as long as you like: places that grow, what happens between them, seasons, ages, and what people make of you. See ages.cpp
 constexpr int GRADES = 5; extern const char* GRADE_NAME[GRADES + 1]; // from 1, a dock, to 5, a capital
 enum WorkKind { WK_OFFICE, WK_GARDEN, WK_STORE, WK_LIGHT, WK_HALL, WK_YARD, WORK_N }; struct WorkDef { const char *name, *text; int cost; }; extern const WorkDef WORKS[WORK_N]; // what you can build at a star whose charter you hold
-enum PerkKind { PK_FEES, PK_PACK, PK_NAME, PK_EYE, PK_CREW, PK_FAST, PK_HELP, PK_ROOTS, PERK_N }; struct PerkDef { const char *name, *text; }; extern const PerkDef PERKS[PERK_N]; constexpr int PERK_MAX = 3;
+enum PerkKind { PK_FEES, PK_PACK, PK_NAME, PK_EYE, PK_CREW, PK_FAST, PK_HELP, PK_ROOTS, PERK_N }; constexpr int PERK_MAX = 3; struct PerkDef { const char *name, *text, *at[PERK_MAX]; }; extern const PerkDef PERKS[PERK_N]; // what one, two and three squares of it come to
 enum HapKind { HP_SHORT, HP_GLUT, HP_FEST, HP_STRIKE, HP_FEVER, HP_DIM, HP_CONVOY, HP_NEST, HP_N }; struct Happening { int kind = 0, star = 0, good = 0, need = 0, got = 0, mine = 0; float left = 0, span = 1; }; // something going on at a star, for a while: how much it takes, how much of that has come, and how much of it from you
 enum ThemeKind { TH_OPEN, TH_COLD, TH_BUILD, TH_LAMPS, TH_QUIET, TH_CLAIMS, TH_FEST, TH_DIM, TH_RAID, THEME_N }; struct ThemeDef { const char *name, *text; }; extern const ThemeDef THEMES[THEME_N];
 enum GoalKind { GO_WIN, GO_GROW, GO_CRATES, GO_HELP, GO_LIGHT, GOAL_N }; struct Tally { int sales = 0, crates = 0, won = 0, lost = 0, grown = 0, helped = 0, lit = 0, feasts = 0; }; // what you did in a season
