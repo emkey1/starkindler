@@ -142,8 +142,29 @@ void Game::kitCells(uint8_t kit, ivec3& o, int& dir, std::vector<std::pair<ivec3
     }
     else for (int v = -1; v <= 2; v++) for (int w = 0; w < 18; w++) for (int u = -1; u <= 1; u++) set(u, v, w, v == -1 ? (u ? (w % 5 == 2 ? B_LAMP_B : B_PLATE) : B_TILE) : B_AIR);
 }
+// A kit may clear the ground, plants and trees, and lay its floor over another plain floor, so that a bridge goes on where a deck ends and a cabin
+// stands on a deck. Anything else that is built has to stay as it is. A block that is the same already is no clash, so a kit can mend its own kind.
+std::vector<ivec3> Game::kitClash(const std::vector<std::pair<ivec3, uint8_t>>& cells, int floorY, int* changes) const {
+    std::vector<ivec3> out; int fresh = 0;
+    for (auto& c : cells) {
+        ivec3 q = c.first; if (q.y < 1 || q.y >= WH - 1) continue; uint8_t was = world.get(q.x, q.y, q.z), b = c.second; bool floor = q.y == floorY;
+        if (was == b || (isDoor(was) && isDoor(b) && (was == B_DOOR || was == B_DOOR_O) == (b == B_DOOR))) continue;
+        fresh++; if (was == B_AIR || was == B_WATER || was == B_BEDROCK) continue;
+        if (BLOCKS[was].flags & BF_NATURAL) { // the ground is, but not a wall somebody made of it. Loose earth never counts
+            bool wall = was == B_STONE || was == B_SAND || was == B_SNOW || was == B_ICE || was == B_LOG || was == B_CRYSTAL; if (floor || !wall || !world.edited(q.x, q.y, q.z)) continue;
+        } else if (floor && isOpaque(was) && !isMachine(was) && !isGadget(was) && !isUsable(was) && BLOCKS[was].hard < 1e6f) continue;
+        out.push_back(q);
+    }
+    if (changes) *changes = fresh; return out;
+}
+std::string Game::kitNo(uint8_t kit, const std::vector<ivec3>& clash) const { // says what is in the way, by the kind there is most of
+    int n[256] = {}, top = 0; for (auto& q : clash) { int b = world.get(q.x, q.y, q.z); if (++n[b] > n[top]) top = b; } int more = (int)clash.size() - n[top];
+    return std::string("No room for the ") + itemName(kit) + ". In the way: " + BLOCKS[top].name + (n[top] > 1 ? " x" + std::to_string(n[top]) : "") + (more ? " and " + std::to_string(more) + (more > 1 ? " other blocks" : " other block") : "") + ".";
+}
 bool Game::placeKit() {
-    if (unfoldAt < unfold.size()) return false; Slot& s = pl.inv[(size_t)pl.sel]; ivec3 o; int dir; std::vector<std::pair<ivec3, uint8_t>> c; kitCells(s.item, o, dir, c); if (o.y > WH - 16) { toast("Too high up for that."); sfx(S_DENY); return false; } if (s.item == I_WORKSHOP && !creative) { int near = spireFor(c[c.size() / 2].first); if (near < 0) { toast("A Workshop needs a kindled Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (std::string no = gadgetNo(B_PRESS, c[c.size() / 2].first); !no.empty()) { toast(no, {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } } for (auto& q : c) if (heldBack(q.first)) return false; if (!creative && --s.n <= 0) s = Slot(); unfold.swap(c); unfoldBits = kitBits; unfoldAt = 0; std::stable_sort(unfold.begin(), unfold.end(), [](auto& a, auto& b) { return (a.second == B_AIR) != (b.second == B_AIR) ? a.second == B_AIR : a.first.y < b.first.y; }); sfx(S_LAUNCH, 0.5f, 1.4f); stat[1]++; return true;
+    if (unfoldAt < unfold.size()) return false; Slot& s = pl.inv[(size_t)pl.sel]; ivec3 o; int dir; std::vector<std::pair<ivec3, uint8_t>> c; kitCells(s.item, o, dir, c); if (o.y > WH - 16) { toast("Too high up for that."); sfx(S_DENY); return false; } if (s.item == I_WORKSHOP && !creative) { int near = spireFor(c[c.size() / 2].first); if (near < 0) { toast("A Workshop needs a kindled Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (std::string no = gadgetNo(B_PRESS, c[c.size() / 2].first); !no.empty()) { toast(no, {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } } for (auto& q : c) if (heldBack(q.first)) return false;
+    int fresh = 0; if (auto clash = kitClash(c, o.y - 1, &fresh); !clash.empty()) { cannot = kitNo(s.item, clash) + " Move or turn until its frame is blue."; return false; } if (!fresh) { cannot = std::string("The ") + itemName(s.item) + " would change nothing here."; return false; }
+    if (!creative && --s.n <= 0) s = Slot(); unfold.swap(c); unfoldBits = kitBits; unfoldAt = 0; std::stable_sort(unfold.begin(), unfold.end(), [](auto& a, auto& b) { return (a.second == B_AIR) != (b.second == B_AIR) ? a.second == B_AIR : a.first.y < b.first.y; }); sfx(S_LAUNCH, 0.5f, 1.4f); stat[1]++; return true;
 }
 void Game::stepUnfold() { // a few blocks at a time, from the ground up
     for (int n = 0; n < 9 && unfoldAt < unfold.size(); unfoldAt++) { auto& c = unfold[unfoldAt]; ivec3 q = c.first; uint8_t was = world.get(q.x, q.y, q.z); if (q.y < 1 || q.y >= WH - 1 || was == c.second || isMachine(was) || was == B_TRADER || BLOCKS[was].hard > 1e6f) { if (was != B_WATER) continue; } world.set(q.x, q.y, q.z, c.second); if (isGadget(c.second)) for (auto& k : unfoldBits) if (k[0] == wrapi(q.x) && k[1] == q.y && k[2] == wrapi(q.z)) gadgetPlaced(q, c.second, k[3], k[4], (float)k[5]); if (isMachine(c.second) && c.second != B_CRATE) if (int i = postNear(vec3((float)q.x, (float)q.y, (float)q.z), 26); i >= 0) { posts[(size_t)i].m.push_back({c.second, {wrapi(q.x), q.y, wrapi(q.z)}}); refreshPost(posts[(size_t)i]); } if (c.second == B_AIR) { if (unfoldAt % 3) continue; } n++; if (n == 1 && c.second) { burst(vec3(q.x + 0.5f, q.y + 0.5f, q.z + 0.5f), {0.8f, 0.9f, 1}, 3, 2, 0.5f, 0.08f, true); static int k = 0; if (++k % 4 == 0) sfx(S_PLACE, 0.35f, 0.8f + 0.5f * (float)unfoldAt / (float)unfold.size()); } }

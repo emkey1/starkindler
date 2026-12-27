@@ -28,6 +28,7 @@ public:
 
     uint8_t get(int x, int y, int z) const;
     void set(int x, int y, int z, uint8_t b, bool record = true);
+    bool edited(int x, int y, int z) const; // whether somebody has changed what grew there
     bool solid(int x, int y, int z) const { return isSolid(get(x, y, z)); }
     int groundY(float x, float z, int from = WH - 1) const; // y of the first free cell above ground
     int lightAt(int x, int y, int z) const;       // rough: is there open sky above?

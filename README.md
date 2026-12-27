@@ -155,7 +155,10 @@ A warning shows when something is in the way, and the pulse drive brakes by itse
 ### Building kits
 
 Cabin, Glass Dome, Deck and Bridge kits (under Building) unfold a whole structure in front of you with one right-click, on a
-planet or on your own base.
+planet or on your own base. A blue frame shows where it will go. A kit clears ground and trees, and its floor can lie on another
+floor, so a Bridge carries on from a Deck and a Cabin can stand on one. It never cuts into anything else that is built: then the
+frame is red, the blocks in the way are marked, and nothing is used up. A kit held exactly over a damaged building of its own kind
+puts back what is missing.
 
 ### Gadgets
 
@@ -331,6 +334,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 factory   # belts, Loaders, Harvesters and the Press: nothing is lost or made on the way
     ./build/lin/sk 777 market    # nobody gets rich by buying and selling at one counter
     ./build/lin/sk 777 kits      # every building kit, facing every way
+    ./build/lin/sk 777 overlap   # kits next to, on and into what is already built
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit

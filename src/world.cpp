@@ -95,6 +95,9 @@ void World::finishAll(vec3 cam, int R) {
 uint8_t World::get(int x, int y, int z) const {
     if (y < 0) return B_BEDROCK; if (y >= WH) return B_AIR; x = wrapi(x); z = wrapi(z); auto& d = chunks[(z / CS) * NC + x / CS].data; return d ? d->b[Planet::idx(x % CS, y, z % CS)] : (uint8_t)B_STONE;
 }
+bool World::edited(int x, int y, int z) const {
+    if (y < 0 || y >= WH) return false; x = wrapi(x); z = wrapi(z); auto c = edits.find((z / CS) * NC + x / CS); return c != edits.end() && c->second.count((uint16_t)Planet::idx(x % CS, y, z % CS)) > 0;
+}
 void World::set(int x, int y, int z, uint8_t v, bool record) {
     if (y < 1 || y >= WH) return; x = wrapi(x); z = wrapi(z); int cx = x / CS, cz = z / CS, lx = x % CS, lz = z % CS; Chunk& c = chunks[cz * NC + cx]; int i = Planet::idx(lx, y, lz);
     if (record) edits[cz * NC + cx][(uint16_t)i] = v; if (!c.data) return; uint8_t old = c.data->b[i]; auto n = std::make_shared<ChunkData>(*c.data); n->b[i] = v; c.data = n; c.dirty = c.urgent = true;

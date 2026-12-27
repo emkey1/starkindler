@@ -13,6 +13,12 @@ Placing blocks
 - A right-click that places nothing now says why: the slot is empty, the thing in it is no block, it is too far away, or you are
   standing in the way. Before, nothing happened and nothing was said.
 
+Building kits
+- A kit no longer cuts into what is already built. Its frame turns red, the blocks in the way are marked, a line says what they are,
+  and the kit stays in your hand. Before, a Cabin could take a bite out of a Glass Dome. Floors still join: a Bridge carries on from a
+  Deck, and a Cabin can stand on one.
+- Unfold a kit exactly over a damaged building of the same kind and it puts back what is missing.
+
 Factories
 - Research Assembly (80 Lumen, under Builder) and the Gadgets tab gets a Belt, a Harvester, a Loader, a Press and a Workshop Kit.
 - A Belt carries things the way you looked when you placed it, up and down steps one block high, into a Press, a Vault Crate or a
