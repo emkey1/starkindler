@@ -287,6 +287,7 @@ how the first binaries were made.
 The browser version, on a Mac or on Linux, also with Zig (`brew install zig`, or `pip install ziglang`):
 
     ./build_web.sh && open build/web/starkindler.html
+    DEV=1 ./build_web.sh && open build/web-dev/starkindler.html   # with "Test the ruins" on the title screen, which no release has
 
 ### Releasing both together
 

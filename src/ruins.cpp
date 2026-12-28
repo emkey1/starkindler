@@ -66,6 +66,13 @@ void Game::markDeeps() { // the first glyph you read tells of one, and every thi
         record("The glyphs tell of a Deep Ruin, " + deepName(*best) + ", at the star " + stars[(size_t)best->sys].name + ". Press O to be shown the way.", {1, 0.80f, 0.50f}); }
 }
 
+void Game::tryRuin() { // Starkindler Dev only: straight to the door of a ruin, in a galaxy of its own, with twice what its rooms ask for. No journey is touched
+    if (tryWhich >= (int)deeps.size() && tryOut) { tryWhich = 0; trySeed++; } else if (!tryOut) tryWhich = 0; tryOut = true; shelfSays.clear(); newGame(trySeed); tut = TUT_N; tips = ~0u; wakeT = black = introT = 0; screen = UI_NONE; cardT = 99; toasts.clear(); tipQ.clear(); ship.ok = true; tech[TE_JET] = tech[TE_SUIT] = true; if (tryWhich >= (int)deeps.size()) return;
+    for (auto& i : pl.inv) i = Slot(); std::vector<Ingr> all; for (auto& r : ROOMS) for (auto& g : r.needs) all.push_back(g); for (auto& g : all) give(g.item, g.n * 2, false); give(I_MEDGEL, 3, false); give(B_LAMP, 8, false);
+    { Deep& d = deeps[(size_t)tryWhich]; d.marked = true; enterPlanet(d.sys, d.planet, {512, 120, 512}, false); } Deep& d = deeps[(size_t)tryWhich]; if (!d.at.here()) return; const vec3 e = deepDoor(d); auto down = [&](float x, float z) { vec3 p(wrapf(e.x + x), 0, wrapf(e.z + z)); p.y = (float)world.groundY(p.x, p.z, (int)e.y + 5) + 0.05f; return p; };
+    pl.pos = e; world.finishAll(e, 4); pl.pos = down(0, -5); pl.vel = {}; pl.yaw = PI; pl.pitch = 0; ship.sys = curSys; ship.planet = curPlanet; ship.pos = down(-14, -14); ship.vel = {}; ship.yaw = PI; mode = SH_PARKED; tod = 0.1f; fade = 0; toast("A test. Nothing here is saved. Esc has Start it over and Another ruin.", {1, 0.85f, 0.6f}, 10);
+}
+
 // ---- whose block is it -----------------------------------------------------------------------------------------------------------
 bool Game::deepOwn(ivec3 q) const { // whether what stands there now belongs to the ruin. What you brought is yours, wherever you put it
     uint8_t was = deepAt(q); if (was == RuinPlan::WILD || was == B_AIR) return false; uint8_t b = blockAt(q); if (b == was) return true; auto moves = [](uint8_t k) { return k == B_DEEPSLAB || k == B_PUSHARM; }; return (moves(was) && moves(b)) || (isDoor(was) && isDoor(b)) || (isGreat(was) && isGreat(b));

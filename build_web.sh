@@ -2,9 +2,10 @@
 # Builds the browser version: the same source as the Mac app, compiled to WebAssembly with Zig
 # (pip install ziglang) and packed into one page that opens anywhere, build/web/starkindler.html.
 set -e
-cd "$(dirname "$0")"; O=build/obj-web; mkdir -p $O build/web
+cd "$(dirname "$0")"; D=${DEV:+-dev}; O=build/obj-web$D; W=build/web$D; export W # DEV=1 makes the Dev page, in a folder of its own
+mkdir -p $O $W
 export ZIG=${ZIG:-$(command -v zig || echo "python3 -m ziglang")} # from brew install zig, or pip install ziglang
-FLAGS="-target wasm32-wasi -std=c++20 -O3 -ffp-contract=off -msimd128 -fno-exceptions -Wno-deprecated-enum-float-conversion -Wno-deprecated-enum-enum-conversion"; pids=()
+FLAGS="-target wasm32-wasi -std=c++20 -O3 -ffp-contract=off -msimd128 -fno-exceptions -Wno-deprecated-enum-float-conversion -Wno-deprecated-enum-enum-conversion${DEV:+ -DSTARKINDLER_DEV}"; pids=()
 for f in src/*.cpp web/*.cpp; do
   [ $f = web/tests.cpp -a "$1" != tests ] && continue
   o=$O/$(basename $f).o
@@ -15,8 +16,8 @@ for f in src/*.cpp web/*.cpp; do
 done
 for p in "${pids[@]}"; do wait $p; done
 GAME=""; for f in src/*.cpp; do GAME="$GAME $O/$(basename $f).o"; done
-$ZIG c++ -target wasm32-wasi -mexec-model=reactor -O3 -s $GAME $O/main.cpp.o $O/gfx_web.cpp.o -o build/web/starkindler.wasm -Wl,--initial-memory=67108864,--max-memory=2147483648,-z,stack-size=2097152
+$ZIG c++ -target wasm32-wasi -mexec-model=reactor -O3 -s $GAME $O/main.cpp.o $O/gfx_web.cpp.o -o $W/starkindler.wasm -Wl,--initial-memory=67108864,--max-memory=2147483648,-z,stack-size=2097152
 python3 web/pack.py
 if [ "$1" = tests ]; then # the same tests as the Mac version, for: node tests/web_tests.mjs
-  $ZIG c++ -target wasm32-wasi -O3 $GAME $O/tests.cpp.o -o build/web/tests.wasm -Wl,--initial-memory=67108864,--max-memory=2147483648,-z,stack-size=2097152
+  $ZIG c++ -target wasm32-wasi -O3 $GAME $O/tests.cpp.o -o $W/tests.wasm -Wl,--initial-memory=67108864,--max-memory=2147483648,-z,stack-size=2097152
 fi

@@ -4,6 +4,7 @@
 # the way a person would, and leaves the app and the page in build/release. Anything that fails stops the release. The page goes
 # online by itself with every push to main. The signed Mac app for everybody comes from scripts/publish.sh, on the maker's Mac.
 #   ./release.sh          everything        ./release.sh quick     without the long tests
+unset DEV # what only Starkindler Dev has stays out of a release
 cd "$(dirname "$0")"; O=build/release; rm -rf $O; mkdir -p $O/logs; MAC=$([ "$(uname)" = Darwin ] && echo 1)
 check() { local n=$1 t=$SECONDS; shift; if "$@" > "$O/logs/$n.log" 2>&1; then printf 'ok      %-18s %4d s\n' "$n" $((SECONDS - t)); else printf 'FAILED  %-18s %4d s   see %s\n' "$n" $((SECONDS - t)) "$O/logs/$n.log"; grep -m3 "^FAIL\|error:" "$O/logs/$n.log" | sed 's/^/        /'; touch $O/logs/failed; fi; }
 stop() { [ ! -e $O/logs/failed ] || { echo "Not released."; exit 1; }; }

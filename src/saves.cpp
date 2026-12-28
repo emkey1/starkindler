@@ -73,14 +73,14 @@ struct Label { uint32_t tag = T_ABOUT, size = sizeof(Label); int64_t when = 0; f
 static int64_t rightNow() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 std::string Game::placeOf(int i) { return gPlat.saveDir + (i <= 1 ? std::string("/world.sav") : "/world-" + std::to_string(i) + ".sav"); }
 bool Game::save() {
-    if (!started) return false; if (!inSpace && world.planet) saved[planet.seed] = world.edits; std::string p = placeOf(journey), t = p + ".tmp"; Wr w{fopen(t.c_str(), "wb")}; if (!w.f) return false; auto mark = [&](uint32_t tag) { io(w, tag); };
+    if (!started || tryOut) return false; if (!inSpace && world.planet) saved[planet.seed] = world.edits; std::string p = placeOf(journey), t = p + ".tmp"; Wr w{fopen(t.c_str(), "wb")}; if (!w.f) return false; auto mark = [&](uint32_t tag) { io(w, tag); };
     serialize(w); mark(T_TUTORIAL); io(w, tut); io(w, tips); mark(T_EXTRAS); extrasIO(w); mark(T_ERRAND); errandIO(w, job); mark(T_MODE); io(w, creative); mark(T_BASES); basesIO(w, true); mark(T_CREW); crewIO(w); mark(T_HULL); io(w, hullHp); if (won > 0) { mark(T_TRADE); tradeIO(w); } mark(T_TOWNS); townsIO(w); mark(T_GADGETS); gadgetsIO(w); mark(T_LOG); logIO(w); mark(T_LEG); io(w, leg); io(w, tripFrom); mark(T_TOOLS); io(w, toolOn); io(w, toolTail); io(w, duty); io(w, cutRest); io(w, cutPaid); mark(T_DEEP); deepIO(w);
     Label l; l.when = rightNow(); l.played = playTime; l.lit = litCount(); l.dark = darkCount(); l.lumen = lumen; l.creative = creative; snprintf(l.world, sizeof l.world, "%s", inSpace ? "In space" : planet.name.c_str()); snprintf(l.star, sizeof l.star, "%s", stars[(size_t)curSys].name.c_str()); io(w, l);
     shelfOld = true; if (fclose(w.f) != 0 || !w.ok) { remove(t.c_str()); return false; } return rename(t.c_str(), p.c_str()) == 0; // a full disk leaves the last good save alone
 }
 bool Game::loadSave() {
     Rd r{fopen(placeOf(journey).c_str(), "rb")}; if (!r.f) return false; { uint32_t m = 0; io(r, m); if (m != SAVE_MARK) { fclose(r.f); toast("That is not a Starkindler save.", {1, 0.5f, 0.4f}); return false; } rewind(r.f); }
-    world.unload(); mobs.clear(); parts.clear(); beams.clear(); toasts.clear(); markers.clear(); raid = Raid(); serialize(r); bool good = r.ok; clearExtras(); places.clear(); placeT = 0; tut = TUT_N; tips = 0; // a save from an older version simply stops sooner
+    tryOut = false; world.unload(); mobs.clear(); parts.clear(); beams.clear(); toasts.clear(); markers.clear(); raid = Raid(); serialize(r); bool good = r.ok; clearExtras(); places.clear(); placeT = 0; tut = TUT_N; tips = 0; // a save from an older version simply stops sooner
     auto next = [&](uint32_t a, uint32_t b = 0) { uint32_t t = 0; if (r.ok) io(r, t); if (r.ok && t != a && t != b) r.ok = false; return r.ok ? t : 0; };
     if (next(T_TUTORIAL)) { io(r, tut); io(r, tips); if (!r.ok) { tut = TUT_N; tips = 0; } }
     if (next(T_EXTRAS)) { extrasIO(r); if (!r.ok) clearExtras(); }

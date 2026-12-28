@@ -31,6 +31,11 @@ struct Platform {
     float renderScale = 1;      // 1 = native resolution
     bool captured = false, focused = true, quit = false;
     bool web = false;           // running in a browser page, which nobody quits from the inside
+#ifdef STARKINDLER_DEV
+    bool dev = true;            // Starkindler Dev, built with DEV=1: it has ways to try things out that a release does not have
+#else
+    bool dev = false;
+#endif
     std::string saveDir = ".";
     float w() const { return pxW / scale; }
     float h() const { return pxH / scale; }
