@@ -355,6 +355,9 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 factorypay  # what four Presses earn, for each trade good
     ./build/lin/sk 777 warsim    # simulated players of three kinds: how long the trade war takes them (HOURS=20)
     TOOLS=1 ./build/lin/sk 777 warsim  # the same, with the trading tools bought and always on
+    ./build/lin/sk 2000 balance 4 war     # four players who earn everything, from the crash to the Heart and on into the trade war: how long each part takes
+    ./build/lin/sk 2000 balance 4 rush    # the same, straight to the Heart (or look: sees the sights first; RANGE=400: buys a Deep Range Drive at that price)
+    ./build/lin/sk 7000 balance 12 waronly   # twelve trade wars: when each of the 17 charters comes (STOP, PACE, NAIVE, HAULER)
     ./build/lin/sk 777 flywar 1 10   # a bot flies trade routes for ten minutes, with gentle enemies
     ./build/lin/sk 777 fits      # no words run out of their panel or over each other, on any screen, in five window sizes
     ./build/lin/sk 777 journeys  # several journeys side by side: new ones, switching, deleting, undoing
