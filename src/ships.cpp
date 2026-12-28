@@ -5,9 +5,9 @@
 
 const HullDef HULLS[HULL_N] = {
     {"Wayfarer", "The one you crashed in", "Does a bit of everything.", 0, 1.00f, 1.00f, 1.0f, 1.00f, 1.00f, 1.0f, {0.92f, 1.05f, 3.2f}, {0, 2.15f, -0.9f}, 24},
-    {"Kestrel", "Scout", "Fast and nimble, and it warps a quarter farther. Do not get hit.", 220, 1.35f, 1.30f, 0.8f, 1.30f, 1.25f, 1.0f, {0.30f, 1.20f, 3.3f}, {0, 1.85f, -1.3f}, 16},
-    {"Drover", "Hauler", "Your Vault travels in it, wherever you land. Asteroids give half as much again.", 300, 0.85f, 0.80f, 1.0f, 0.70f, 1.00f, 1.5f, {0.70f, 1.50f, 3.9f}, {0, 1.95f, -3.4f}, 64},
-    {"Bastion", "Gunship", "Twin cannons cut more than twice as fast, and it shrugs off half of every hit.", 380, 1.05f, 0.95f, 2.2f, 0.50f, 1.00f, 1.0f, {0.85f, 1.25f, 3.7f}, {0, 2.10f, -1.5f}, 32},
+    {"Kestrel", "Scout", "Fast and nimble, and it warps a quarter farther. Do not get hit.", 880, 1.35f, 1.30f, 0.8f, 1.30f, 1.25f, 1.0f, {0.30f, 1.20f, 3.3f}, {0, 1.85f, -1.3f}, 16},
+    {"Drover", "Hauler", "Your Vault travels in it, wherever you land. Asteroids give half as much again.", 1200, 0.85f, 0.80f, 1.0f, 0.70f, 1.00f, 1.5f, {0.70f, 1.50f, 3.9f}, {0, 1.95f, -3.4f}, 64},
+    {"Bastion", "Gunship", "Twin cannons cut more than twice as fast, and it shrugs off half of every hit.", 1520, 1.05f, 0.95f, 2.2f, 0.50f, 1.00f, 1.0f, {0.85f, 1.25f, 3.7f}, {0, 2.10f, -1.5f}, 32},
 };
 struct Fit { vec3 gun, burn, scoop, mast; }; // where the shipwright bolts things on: half the gap between the lasers, and so on
 static const Fit FIT[HULL_N] = {{{0.95f, 0.67f, -4.3f}, {0, 2.07f, 2.0f}, {0, 0.42f, -2.9f}, {0, 2.36f, -0.55f}}, {{0.50f, 0.80f, -4.4f}, {0, 1.95f, 1.7f}, {0, 0.52f, -2.3f}, {0, 1.98f, 0.4f}}, {{1.35f, 1.05f, -4.7f}, {0, 2.85f, 2.4f}, {0, 0.38f, -3.4f}, {0, 2.95f, -0.6f}}, {{0.62f, 1.10f, -4.7f}, {0, 2.35f, 1.9f}, {0, 0.42f, -3.0f}, {0, 2.30f, -0.8f}}};

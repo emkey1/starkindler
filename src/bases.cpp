@@ -5,7 +5,7 @@
 
 const char* MOD_NAME[MOD_N] = {"Afterburner", "Twin Lasers", "Ore Scoop", "Deep Range Drive", "Cargo Pods"};
 const char* MOD_TEXT[MOD_N] = {"Fly a third faster, in the air and in space.", "Your ship's laser cuts twice as fast.", "Asteroids give twice the ore.", "Warp a third farther.", "Room for half as many crates again."};
-const int MOD_COST[MOD_N] = {80, 60, 70, 100, 150};
+const int MOD_COST[MOD_N] = {320, 240, 280, 400, 150};
 const Ingr MOD_ALSO[MOD_N] = {{I_ALLOY, 4}, {I_CIRCUIT, 3}, {I_ALLOY, 4}, {I_CIRCUIT, 4}, {I_ALLOY, 6}};
 const Paint PAINTS[PAINT_N + 1] = {{"Dawn", {0.90f, 0.88f, 0.83f}, {0.93f, 0.48f, 0.16f}, {0.18f, 0.42f, 0.56f}}, {"Cinder", {0.24f, 0.25f, 0.29f}, {0.88f, 0.20f, 0.16f}, {0.65f, 0.40f, 0.20f}}, {"Glacier", {0.88f, 0.93f, 0.98f}, {0.16f, 0.46f, 0.86f}, {0.12f, 0.30f, 0.50f}}, {"Moss", {0.80f, 0.77f, 0.64f}, {0.24f, 0.56f, 0.34f}, {0.20f, 0.38f, 0.32f}}, {"Nightshade", {0.33f, 0.25f, 0.48f}, {0.30f, 0.86f, 0.88f}, {0.20f, 0.55f, 0.60f}}, {"Goldenrod", {0.96f, 0.74f, 0.20f}, {0.17f, 0.17f, 0.20f}, {0.22f, 0.26f, 0.34f}}, {"Charter gold", {0.10f, 0.13f, 0.24f}, {1.00f, 0.78f, 0.34f}, {0.55f, 0.42f, 0.18f}}};
 
