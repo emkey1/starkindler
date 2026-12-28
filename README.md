@@ -219,7 +219,8 @@ a cold dock, and three old houses that want its charter. You are the fourth.
   while it is on. The Resale Ledger (500 Lumen, then 2%) puts on every Buy button what that load will earn. The Market Wire (1,500,
   then 4%) opens prices on the star map, press P: what your cargo brings at every star, and where each kind of goods is cheap and
   where they pay most. The Route Finder (5,000, then 6%) finds the best trades for the size of your hold. They keep nothing of a
-  sale that loses money, and every forecast has their part taken off already. Pause them under Research, at the Exchange or on the map.
+  sale that loses money, and every forecast has their part taken off already. You can pause them under Research, at the Exchange or on the map. That costs a fifth
+  of their price (100, 300 and 1,000), and they still keep their part of what you carry, and of what you buy in the next ten minutes.
 - **Charters.** Every sale wins you a part of that star's trade. More than half of it wins the charter, which pays you by the minute.
   The other houses bid for charters, yours among them, and you hear of it in time to do something. You can also fly ahead of the
   light and kindle a star yourself, for a good start there.

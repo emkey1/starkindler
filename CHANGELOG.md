@@ -7,6 +7,14 @@ The first age of the trade war asks for 15 charters
   open your journey, your first age ends right there. A later age that is about charters asks
   for 16 at the least (18 before).
 
+Pausing a trading tool costs something
+- It costs a fifth of the tool's price: 100 Lumen for the Resale Ledger, 300 for the Market Wire, 1,000 for the Route Finder. Pausing
+  the Wire pauses the Route Finder too, and costs 1,300. Turning them on is still free.
+- As before, a paused tool keeps its part of what you carry, and of what you buy in the next ten minutes. The game now asks before
+  you pause one, and says what it costs, that its part goes on for that long, and how much Lumen you have left.
+- Without enough Lumen it stays on. It still takes nothing of a loss.
+- If a tool is already on when you open your journey, pausing it is free the first time.
+
 ## 1.10.1 (not released yet)
 
 Gear is rare now
