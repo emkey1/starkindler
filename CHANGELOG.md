@@ -13,9 +13,11 @@ Deep Ruins
 - The prize is 100 Lumen and a part nobody else can show you: the Great Door, three blocks wide and three high, which opens
   while its wire is lit. Shades cannot break it.
 - Point at a spot where a part is missing, and the game says what goes there and which key takes it in hand.
+- If a lock does not work yet, its levers, buttons and parts say what is still wrong with it and what to do next.
 
 Building
 - Small slides on a trackpad no longer add up until another slot is selected, and a right-click never changes what you hold.
+- A Relay turned to Flip starts dark, whatever it was set to before.
 
 ## 1.9.1 (not released yet)
 
