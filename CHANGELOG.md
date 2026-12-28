@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.10.2 (not released yet)
+## 1.10.2
 
 A game made of wires
 - In the bay of every star base, beside the arch, somebody has wired four levers to three Relays. Each Relay lights a lamp and sets
@@ -15,8 +15,8 @@ Three things to come across
 - Somebody left a Launch Pad on the tiles of the first world's waystation nearest your ship. Step on it for a look around. You land softly.
 - Every place that can become a great city has a fountain in its square. It runs, and lights up, while somebody stands on one of its
   two floor plates, and the people who live there set it off too.
-- None of them is asked of you. Journeys you already have get them too, on ground that nothing of yours stands on. The stalls in those squares have moved a little to
-  make room.
+- None of them is asked of you. Journeys you already have get them too, on ground that nothing of yours stands on. The stalls in
+  those squares have moved a little to make room.
 
 The first age of the trade war asks for 15 charters
 - It asked for 17 of the 33 before, and the last two could take longer than all the others together. If you hold 15 or more when you
