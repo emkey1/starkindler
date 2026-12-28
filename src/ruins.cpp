@@ -131,7 +131,7 @@ void Game::takePrize() {
 
 // ---- its stones ------------------------------------------------------------------------------------------------------------------
 void Game::uiDeep() { // 0 is the one at the top of the stair, then one for every room, and the last holds the prize
-    Deep* d = deepHere(); if (!d) { screen = UI_NONE; return; } const int k = deepStone; const float w = std::min(620.0f, W - 40), h = k ? k > 3 ? 292.0f : deepHow ? 420.0f : 352.0f : 500.0f, x = W / 2 - w / 2, y = std::max(10.0f, H / 2 - h / 2), bw = w - 48, bx = x + 24; float yy = y + 62;
+    if (wireGame()) { uiWireGame(); return; } Deep* d = deepHere(); if (!d) { screen = UI_NONE; return; } const int k = deepStone; const float w = std::min(620.0f, W - 40), h = k ? k > 3 ? 292.0f : deepHow ? 420.0f : 352.0f : 500.0f, x = W / 2 - w / 2, y = std::max(10.0f, H / 2 - h / 2), bw = w - 48, bx = x + 24; float yy = y + 62;
     rect(0, 0, W, H, {0, 0, 0, 0.45f}); std::string title = !k ? deepName(*d) : k > 3 ? std::string("What was kept here") : ROOMS[k - 1].name; panel(x, y, w, h, title.c_str());
     auto need = [&](const std::vector<Ingr>& v) { for (auto& g : v) { int hv = have(g.item); bool ok = hv >= g.n; rect(bx, yy, bw, 32, {1, 1, 1, 0.045f}); rect(bx, yy, 3, 32, ok ? GRN : RED); icon(g.item, bx + 10, yy + 3, 26); text(bx + 44, yy + 7, 16, fmt("%d ", g.n) + itemName(g.item), INK); text(bx + bw - 12, yy + 8, 15, creative ? std::string("plenty") : fmt("you have %d", hv), ok ? GRN : RED, 2); named(g.item, bx, yy, bw, 32); yy += 36; } };
     if (!k) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.2 (not released yet)
+
+A game made of wires
+- In the bay of every star base, beside the arch, somebody has wired four levers to three Relays. Each Relay lights a lamp and sets
+  something going: a door, a Pusher, a Lift that carries you. Light all three lamps at once and you win.
+- Point at a Relay and it says what it waits for. The desk explains the game, gives a hint if you ask, and the answer if you ask again.
+- The prize, once at every base: 10 Lumen, 8 Lightwire, a Lever and a Relay. If your pack is full, it waits until there is room.
+- There are five different games, and the first is the easiest. Nothing asks you to play, and trying costs nothing.
+
 ## 1.10.1 (not released yet)
 
 Gear is rare now

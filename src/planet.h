@@ -51,6 +51,7 @@ struct RuinPlan { // every block of it, in a box
     uint8_t at(int x, int y, int z) const { int a = wrapi(x - x0), b = y - y0, d = wrapi(z - z0); return a < w && d < l && b >= 0 && b < h ? c[(size_t)((b * l + d) * w + a)] : WILD; }
 };
 RuinPlan planRuin(const RuinSpec& s);
+void layWireGame(const std::function<void(int, int, int, uint8_t)>& set); bool inWireGame(int x, int z); int wireAnswer(int kind), wireKinds(); // see wiregame.cpp
 
 struct Planet {
     uint32_t seed = 1; std::string name; Biome biome = LUSH; Palette pal;

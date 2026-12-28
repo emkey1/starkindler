@@ -38,17 +38,18 @@
 		5C0A0000000000000000003B /* souls.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000003C /* souls.cpp */; };
 		5C0A0000000000000000003D /* towns.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000003E /* towns.cpp */; };
 		5C0A0000000000000000003F /* ui.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000040 /* ui.cpp */; };
-		5C0A00000000000000000041 /* world.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000042 /* world.cpp */; };
-		5C0A00000000000000000043 /* Starkindler.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000044 /* Starkindler.icns */; };
-		5C0A00000000000000000045 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000046 /* Cocoa.framework */; };
-		5C0A00000000000000000047 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000048 /* CoreGraphics.framework */; };
-		5C0A00000000000000000049 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004A /* Metal.framework */; };
-		5C0A0000000000000000004B /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004C /* QuartzCore.framework */; };
-		5C0A0000000000000000004D /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004E /* AudioToolbox.framework */; };
+		5C0A00000000000000000041 /* wiregame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000042 /* wiregame.cpp */; };
+		5C0A00000000000000000043 /* world.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000044 /* world.cpp */; };
+		5C0A00000000000000000045 /* Starkindler.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000046 /* Starkindler.icns */; };
+		5C0A00000000000000000047 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000048 /* Cocoa.framework */; };
+		5C0A00000000000000000049 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004A /* CoreGraphics.framework */; };
+		5C0A0000000000000000004B /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004C /* Metal.framework */; };
+		5C0A0000000000000000004D /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A0000000000000000004E /* QuartzCore.framework */; };
+		5C0A0000000000000000004F /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C0A00000000000000000050 /* AudioToolbox.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		5C0A0000000000000000004F /* Starkindler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starkindler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C0A00000000000000000051 /* Starkindler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starkindler.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C0A00000000000000000004 /* gfx_metal.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = gfx_metal.mm; path = ../mac/gfx_metal.mm; sourceTree = SOURCE_ROOT; };
 		5C0A00000000000000000006 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = main.mm; path = ../mac/main.mm; sourceTree = SOURCE_ROOT; };
 		5C0A00000000000000000008 /* update.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = update.cpp; path = ../mac/update.cpp; sourceTree = SOURCE_ROOT; };
@@ -80,61 +81,62 @@
 		5C0A0000000000000000003C /* souls.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = souls.cpp; path = ../src/souls.cpp; sourceTree = SOURCE_ROOT; };
 		5C0A0000000000000000003E /* towns.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = towns.cpp; path = ../src/towns.cpp; sourceTree = SOURCE_ROOT; };
 		5C0A00000000000000000040 /* ui.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = ui.cpp; path = ../src/ui.cpp; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000042 /* world.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = world.cpp; path = ../src/world.cpp; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000050 /* gfx_metal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = gfx_metal.h; path = ../mac/gfx_metal.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000051 /* update.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = update.h; path = ../mac/update.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000052 /* blocks.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = blocks.h; path = ../src/blocks.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000053 /* devlog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = devlog.h; path = ../src/devlog.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000054 /* font_data.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = font_data.h; path = ../src/font_data.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000055 /* game.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = game.h; path = ../src/game.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000056 /* gfx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = gfx.h; path = ../src/gfx.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000057 /* jobs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = jobs.h; path = ../src/jobs.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000058 /* math.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = math.h; path = ../src/math.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000059 /* planet.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = planet.h; path = ../src/planet.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005A /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = platform.h; path = ../src/platform.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005B /* render.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = render.h; path = ../src/render.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005C /* shaders.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = shaders.h; path = ../src/shaders.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005D /* towns.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = towns.h; path = ../src/towns.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005E /* uikit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = uikit.h; path = ../src/uikit.h; sourceTree = SOURCE_ROOT; };
-		5C0A0000000000000000005F /* version.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = version.h; path = ../src/version.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000060 /* world.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = world.h; path = ../src/world.h; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000061 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = ../mac/Info.plist; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000044 /* Starkindler.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = Starkindler.icns; path = ../assets/Starkindler.icns; sourceTree = SOURCE_ROOT; };
-		5C0A00000000000000000046 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
-		5C0A00000000000000000048 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
-		5C0A0000000000000000004A /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
-		5C0A0000000000000000004C /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
-		5C0A0000000000000000004E /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		5C0A00000000000000000042 /* wiregame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = wiregame.cpp; path = ../src/wiregame.cpp; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000044 /* world.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = world.cpp; path = ../src/world.cpp; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000052 /* gfx_metal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = gfx_metal.h; path = ../mac/gfx_metal.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000053 /* update.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = update.h; path = ../mac/update.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000054 /* blocks.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = blocks.h; path = ../src/blocks.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000055 /* devlog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = devlog.h; path = ../src/devlog.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000056 /* font_data.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = font_data.h; path = ../src/font_data.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000057 /* game.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = game.h; path = ../src/game.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000058 /* gfx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = gfx.h; path = ../src/gfx.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000059 /* jobs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = jobs.h; path = ../src/jobs.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005A /* math.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = math.h; path = ../src/math.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005B /* planet.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = planet.h; path = ../src/planet.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005C /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = platform.h; path = ../src/platform.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005D /* render.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = render.h; path = ../src/render.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005E /* shaders.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = shaders.h; path = ../src/shaders.h; sourceTree = SOURCE_ROOT; };
+		5C0A0000000000000000005F /* towns.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = towns.h; path = ../src/towns.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000060 /* uikit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = uikit.h; path = ../src/uikit.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000061 /* version.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = version.h; path = ../src/version.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000062 /* world.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = world.h; path = ../src/world.h; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000063 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = ../mac/Info.plist; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000046 /* Starkindler.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = Starkindler.icns; path = ../assets/Starkindler.icns; sourceTree = SOURCE_ROOT; };
+		5C0A00000000000000000048 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		5C0A0000000000000000004A /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		5C0A0000000000000000004C /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		5C0A0000000000000000004E /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		5C0A00000000000000000050 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		5C0A00000000000000000062 /* Frameworks */ = {
+		5C0A00000000000000000064 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5C0A00000000000000000045 /* Cocoa.framework in Frameworks */,
-				5C0A00000000000000000047 /* CoreGraphics.framework in Frameworks */,
-				5C0A00000000000000000049 /* Metal.framework in Frameworks */,
-				5C0A0000000000000000004B /* QuartzCore.framework in Frameworks */,
-				5C0A0000000000000000004D /* AudioToolbox.framework in Frameworks */,
+				5C0A00000000000000000047 /* Cocoa.framework in Frameworks */,
+				5C0A00000000000000000049 /* CoreGraphics.framework in Frameworks */,
+				5C0A0000000000000000004B /* Metal.framework in Frameworks */,
+				5C0A0000000000000000004D /* QuartzCore.framework in Frameworks */,
+				5C0A0000000000000000004F /* AudioToolbox.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		5C0A00000000000000000068 /* Main */ = {
+		5C0A0000000000000000006A /* Main */ = {
 			isa = PBXGroup;
 			children = (
-				5C0A00000000000000000063 /* Game */,
-				5C0A00000000000000000064 /* Mac */,
-				5C0A00000000000000000065 /* Assets */,
-				5C0A00000000000000000066 /* Frameworks */,
-				5C0A00000000000000000067 /* Products */,
+				5C0A00000000000000000065 /* Game */,
+				5C0A00000000000000000066 /* Mac */,
+				5C0A00000000000000000067 /* Assets */,
+				5C0A00000000000000000068 /* Frameworks */,
+				5C0A00000000000000000069 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		5C0A00000000000000000063 /* Game */ = {
+		5C0A00000000000000000065 /* Game */ = {
 			isa = PBXGroup;
 			children = (
 				5C0A0000000000000000000A /* ages.cpp */,
@@ -142,86 +144,87 @@
 				5C0A0000000000000000000E /* audio.cpp */,
 				5C0A00000000000000000010 /* bases.cpp */,
 				5C0A00000000000000000012 /* blocks.cpp */,
-				5C0A00000000000000000052 /* blocks.h */,
+				5C0A00000000000000000054 /* blocks.h */,
 				5C0A00000000000000000014 /* captains.cpp */,
 				5C0A00000000000000000016 /* crew.cpp */,
 				5C0A00000000000000000018 /* devlog.cpp */,
-				5C0A00000000000000000053 /* devlog.h */,
+				5C0A00000000000000000055 /* devlog.h */,
 				5C0A0000000000000000001A /* extras.cpp */,
 				5C0A0000000000000000001C /* factory.cpp */,
-				5C0A00000000000000000054 /* font_data.h */,
+				5C0A00000000000000000056 /* font_data.h */,
 				5C0A0000000000000000001E /* gadgets.cpp */,
 				5C0A00000000000000000020 /* game.cpp */,
-				5C0A00000000000000000055 /* game.h */,
-				5C0A00000000000000000056 /* gfx.h */,
+				5C0A00000000000000000057 /* game.h */,
+				5C0A00000000000000000058 /* gfx.h */,
 				5C0A00000000000000000022 /* guide.cpp */,
 				5C0A00000000000000000024 /* hits.cpp */,
 				5C0A00000000000000000026 /* holdings.cpp */,
 				5C0A00000000000000000028 /* houses.cpp */,
-				5C0A00000000000000000057 /* jobs.h */,
+				5C0A00000000000000000059 /* jobs.h */,
 				5C0A0000000000000000002A /* map.cpp */,
-				5C0A00000000000000000058 /* math.h */,
+				5C0A0000000000000000005A /* math.h */,
 				5C0A0000000000000000002C /* places.cpp */,
 				5C0A0000000000000000002E /* planet.cpp */,
-				5C0A00000000000000000059 /* planet.h */,
-				5C0A0000000000000000005A /* platform.h */,
+				5C0A0000000000000000005B /* planet.h */,
+				5C0A0000000000000000005C /* platform.h */,
 				5C0A00000000000000000030 /* reels.cpp */,
 				5C0A00000000000000000032 /* render.cpp */,
-				5C0A0000000000000000005B /* render.h */,
+				5C0A0000000000000000005D /* render.h */,
 				5C0A00000000000000000034 /* ruins.cpp */,
 				5C0A00000000000000000036 /* saves.cpp */,
 				5C0A00000000000000000038 /* scene.cpp */,
-				5C0A0000000000000000005C /* shaders.h */,
+				5C0A0000000000000000005E /* shaders.h */,
 				5C0A0000000000000000003A /* ships.cpp */,
 				5C0A0000000000000000003C /* souls.cpp */,
 				5C0A0000000000000000003E /* towns.cpp */,
-				5C0A0000000000000000005D /* towns.h */,
+				5C0A0000000000000000005F /* towns.h */,
 				5C0A00000000000000000040 /* ui.cpp */,
-				5C0A0000000000000000005E /* uikit.h */,
-				5C0A0000000000000000005F /* version.h */,
-				5C0A00000000000000000042 /* world.cpp */,
-				5C0A00000000000000000060 /* world.h */,
+				5C0A00000000000000000060 /* uikit.h */,
+				5C0A00000000000000000061 /* version.h */,
+				5C0A00000000000000000042 /* wiregame.cpp */,
+				5C0A00000000000000000044 /* world.cpp */,
+				5C0A00000000000000000062 /* world.h */,
 			);
 			name = Game;
 			sourceTree = "<group>";
 		};
-		5C0A00000000000000000064 /* Mac */ = {
+		5C0A00000000000000000066 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
-				5C0A00000000000000000061 /* Info.plist */,
-				5C0A00000000000000000050 /* gfx_metal.h */,
+				5C0A00000000000000000063 /* Info.plist */,
+				5C0A00000000000000000052 /* gfx_metal.h */,
 				5C0A00000000000000000004 /* gfx_metal.mm */,
 				5C0A00000000000000000006 /* main.mm */,
 				5C0A00000000000000000008 /* update.cpp */,
-				5C0A00000000000000000051 /* update.h */,
+				5C0A00000000000000000053 /* update.h */,
 			);
 			name = Mac;
 			sourceTree = "<group>";
 		};
-		5C0A00000000000000000065 /* Assets */ = {
+		5C0A00000000000000000067 /* Assets */ = {
 			isa = PBXGroup;
 			children = (
-				5C0A00000000000000000044 /* Starkindler.icns */,
+				5C0A00000000000000000046 /* Starkindler.icns */,
 			);
 			name = Assets;
 			sourceTree = "<group>";
 		};
-		5C0A00000000000000000066 /* Frameworks */ = {
+		5C0A00000000000000000068 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				5C0A00000000000000000046 /* Cocoa.framework */,
-				5C0A00000000000000000048 /* CoreGraphics.framework */,
-				5C0A0000000000000000004A /* Metal.framework */,
-				5C0A0000000000000000004C /* QuartzCore.framework */,
-				5C0A0000000000000000004E /* AudioToolbox.framework */,
+				5C0A00000000000000000048 /* Cocoa.framework */,
+				5C0A0000000000000000004A /* CoreGraphics.framework */,
+				5C0A0000000000000000004C /* Metal.framework */,
+				5C0A0000000000000000004E /* QuartzCore.framework */,
+				5C0A00000000000000000050 /* AudioToolbox.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		5C0A00000000000000000067 /* Products */ = {
+		5C0A00000000000000000069 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				5C0A0000000000000000004F /* Starkindler.app */,
+				5C0A00000000000000000051 /* Starkindler.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -231,11 +234,11 @@
 /* Begin PBXNativeTarget section */
 		5C0A00000000000000000002 /* Starkindler */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5C0A00000000000000000069 /* Build configuration list for PBXNativeTarget "Starkindler" */;
+			buildConfigurationList = 5C0A0000000000000000006B /* Build configuration list for PBXNativeTarget "Starkindler" */;
 			buildPhases = (
-				5C0A0000000000000000006A /* Sources */,
-				5C0A00000000000000000062 /* Frameworks */,
-				5C0A0000000000000000006B /* Resources */,
+				5C0A0000000000000000006C /* Sources */,
+				5C0A00000000000000000064 /* Frameworks */,
+				5C0A0000000000000000006D /* Resources */,
 			);
 			buildRules = (
 			);
@@ -243,7 +246,7 @@
 			);
 			name = Starkindler;
 			productName = Starkindler;
-			productReference = 5C0A0000000000000000004F /* Starkindler.app */;
+			productReference = 5C0A00000000000000000051 /* Starkindler.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -260,7 +263,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 5C0A0000000000000000006C /* Build configuration list for PBXProject "Starkindler" */;
+			buildConfigurationList = 5C0A0000000000000000006E /* Build configuration list for PBXProject "Starkindler" */;
 			compatibilityVersion = "Xcode 15.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -268,8 +271,8 @@
 				en,
 				Base,
 			);
-			mainGroup = 5C0A00000000000000000068;
-			productRefGroup = 5C0A00000000000000000067 /* Products */;
+			mainGroup = 5C0A0000000000000000006A;
+			productRefGroup = 5C0A00000000000000000069 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -279,18 +282,18 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		5C0A0000000000000000006B /* Resources */ = {
+		5C0A0000000000000000006D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5C0A00000000000000000043 /* Starkindler.icns in Resources */,
+				5C0A00000000000000000045 /* Starkindler.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		5C0A0000000000000000006A /* Sources */ = {
+		5C0A0000000000000000006C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -325,14 +328,15 @@
 				5C0A0000000000000000003B /* souls.cpp in Sources */,
 				5C0A0000000000000000003D /* towns.cpp in Sources */,
 				5C0A0000000000000000003F /* ui.cpp in Sources */,
-				5C0A00000000000000000041 /* world.cpp in Sources */,
+				5C0A00000000000000000041 /* wiregame.cpp in Sources */,
+				5C0A00000000000000000043 /* world.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		5C0A0000000000000000006D /* Debug */ = {
+		5C0A0000000000000000006F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -351,7 +355,7 @@
 			};
 			name = Debug;
 		};
-		5C0A0000000000000000006E /* Release */ = {
+		5C0A00000000000000000070 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -371,7 +375,7 @@
 			};
 			name = Release;
 		};
-		5C0A0000000000000000006F /* Debug */ = {
+		5C0A00000000000000000071 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -387,7 +391,7 @@
 			};
 			name = Debug;
 		};
-		5C0A00000000000000000070 /* Release */ = {
+		5C0A00000000000000000072 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -406,20 +410,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		5C0A0000000000000000006C /* Build configuration list for PBXProject "Starkindler" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				5C0A0000000000000000006D /* Debug */,
-				5C0A0000000000000000006E /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		5C0A00000000000000000069 /* Build configuration list for PBXNativeTarget "Starkindler" */ = {
+		5C0A0000000000000000006E /* Build configuration list for PBXProject "Starkindler" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5C0A0000000000000000006F /* Debug */,
 				5C0A00000000000000000070 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5C0A0000000000000000006B /* Build configuration list for PBXNativeTarget "Starkindler" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C0A00000000000000000071 /* Debug */,
+				5C0A00000000000000000072 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
