@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.10.0 (not released yet)
+## 1.10.0
 
 Deep Ruins
 - Under one world near where you start, somebody left a stair, three rooms and three locks. The locks are made of the same
@@ -19,8 +19,7 @@ Building
 - Small slides on a trackpad no longer add up until another slot is selected, and a right-click never changes what you hold.
 - A Relay turned to Flip starts dark, whatever it was set to before.
 
-## 1.9.1 (not released yet)
-
+Windows
 - You can see out of the windows of houses in towns, from any room, by day and night. That goes for a house you already own as well
   as for everybody else's. From the street they look as they always did, and nobody can see in.
 - A window you build into your own walls works the same way, as long as it is brighter outside than in.
