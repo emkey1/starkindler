@@ -7,7 +7,13 @@ Gear is rare now
 - Three star bases sell each of them, all at least three warps from where you start. Waystations, contract desks, town traders and
   smiths no longer do.
 - Now and then a Keeper has heard which base sells a piece you do not have, and what it costs. It goes in the log, and the star on your map.
-- What you bought before stays yours.
+
+Ships and fittings cost four times as much
+- Twin Lasers cost 240 Lumen (60 before), the Ore Scoop 280 (70), the Afterburner 320 (80) and the Deep Range Drive 400 (100). The
+  parts they take are the same, and so are Cargo Pods.
+- The Kestrel costs 880 Lumen (220), the Drover 1,200 (300) and the Bastion 1,520 (380).
+
+What you bought before stays yours.
 
 ## 1.10.0
 
