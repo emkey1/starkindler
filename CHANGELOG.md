@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.1 (not released yet)
+
+Gear is rare now
+- Feather Boots cost 900 Lumen (40 before), a Long Lens 700 (60) and a Quiet Cloak 800 (70).
+- Three star bases sell each of them, all at least three warps from where you start. Waystations, contract desks, town traders and
+  smiths no longer do.
+- Now and then a Keeper has heard which base sells a piece you do not have, and what it costs. It goes in the log, and the star on your map.
+- What you bought before stays yours.
+
 ## 1.10.0
 
 Deep Ruins

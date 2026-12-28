@@ -4,7 +4,7 @@
 
 const char* GEAR_NAME[GEAR_N] = {"Feather Boots", "Long Lens", "Quiet Cloak"};
 const char* GEAR_TEXT[GEAR_N] = {"You never take fall damage again.", "Mine and build from half as far again.", "Shades notice you at half the distance."};
-const int GEAR_COST[GEAR_N] = {40, 60, 70};
+const int GEAR_COST[GEAR_N] = {900, 700, 800};
 
 // ---- the planet map --------------------------------------------------------------------------------------------
 void Game::reveal(vec3 at, float r) {
@@ -24,7 +24,7 @@ void Game::paintMap() { // one pixel is 4 blocks; hills are lit from the north-w
 void Game::stepExplore(float dt) {
     exploreT -= dt; vec3 me = aboard ? ship.pos : pl.pos; if (exploreT <= 0) { exploreT = 0.5f; reveal(me, aboard ? 170.0f : 96.0f); }
     if (wayOn && wayWorld == planet.seed && !aboard && hypotf(wrapd(way.x - me.x), wrapd(way.z - me.z)) < 7) { wayOn = false; toast("You reached your waypoint.", {1, 1, 1}); sfx(S_DISCOVER, 0.5f); }
-    if (tut >= TUT_N && !aboard) for (auto& p : planet.pois) if (p.type == POI_POST && fabsf(wrapd(p.x - me.x)) < 55 && fabsf(wrapd(p.z - me.z)) < 55) tip(TIP_TRADER, "A waystation", "Look for the blue lamps. The Keeper trades ore for Lumen, exotics from other worlds, and gear. Press E at the counter.");
+    if (tut >= TUT_N && !aboard) for (auto& p : planet.pois) if (p.type == POI_POST && fabsf(wrapd(p.x - me.x)) < 55 && fabsf(wrapd(p.z - me.z)) < 55) tip(TIP_TRADER, "A waystation", "Look for the blue lamps. The Keeper trades ore for Lumen and for exotics from other worlds. Press E at the counter.");
 }
 
 // ---- companions --------------------------------------------------------------------------------------------------
@@ -85,7 +85,13 @@ std::vector<Offer> Game::offers(int poi) const { // new goods every fifteen minu
     static const int S[4][3] = {{I_FERRITE, 20, 10}, {I_COPPER, 16, 12}, {I_EMBER, 12, 14}, {I_FIBER, 24, 8}}; int s = r.i(0, 3), t = (s + 1 + r.i(0, 2)) % 4; Offer hot; if (docked() && !poi) { hot = wantedAt(curSys); v.push_back(hot); } if (S[s][0] != hot.a) sell((uint8_t)S[s][0], S[s][1], S[s][2]); if (S[t][0] != hot.a) sell((uint8_t)S[t][0], S[t][1], S[t][2]); sell(ex, 3, 24);
     uint8_t e1 = other(), e2 = other(); swap(ex, 2, e1, 1); if (e2 != e1) swap(ex, 4, e2, 3);
     static const int G[6][4] = {{I_COPPER, 8, I_CELL, 1}, {I_ALLOY, 8, I_WARP, 1}, {I_FIBER, 10, I_MEDGEL, 2}, {I_COPPER, 10, I_CIRCUIT, 3}, {I_FERRITE, 12, I_ALLOY, 4}, {I_FERRITE, 8, I_EMBER, 6}}; int g = r.i(0, 5), h = (g + 1 + r.i(0, 4)) % 6; swap((uint8_t)G[g][0], G[g][1], (uint8_t)G[g][2], G[g][3]); swap((uint8_t)G[h][0], G[h][1], (uint8_t)G[h][2], G[h][3]);
-    int k = (int)(hash3((int)planet.seed, poi, 0, 0x6E) % GEAR_N); for (int i = 0; i < GEAR_N && owns(k); i++) k = (k + 1) % GEAR_N; if (!owns(k)) { Offer o; o.cost = GEAR_COST[k]; o.gear = k + 1; v.push_back(o); } if (docked() && poi == 1 && foes && won <= 0) { Offer o; o.cost = 60; o.gear = 10; v.push_back(o); } if (!docked() && !charted()) { Offer o; o.cost = 15; o.gear = 9; v.push_back(o); } return v;
+    if (int k = docked() && planet.station == 1 && !poi ? stars[(size_t)curSys].gear : -1; k >= 0 && !owns(k)) { Offer o; o.cost = GEAR_COST[k]; o.gear = k + 1; v.push_back(o); } if (docked() && poi == 1 && foes && won <= 0) { Offer o; o.cost = 60; o.gear = 10; v.push_back(o); } if (!docked() && !charted()) { Offer o; o.cost = 15; o.gear = 9; v.push_back(o); } return v;
+}
+std::string Game::gearWord(int poi, bool mark) { // now and then a Keeper knows which base sells a piece you do not have. The first time, its star goes on your map and it is written in the log
+    uint32_t h = hash3((int)planet.seed, poi, (int)(playTime / 900), 0x6EA3); if (h % 3) return ""; static const char* const A[GEAR_N] = {"Feather Boots", "a Long Lens", "a Quiet Cloak"}; int g = (int)(h / 3 % GEAR_N); for (int i = 0; i < GEAR_N && owns(g); i++) g = (g + 1) % GEAR_N; if (owns(g)) return "";
+    auto hop = hopsFrom(curSys); int best = -1; auto far = [&](int s) { const StarSys& q = stars[(size_t)s]; return hop[(size_t)s] + (q.hush >= 1 && !q.lit ? 100 : 0); }; for (int s = 0; s < (int)stars.size(); s++) if (s != curSys && stars[(size_t)s].gear == g && (best < 0 || far(s) < far(best))) best = s; if (best < 0) return "";
+    StarSys& q = stars[(size_t)best]; int d = hop[(size_t)best]; std::string at = d >= 99 ? "out of warp range for now" : d == 1 ? "1 warp away" : std::to_string(d) + " warps away", t = "The base at " + q.name + (q.hush >= 1 && !q.lit ? std::string(" sold ") + A[g] + " until its star went dark. It is " + at + "." : std::string(" sells ") + A[g] + " for " + std::to_string(GEAR_COST[g]) + " Lumen. It is " + at + ".");
+    if (mark && !discovered.count(0xEF000000u + (uint32_t)g)) { discovered[0xEF000000u + (uint32_t)g] = 1; q.known = true; record(t, {1, 0.85f, 0.5f}); } return "\"" + t + "\"";
 }
 uint32_t Game::soldKey(int poi, int i, const Offer& o) const { return hash3((int)planet.seed, poi >= 1000 && o.a && !o.b ? 900000 + o.a : poi * 64 + i, (int)(playTime / 900), 0x50); } // the traders of a town buy what the whole town needs, and no more
 bool Game::trade(int poi, int i) {

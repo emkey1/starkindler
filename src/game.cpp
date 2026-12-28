@@ -31,6 +31,7 @@ void Game::toast(const std::string& s, vec3 c, float life) {
 void Game::note(const std::string& s, vec3 c, bool finished) { for (size_t i = noted.size(); i-- > 0 && i + 3 >= noted.size();) if (noted[i].text == s && playTime - noted[i].when < 5) { noted[i].done |= finished; return; } noted.push_back({playTime, s, c, finished}); if (noted.size() > 200) noted.erase(noted.begin()); }
 
 // ---- galaxy ---------------------------------------------------------------------------------
+constexpr float WARP_RANGE = 0.36f; // before research, fittings and other hulls
 void Game::makeGalaxy() {
     stars.clear(); Rng r(seed * 2654435761u + 11); static const vec3 SC[] = {{1.0f, 0.95f, 0.86f}, {1.0f, 0.82f, 0.60f}, {1.0f, 0.62f, 0.44f}, {0.78f, 0.87f, 1.0f}, {0.94f, 0.96f, 1.0f}};
     StarSys core; core.name = "The Heart"; core.core = true; core.seed = seed ^ 0xC0DE; core.col = {1, 0.45f, 0.35f}; core.known = true; stars.push_back(core);
@@ -47,8 +48,11 @@ void Game::makeGalaxy() {
         for (int k = 0; k < s.nPlanets; k++) s.pname[k] = makeName(s.pseed[k], 1); }
     stars[0].source = true; stars[0].hush = 1; int src = 0; for (int i = 2; i < n && src < 2; i++) if (hop[i] >= 4 && hop[i] < 99 && !stars[i].source) { bool far = true; for (int k = 0; k < i; k++) if (stars[k].source && dist(i, k) < 0.4f) far = false; if (far || i > n - 4) { stars[i].source = true; stars[i].hush = 1; src++; } }
     for (int k : stars[1].links) stars[k].known = true;
+    // Gear is rare: three bases sell each piece, and none of them is less than three warps from where you woke. Nothing here may touch r, or galaxies under way would change
+    std::vector<int> warps(n, 99), w{1}, shops; warps[1] = 0; for (size_t h = 0; h < w.size(); h++) for (int k = 0; k < n; k++) if (warps[k] == 99 && (dist(w[h], k) <= WARP_RANGE || std::find(stars[w[h]].links.begin(), stars[w[h]].links.end(), k) != stars[w[h]].links.end())) { warps[k] = warps[w[h]] + 1; w.push_back(k); }
+    for (int i = 2; i < n; i++) if (warps[i] >= 3 && !stars[i].source) shops.push_back(i); auto luck = [&](int i) { return hash2((int)stars[i].seed, 0x6EA2, seed); }; std::sort(shops.begin(), shops.end(), [&](int a, int b) { return luck(a) < luck(b); }); for (size_t i = 0; i < shops.size() && i < GEAR_N * 3; i++) stars[shops[i]].gear = (int)i % GEAR_N;
 }
-float Game::jumpRange() const { return 0.36f * (tech[TE_JUMP] ? 1.6f : 1) * (hasMod(MOD_RANGE) ? 1.33f : 1) * HULLS[hull].range; }
+float Game::jumpRange() const { return WARP_RANGE * (tech[TE_JUMP] ? 1.6f : 1) * (hasMod(MOD_RANGE) ? 1.33f : 1) * HULLS[hull].range; }
 bool Game::canReach(int a, int b) const { if (hypotf(stars[a].pos.x - stars[b].pos.x, stars[a].pos.y - stars[b].pos.y) <= jumpRange()) return true; for (int k : stars[a].links) if (k == b) return true; return false; }
 int Game::litCount() const { int n = 0; for (auto& s : stars) n += s.lit; return n; }
 int Game::darkCount() const { int n = 0; for (auto& s : stars) n += s.hush >= 1 && !s.lit; return n; }
@@ -455,7 +459,7 @@ void Game::tick(float dt, Input& in) {
     if (reshape && docked() && planet.station == 1 && !aboard && screen == UI_NONE) { enterBase(curPlanet - AT_BASE, false); if (collide(pl.pos, 0.3f, 1.78f)) pl.pos = ship.pos + vec3(-5.4f, 0.05f, 2.5f); fade = 1.2f; } /* it has grown, or changed hands, while you were inside */
     stepBays(dt); mendShip(dt); stepFolk(dt); stepPlaces(dt); stepSouls(dt); townLife(dt); if (!inSpace && !unfold.empty()) stepUnfold(); if (inSpace) stepJob(); if (inSpace || aboard) { riding = false; rideY = 0; } if (!inSpace) stepGadgets(dt); if (!inSpace && !docked()) stepDeep(); if (inSpace) stepSpace(dt, in); else if (aboard) stepShip(dt, in); else stepPlayer(dt, in);
     if (!inSpace) { world.update(aboard ? ship.pos : pl.pos, viewDist); if (!docked()) { stepExplore(dt); stepFallen(dt); } stepJob(); if (!(foes == 1 && screen != UI_NONE)) { stepSpawns(dt); stepPets(dt); stepMobs(dt); } /* on Gentle, nothing hunts you while a menu is open */ stormT -= dt; if (stormT <= 0) { stormOn = !stormOn && planet.weather; stormT = stormOn ? 45 : 170 + 90 * h01(hash32((uint32_t)playTime)); if (stormOn) { static const char* S[6] = {"", "Rain is coming in.", "A blizzard is coming in.", "Ash is falling.", "A spore bloom is drifting in.", "A sandstorm is coming in."}; toast(S[planet.weather], {0.8f, 0.85f, 1}); } } storm = approach(storm, stormOn ? 1.0f : 0.0f, dt * 0.12f);
-        if (!docked()) for (auto& p : planet.pois) if (fabsf(wrapd(p.x - pl.pos.x)) < 12 && fabsf(wrapd(p.z - pl.pos.z)) < 12 && fabsf(p.y - pl.pos.y) < 16 && !aboard) discover(hash3(p.x, p.type, p.z, planet.seed), "Place", std::string(POI_NAME[p.type]) + " on " + planet.name, p.type == POI_DEADSPIRE ? "A Spire someone else raised. It can be repaired." : p.type == POI_GROVE ? "Ember grows here like weeds." : p.type == POI_WRECK ? "They did not make it. Their cargo did." : p.type == POI_POST ? "The Keeper trades ore for Lumen, exotics and gear." : p.type == POI_MONOLITH ? "It was here before the ground was." : "Glyphs, and a cache.", 20); }
+        if (!docked()) for (auto& p : planet.pois) if (fabsf(wrapd(p.x - pl.pos.x)) < 12 && fabsf(wrapd(p.z - pl.pos.z)) < 12 && fabsf(p.y - pl.pos.y) < 16 && !aboard) discover(hash3(p.x, p.type, p.z, planet.seed), "Place", std::string(POI_NAME[p.type]) + " on " + planet.name, p.type == POI_DEADSPIRE ? "A Spire someone else raised. It can be repaired." : p.type == POI_GROVE ? "Ember grows here like weeds." : p.type == POI_WRECK ? "They did not make it. Their cargo did." : p.type == POI_POST ? "The Keeper trades ore for Lumen and exotics." : p.type == POI_MONOLITH ? "It was here before the ground was." : "Glyphs, and a cache.", 20); }
     stepTutorial(dt, in);
     if (tut >= TUT_N) {
         if (act2()) {

@@ -126,7 +126,10 @@ A warning shows when something is in the way, and the pulse drive brakes by itse
 ### Exploring
 
 - **Waystations** (blue houses on the planet map) are home to a Keeper who trades ore for Lumen, exotics from other
-  worlds, star charts and three pieces of gear, and who always has an errand that pays.
+  worlds and star charts, and who always has an errand that pays.
+- **Gear** is rare: Feather Boots (900 Lumen, no more fall damage), a Long Lens (700, you reach half as far again) and a Quiet
+  Cloak (800, Shades notice you at half the distance). Three star bases sell each, all of them far from where you start. Keepers
+  sometimes know which.
 - **Companions.** Hold Fiber and animals walk up to you. Press E to feed one; it follows you, fights Shades and carries
   you. Winged ones fly without fuel. It travels in the ship.
 - **Caves** have groves of glowcaps, and geodes that hold the world's exotic.
