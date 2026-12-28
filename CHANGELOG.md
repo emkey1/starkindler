@@ -9,6 +9,15 @@ A game made of wires
 - The prize, once at every base: 10 Lumen, 8 Lightwire, a Lever and a Relay. If your pack is full, it waits until there is room.
 - There are five different games, and the first is the easiest. Nothing asks you to play, and trying costs nothing.
 
+Three things to come across
+- A wreck lies somewhere near your ship on the first world. Smoke rises from it, and its door has no handle: follow its wire. There
+  are two caches and a bunk inside, and the door, the wire and the lever are yours to take.
+- Somebody left a Launch Pad on the tiles of the first world's waystation nearest your ship. Step on it for a look around. You land softly.
+- Every place that can become a great city has a fountain in its square. It runs, and lights up, while somebody stands on one of its
+  two floor plates, and the people who live there set it off too.
+- None of them is asked of you. Journeys you already have get them too, on ground that nothing of yours stands on. The stalls in those squares have moved a little to
+  make room.
+
 The first age of the trade war asks for 15 charters
 - It asked for 17 of the 33 before, and the last two could take longer than all the others together. If you hold 15 or more when you
   open your journey, your first age ends right there. A later age that is about charters asks

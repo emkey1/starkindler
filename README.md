@@ -345,6 +345,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 overlap   # kits next to, on and into what is already built
     ./build/lin/sk 777 ruins     # the first Deep Ruin: room for it, its three rooms, and the Great Door
     ./build/lin/sk 777 wiregame  # the wire game at star bases: one answer each, a prize paid once, and nothing left behind
+    ./build/lin/sk 777 finds     # the sealed wreck, the Launch Pad at a waystation and the fountain in the square, played as you would
     ./build/lin/sk 777 windows   # seeing out of the windows of a house in a town, and not in
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
@@ -397,6 +398,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/holdings.cpp` | Your places: what is yours, where it is and how to get there |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
 | `src/wiregame.cpp` | The wire game in the bay of every star base |
+| `src/finds.cpp` | Things to come across: a sealed wreck, a Launch Pad at a waystation, the fountain of a town |
 | `src/reels.cpp` | The scenes: the stars going out, the Heart, the trade part and Creative |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
