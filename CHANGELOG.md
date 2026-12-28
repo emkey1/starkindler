@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.3 (not released yet)
+
+The first age of the trade war gives in too, if it drags on
+- After eight hours of the trade war it asks for 14 charters instead of 15, then for one less every 40 minutes, until it asks for one
+  more than you hold. It tells you each time. Later ages did this already, after three hours. In a journey you already have, the
+  eight hours start when you open it in this version.
+
 ## 1.10.2 (not released yet)
 
 A game made of wires

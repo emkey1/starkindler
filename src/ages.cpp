@@ -124,7 +124,7 @@ void Game::nestHit() { int i = hapAt(curSys, HP_NEST); if (i < 0) return; haps[(
 void Game::stepLong(float d) { // twice a second: the clock of everything above
     Era& e = era; if (!e.season) newSeason(); if (e.age == 1 && screen == UI_NONE) checkAge(); /* the first age asked for 17 until 1.10.2: a journey may open with enough already */ static float guard = 0; guard += d; bool tick = guard >= 45; if (tick) guard = 0;
     for (size_t i = haps.size(); i-- > 0;) { Happening& h = haps[i]; h.left -= d; if (tick && h.kind == HP_NEST && guardAt(h.star) > 0) { h.got++; h.mine++; if (h.got >= h.need) { endHap(i, true); continue; } } if (h.left > 0) continue; if (h.kind == HP_DIM && h.star == curSys && !inSpace) { h.left = 20; continue; } /* not over your head */ endHap(i, false); if (i > haps.size()) i = haps.size(); }
-    if (e.age > 1 && won > 0 && (e.aged += d) >= 10800) { e.aged -= 2400; if (e.aimAt > ageHave(e.aim) + 1) { e.aimAt--; addNews(-1, "People say this age has been long enough. " + ageGoal() + ", and it is over.", true); refreshAdvice(); } } // it asks for less and less, until it is one more than you have
+    if (won > 0 && (e.aged += d) >= (e.age > 1 ? 10800 : 28800)) { /* three hours, and eight for the first one */ e.aged -= 2400; if (e.aimAt > ageHave(e.aim) + 1) { e.aimAt--; addNews(-1, "People say this age has been long enough. " + ageGoal() + ", and it is over.", true); refreshAdvice(); } } // it asks for less and less, until it is one more than you have
     e.nextHap -= d; if (e.nextHap <= 0) { static Rng r(810); e.nextHap = r.f(150, 290); if (haps.size() < 5) newHap(); } e.left -= d; if (e.left <= 0) newSeason();
 }
 
