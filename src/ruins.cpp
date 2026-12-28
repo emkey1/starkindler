@@ -27,6 +27,7 @@ RuinPlan planRuin(const RuinSpec& s) {
     { const int w = LOCK[0]; bit(-3, 1, 3, B_LEVER); for (int z = 4; z < w; z++) if (z < 6 || z > 8) bit(-3, 1, z, B_WIRE); for (int x : {-2, -1}) bit(x, 1, w - 1, B_WIRE); bit(-1, 1, w, B_WIREPLATE); put(0, 1, w, B_DOOR); put(0, 2, w, B_DOOR); }
     { const int w = LOCK[1]; room = 1; bit(3, 1, w - 2, B_LEVER, 2, true); bit(3, 1, w - 1, B_WIRE, 2, true); bit(-3, 1, w - 3, B_BATTERY); for (int y : {1, 2}) { bit(3, y, w, B_WIREPLATE, 2, true); bit(2, y, w, B_PUSHER, 1, true); put(1, y, w, B_PUSHARM); put(0, y, w, B_DEEPSLAB); } }
     { const int w = LOCK[2]; room = 2; bit(-3, 1, LOCK[1] + 4, B_BUTTON); for (int z = LOCK[1] + 5; z < w; z++) if (z != LOCK[1] + 6) bit(-3, 1, z, B_WIRE); bit(-2, 1, w - 1, B_WIRE); bit(-2, 1, w, B_WIREPLATE); for (int y = 1; y <= 3; y++) for (int x = -1; x <= 1; x++) put(x, y, w, B_GREATPART); bit(0, 1, w, B_GREAT, 4); }
+    for (int z = 6; z <= 8; z++) P.gaps.push_back({{wrapi(s.x - 3), s.y + 1, wrapi(s.z + z)}, B_WIRE, 2, 0, false, 0}); P.gaps.push_back({{wrapi(s.x - 3), s.y + 1, wrapi(s.z + LOCK[1] + 6)}, B_RELAY, 4, 0, false, 2});
     box(-2, 0, ENDS - 5, 2, 0, ENDS - 1, B_DEEPSLAB); put(0, 1, ENDS - 3, B_DEEPRUNE); for (int x : {-2, 2}) { put(x, 1, ENDS - 3, B_DEEPWALL); put(x, 2, ENDS - 3, B_LAMP_B); }
     return P;
 }
@@ -83,6 +84,12 @@ bool Game::deepHeld(ivec3 q) const { const Deep* d = deepHere(); int r = deepRoo
 bool Game::deepIn(vec3 p) const { const RuinPlan& R = planet.ruin; if (!R.s.here()) return false; float x = wrapd(p.x - (float)R.s.x - 0.5f), z = wrapd(p.z - (float)R.s.z); return fabsf(x) < 6.5f && z > (float)-R.s.n && z < ENDS + 1 && p.y > (float)R.s.y - 1 && p.y < (float)(R.s.y + 7) + std::max(0.0f, -z); }
 bool Game::deepNet(const Gadget& a) const { // whether a switch of yours touches a wire of the ruin, which does not listen to it
     if (!planet.ruin.s.here() || deepOwn(a.p)) return false; auto r = rigs.find(planet.seed); if (r == rigs.end()) return false; const auto& G = r->second.g; for (int d = 0; d < 6; d++) if (int n = a.by[d]; n >= 0 && n < (int)G.size() && G[(size_t)n].net >= 0 && G[(size_t)n].b != B_LIFT) for (auto& k : G) if (k.net == G[(size_t)n].net && k.b != B_LIFT && deepOwn(k.p)) return true; return false;
+}
+
+std::string Game::deepGap() const { // pointing at a spot where a part is missing: what goes there, and how to get it into your hand
+    if (!planet.ruin.s.here() || !deepHere()) return ""; RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit) return ""; const ivec3 q{wrapi(h.p.x + h.n.x), h.p.y + h.n.y, wrapi(h.p.z + h.n.z)};
+    for (auto& w : planet.ruin.gaps) if (w.p == q && !deepHeld(q) && !world.get(q.x, q.y, q.z)) { const std::string n = itemName(w.b); if (pl.inv[(size_t)pl.sel].item == w.b) return "Right-click to put the " + n + " here"; for (int i = 0; i < HOT; i++) if (pl.inv[(size_t)i].item == w.b) return n + " goes here. Press " + std::to_string(i + 1) + " to hold it, then right-click"; return n + (count(w.b) ? " goes here. Press Tab and move it into slots 1 to 9" : " goes here. Press Tab to craft it, under Gadgets"); }
+    return "";
 }
 
 // ---- a Great Door ----------------------------------------------------------------------------------------------------------------

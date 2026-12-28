@@ -12,6 +12,10 @@ Deep Ruins
 - Nothing cuts the walls. You can leave at any time, a room you got through stays open, and the way back never shuts.
 - The prize is 100 Lumen and a part nobody else can show you: the Great Door, three blocks wide and three high, which opens
   while its wire is lit. Shades cannot break it.
+- Point at a spot where a part is missing, and the game says what goes there and which key takes it in hand.
+
+Building
+- Small slides on a trackpad no longer add up until another slot is selected, and a right-click never changes what you hold.
 
 ## 1.9.1 (not released yet)
 

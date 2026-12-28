@@ -47,7 +47,7 @@ std::string makeName(uint32_t seed, int style); // 0 star, 1 planet, 2 creature
 struct RuinSpec { int x = -1, y = 0, z = -1, n = 0, kind = 0; /* the middle of the first room's near wall and its floor, how many steps lead down to it, and which one it is */ bool here() const { return x >= 0; } bool operator==(const RuinSpec&) const = default; };
 struct RuinBit { ivec3 p; uint8_t b, dir, mode; bool on; int room; }; // a gadget that belongs to it, as it was left
 struct RuinPlan { // every block of it, in a box
-    static constexpr uint8_t WILD = 255; RuinSpec s; int x0 = 0, y0 = 0, z0 = 0, w = 0, h = 0, l = 0; std::vector<uint8_t> c; std::vector<RuinBit> bits;
+    static constexpr uint8_t WILD = 255; RuinSpec s; int x0 = 0, y0 = 0, z0 = 0, w = 0, h = 0, l = 0; std::vector<uint8_t> c; std::vector<RuinBit> bits, gaps; /* its own gadgets, and the spots where one is missing */
     uint8_t at(int x, int y, int z) const { int a = wrapi(x - x0), b = y - y0, d = wrapi(z - z0); return a < w && d < l && b >= 0 && b < h ? c[(size_t)((b * l + d) * w + a)] : WILD; }
 };
 RuinPlan planRuin(const RuinSpec& s);
