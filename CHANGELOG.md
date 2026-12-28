@@ -2,6 +2,13 @@
 
 ## 1.10.2 (not released yet)
 
+A game made of wires
+- In the bay of every star base, beside the arch, somebody has wired four levers to three Relays. Each Relay lights a lamp and sets
+  something going: a door, a Pusher, a Lift that carries you. Light all three lamps at once and you win.
+- Point at a Relay and it says what it waits for. The desk explains the game, gives a hint if you ask, and the answer if you ask again.
+- The prize, once at every base: 10 Lumen, 8 Lightwire, a Lever and a Relay. If your pack is full, it waits until there is room.
+- There are five different games, and the first is the easiest. Nothing asks you to play, and trying costs nothing.
+
 The first age of the trade war asks for 15 charters
 - It asked for 17 of the 33 before, and the last two could take longer than all the others together. If you hold 15 or more when you
   open your journey, your first age ends right there. A later age that is about charters asks
@@ -15,7 +22,7 @@ Pausing a trading tool costs something
 - Without enough Lumen it stays on. It still takes nothing of a loss.
 - If a tool is already on when you open your journey, pausing it is free the first time.
 
-## 1.10.1 (not released yet)
+## 1.10.1
 
 Gear is rare now
 - Feather Boots cost 900 Lumen (40 before), a Long Lens 700 (60) and a Quiet Cloak 800 (70).

@@ -183,6 +183,9 @@ doing and what it still needs, and press E to change how it is set.
 Shades are drawn to gadgets that are lit, on Fierce at any time and on Gentle only in a raid. Three kits come ready wired: an
 Airlock, a Lift and a Watch Post.
 
+In the bay of every star base somebody has made a game of these parts: light three lamps with four levers. The prize, once at each
+base, is 10 Lumen and a few parts to build with.
+
 Research Assembly and you can build a **factory** near a kindled Spire. Belts carry what Extractors, Harvesters (Fiber where plants
 grow, sand elsewhere) and Loaders (one kind of thing out of the Vault) give them into a Press, which makes Circuits, Medgels or Launch
 Cells. What comes out goes on a belt that leads away, or straight into the Vault. The Workshop Kit has all of it in place: pull its
@@ -341,6 +344,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 overlap   # kits next to, on and into what is already built
     ./build/lin/sk 777 ruins     # the first Deep Ruin: room for it, its three rooms, and the Great Door
+    ./build/lin/sk 777 wiregame  # the wire game at star bases: one answer each, a prize paid once, and nothing left behind
     ./build/lin/sk 777 windows   # seeing out of the windows of a house in a town, and not in
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
@@ -392,6 +396,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/factory.cpp` | Belts, Harvesters, Loaders and the Press |
 | `src/holdings.cpp` | Your places: what is yours, where it is and how to get there |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
+| `src/wiregame.cpp` | The wire game in the bay of every star base |
 | `src/reels.cpp` | The scenes: the stars going out, the Heart, the trade part and Creative |
 | `src/extras.cpp` | Planet map, companions, waystations, errands, star shards, doors, bunks |
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |

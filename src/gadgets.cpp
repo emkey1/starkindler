@@ -66,13 +66,13 @@ std::string Game::gadgetNo(uint8_t b, ivec3 q) { // why it cannot go there, if i
 }
 
 // ---- power ----------------------------------------------------------------------------------------------------------------------
-int Game::powerAt(ivec3 p, float ember, bool spend) { // 0 none, 1 a Spire, 2 a battery, 3 a Spire with too much on it already
-    if (creative) return 1; int weak = 0; for (auto& o : posts) if (o.sys == curSys && o.planet == curPlanet && o.kindled && length(vec3(wrapd((float)(o.spire.x - p.x)), (float)(o.spire.y - p.y), wrapd((float)(o.spire.z - p.z)))) < SPIRE_FAR) { if (o.eff >= 0.5f) return 1; weak = 3; }
+int Game::powerAt(ivec3 p, float ember, bool spend) { // 0 none, 1 a Spire, 2 a battery, 3 a Spire with too much on it already, 4 the base you are in
+    if (creative) return 1; if (wireGame()) return 4; int weak = 0; for (auto& o : posts) if (o.sys == curSys && o.planet == curPlanet && o.kindled && length(vec3(wrapd((float)(o.spire.x - p.x)), (float)(o.spire.y - p.y), wrapd((float)(o.spire.z - p.z)))) < SPIRE_FAR) { if (o.eff >= 0.5f) return 1; weak = 3; }
     auto& G = rigs[planet.seed].g; int best = -1; float bd = BATTERY_FAR + 0.01f; for (int i : batteries) { Gadget& a = G[(size_t)i]; float d = length(vec3(wrapd((float)(a.p.x - p.x)), (float)(a.p.y - p.y), wrapd((float)(a.p.z - p.z)))); if (a.charge >= ember && a.charge > 0 && d < bd) { bd = d; best = i; } }
     if (best < 0) return weak; if (spend) G[(size_t)best].charge = std::max(0.0f, G[(size_t)best].charge - ember); return 2;
 }
 static const char* const DEAF = "The ruin's wire takes light only from its own switches, or through a Relay";
-static std::string powerText(int p) { return p == 1 ? "Powered by the Spire" : p == 2 ? "Powered by an Ember Battery" : p == 3 ? "The Spire here is overloaded. Add a Solar Array." : "No power. It needs a kindled Spire within 26 blocks, or an Ember Battery within 12."; }
+static std::string powerText(int p) { return p == 1 ? "Powered by the Spire" : p == 2 ? "Powered by an Ember Battery" : p == 3 ? "The Spire here is overloaded. Add a Solar Array." : p == 4 ? "Powered by the base" : "No power. It needs a kindled Spire within 26 blocks, or an Ember Battery within 12."; }
 
 // ---- what moves -----------------------------------------------------------------------------------------------------------------
 float Game::nearby(ivec3 p, float v) const { return v * sat(1.2f - length(vec3(wrapd(p.x - pl.pos.x), p.y - pl.pos.y, wrapd(p.z - pl.pos.z))) / 30); }
@@ -187,7 +187,7 @@ std::string Game::gadgetState(ivec3 p) { // how it is set, and what it is doing 
     return "";
 }
 void Game::useGadget(ivec3 p) {
-    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); if (isGreat(blockAt(p))) p = greatOf(p); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1);
+    p = {wrapi(p.x), p.y, wrapi(p.z)}; if (rigFor != planet.seed || !gadFresh) indexGadgets(); if (isGreat(blockAt(p))) p = greatOf(p); Gadget* a = gadget(p); if (!a) return; if (barred(p)) return; vec3 blue(0.7f, 0.95f, 1); if (wireGame() && a->b != B_LEVER) { toast("It is part of the wire game, and does what its wire tells it.", {1, 0.85f, 0.6f}); sfx(S_DENY, 0.6f); return; }
     if (deepOwn(p) && a->b != B_LEVER && a->b != B_BUTTON && a->b != B_BATTERY) { toast(a->b == B_GREAT_O ? "It stays as it is." : "It is part of the ruin, and does what its wire tells it.", {1, 0.85f, 0.6f}); sfx(S_DENY, 0.6f); return; } if (isGreat(a->b)) { if (!setGreat(p, a->b == B_GREAT)) { toast("Something is in the way.", {1, 0.7f, 0.5f}); sfx(S_DENY); } return; } if (isWorks(a->b)) { if (!useWorks(*a)) return; sfx(S_CLICK); toast(worksState(p) + ".", blue); return; }
     if (a->b == B_LEVER || a->b == B_BUTTON) { if (a->b == B_BUTTON) a->t = 1.05f; else a->on = !a->on; sfx(S_CLICK, 0.8f, a->b == B_BUTTON ? 1.3f : a->on ? 1.2f : 0.9f); if (deepNet(*a)) toast(DEAF + std::string("."), {1, 0.85f, 0.6f}); else if (std::string next = deepOwn(p) ? deepNext(p) : ""; !next.empty()) toast(next + ".", {1, 0.85f, 0.6f}); return; }
     if (a->b == B_BATTERY) { int n = std::min({10, BATTERY_MAX - (int)a->charge, creative ? 10 : have(I_EMBER)}); if (n <= 0 || !take(I_EMBER, n)) { toast(gadgetVerb(p) + ".", {1, 0.7f, 0.5f}); sfx(S_DENY); return; } a->charge += (float)n; sfx(S_PICK, 0.8f, 0.8f); toast(gadgetState(p) + ".", {1, 0.85f, 0.5f}); return; }

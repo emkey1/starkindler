@@ -59,6 +59,7 @@ void Game::stepPet(Mob& m, float dt) {
 // ---- doors, bunks, counters and creatures: everything E does that is not a machine -------------------------------------
 bool Game::useExtras(const RayHit& h) {
     uint8_t b = h.hit ? h.block : 0; if (lightLamp()) return true; if (int who = soulNear(); who >= 0) { talkSoul(who); return true; }
+    if (wireDesk({wrapi(h.p.x), h.p.y, wrapi(h.p.z)})) { openWireGame(); return true; } if (isDoor(b) && wireGame()) { toast("It has no handle. It opens when its wire is lit.", {1, 0.85f, 0.6f}); sfx(S_DENY, 0.6f); return true; }
     if (isDoor(b) && deepOwn(h.p)) { toast(deepHeld(h.p) ? "It stays open now." : "It has no handle. It opens when its wire is lit.", {1, 0.85f, 0.6f}); sfx(S_DENY, 0.6f); return true; }
     if (isDoor(b)) { bool open = isOpenDoor(b); uint8_t to = b == B_DOOR ? B_DOOR_O : b == B_DOOR_O ? B_DOOR : b == B_DOORZ ? B_DOORZ_O : B_DOORZ; ivec3 q = h.p; for (int k = -1; k <= 1; k++) if (world.get(q.x, q.y + k, q.z) == b && (!open || fabsf(wrapd(q.x + 0.5f - pl.pos.x)) > 0.75f || fabsf(wrapd(q.z + 0.5f - pl.pos.z)) > 0.75f)) world.set(q.x, q.y + k, q.z, to, !townLand((float)q.x, (float)q.z) || mine(q)); sfx(S_PLACE, 0.6f, open ? 0.7f : 0.9f); return true; }
     if (b == B_BUNK) { sleepAt(h.p); return true; }
