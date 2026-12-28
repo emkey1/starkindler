@@ -232,7 +232,7 @@ a cold dock, and three old houses that want its charter. You are the fourth.
 - **Your house.** Helping, building and winning make you a name, and with every rank you learn something. Where the charter is
   yours you can build a counting house, gardens, a warehouse, a lighthouse, a great hall or a shipyard.
 - **Seasons and ages.** A season lasts about half an hour and changes what is dear, or how hard the houses push. An age asks for
-  something big: first 17 of the 33 charters, which takes around ten hours. The next age changes the rules and asks for more, and if
+  something big: first 15 of the 33 charters, which takes around seven hours. The next age changes the rules and asks for more, and if
   it drags on it settles for less. The other houses go after each other too, so the map keeps changing. There is no last age.
 - **Raiders** go after full ships, if enemies are on. Reach the base, shoot, or have a captain on guard there.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.2 (not released yet)
+
+The first age of the trade war asks for 15 charters
+- It asked for 17 of the 33 before, and the last two could take longer than all the others together. If you hold 15 or more when you
+  open your journey, your first age ends right there. A later age that is about charters asks
+  for 16 at the least (18 before).
+
 ## 1.10.1 (not released yet)
 
 Gear is rare now
