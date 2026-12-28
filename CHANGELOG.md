@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.10.1 (not released yet)
+## 1.10.1
 
 Gear is rare now
 - Feather Boots cost 900 Lumen (40 before), a Long Lens 700 (60) and a Quiet Cloak 800 (70).
