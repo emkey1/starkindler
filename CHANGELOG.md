@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.11.0 (not released yet)
+## 1.11.0
 
 Smooth edges
 - The edges of blocks no longer look like stairs, and shimmer less when you move. Words and menus stay as sharp as they were.
@@ -61,8 +61,6 @@ Research is easier to find
 - The Spire does the same for its machines, and the shipwright for the Pulse Drive and Long Jump. The Craft list and the Keepers' trade
   posts have a Research button.
 - When you can afford something new to learn, a line under your Lumen says so until you have looked. The Research page has a Close button.
-
-## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on
 - After eight hours of the trade war it asks for 14 charters instead of 15, then for one less every 40 minutes, until it asks for one
