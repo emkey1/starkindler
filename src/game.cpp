@@ -143,6 +143,10 @@ bool Game::craft(int ri, int times) {
         toast(std::string("Crafted ") + itemName(r.out) + (held1 ? ". You are holding it." : bar ? "" : pack ? ". It is in your backpack, not in the hotbar." : ". Your pack is full, so it went to the Vault."), {0.8f, 0.95f, 1}); sfx(S_CRAFT); } else sfx(S_DENY); return any;
 }
 bool Game::research(int t) { const Tech& T = TECHS[t]; const int tool = toolOf(t); if (tool == 2 && !tech[t] && tech[TE_WIRE] && !sees(TE_WIRE)) { toast("It works through the Market Wire, which is paused. Turn that on first.", {1, 0.6f, 0.5f}); sfx(S_DENY); return false; } if (tech[t] || lumen < T.cost || (T.pre >= 0 && !tech[T.pre])) { sfx(S_DENY); return false; } lumen -= T.cost; tech[t] = true; done(std::string("Researched ") + T.name, {1, 0.85f, 0.5f}); sfx(S_DISCOVER); if (tool >= 0) setTool(tool, true); return true; }
+// The way to Research from wherever something asks for it: the entry is marked, and Back returns you to what you were doing.
+void Game::showTech(int t) { if (held.item) { give(held.item, held.n, false); held = Slot(); } techFrom = screen; techAt = t; techT = time; screen = UI_TECH; sfx(S_CLICK, 0.6f); }
+int Game::firstFor(int t) const { while (TECHS[t].pre >= 0 && !tech[(size_t)TECHS[t].pre]) t = TECHS[t].pre; return t; } // where to begin when it needs others first
+uint32_t Game::techReady() const { uint32_t m = 0; if (creative) return 0; for (int i = 0; i < TECH_N; i++) { const Tech& T = TECHS[i]; if (!tech[(size_t)i] && lumen >= T.cost && (T.branch < 3 || act2()) && (T.pre < 0 || sees(T.pre))) m |= 1u << i; } return m; } // what you could learn right now
 void Game::discover(uint32_t id, const char* cat, const std::string& nm, const std::string& tx, int rw) { if (discovered.count(id)) return; discovered[id] = playTime; codex.push_back({cat, nm, tx}); lumen += rw; stat[3]++; toast(std::string("Discovered ") + nm + "   +" + std::to_string(rw) + " Lumen", {0.6f, 0.95f, 1}); sfx(S_DISCOVER, 0.7f); }
 
 // ---- effects ------------------------------------------------------------------------------------
@@ -447,7 +451,7 @@ Quest Game::quest() const {
     bool anyT = false; for (bool t : tech) anyT |= t; if (!anyT) return {"Spend your Lumen", "Press C to research. Scanning creatures and ruins earns more.", -1};
     if (stat[5] == 0) return {"Leave this world", "Craft a Launch Cell, board the ship with E, and climb.", -1};
     if (litCount() < 3 && nextStar() >= 0) return lightQuest(nextStar());
-    if (!tech[TE_HEART]) return {"Learn the Heartseed", "Research Heartseed Theory in the Explorer branch.", P((float)lumen, (float)TECHS[TE_HEART].cost)};
+    if (!tech[TE_HEART]) return {"Learn the Heartseed", "Press C, then learn Heartseed Theory in the Explorer branch.", P((float)lumen, (float)TECHS[TE_HEART].cost)};
     if (!creative && !owned(I_HEART)) return {"Grow the Heartseed", "Bring 5 each of five different exotics. Each kind of world holds one.", P((float)kinds, 5)}; if (!creative && owned(I_HEART) == vault[I_HEART]) return {"Fetch the Heartseed", "It is in your Vault. Press E on a kindled Spire, open the Vault and take it out.", -1}; if (curSys) return lightQuest(0); return {"Kindle the Heart", "Plant a Spire here and give it the Heartseed.", -1};
 }
 

@@ -27,6 +27,13 @@ Comfort
 - Game controllers work, on the Mac and in the browser: connect one and press a button. The game then names buttons in place of keys, and
   Keys and how to play lists them all. In menus the left stick moves a pointer. Touch the mouse or a key to go back.
 
+Research is easier to find
+- Click something in the Craft list that needs research, such as a Pusher, and you go straight to it on the Research page. The page marks
+  it, marks what to learn first if it needs other research, and says what that costs. Back returns you to the Craft list.
+- The Spire does the same for its machines, and the shipwright for the Pulse Drive and Long Jump. The Craft list and the Keepers' trade
+  posts have a Research button.
+- When you can afford something new to learn, a line under your Lumen says so until you have looked. The Research page has a Close button.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on

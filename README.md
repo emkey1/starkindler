@@ -37,7 +37,7 @@ Press **?** at any time for a guide to every key.
 | E | Talk to people. Use the ship, doors, bunks, caches, machines, the Keeper's counter. Feed or ride a creature |
 | F | Scan: marks ore and ruins, records creatures and plants |
 | Tab | Backpack and crafting |
-| C or T | Research. Once the Heart is lit, T is for trade: the Exchange in a base, the houses and charters anywhere |
+| C or T | Research. The Craft list has a button for it too, and anything that needs research takes you to its entry. Once the Heart is lit, T is for trade: the Exchange in a base, the houses and charters anywhere |
 | N | Planet map. Click to set a waypoint, scroll to zoom |
 | M | Star map, and orders for your captains |
 | V | In flight: cockpit view |
@@ -341,6 +341,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 trips     # trips of several warps: the ring stays on where you are going
     ./build/lin/sk 777 factory   # belts, Loaders, Harvesters and the Press: nothing is lost or made on the way
     ./build/lin/sk 777 market    # nobody gets rich by buying and selling at one counter
+    ./build/lin/sk 777 research  # every way to the Research page: it marks what you came for, says what it costs, and leads back
     ./build/lin/sk 777 kits      # every building kit, facing every way
     ./build/lin/sk 777 overlap   # kits next to, on and into what is already built
     ./build/lin/sk 777 ruins     # the first Deep Ruin: room for it, its three rooms, and the Great Door
