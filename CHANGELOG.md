@@ -33,6 +33,13 @@ Deep Ruins
 - Point at a part in a ruin, and it says whether it is yours or belongs to the ruin.
 - With another part in hand, a right-click on the wrong one that you put in a gap takes it out and puts the new one there.
 
+Research is easier to find
+- Click something in the Craft list that needs research, such as a Pusher, and you go straight to it on the Research page. The page marks
+  it, marks what to learn first if it needs other research, and says what that costs. Back returns you to the Craft list.
+- The Spire does the same for its machines, and the shipwright for the Pulse Drive and Long Jump. The Craft list and the Keepers' trade
+  posts have a Research button.
+- When you can afford something new to learn, a line under your Lumen says so until you have looked. The Research page has a Close button.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on
