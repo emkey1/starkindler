@@ -93,6 +93,12 @@ std::string Game::deepNext(ivec3 p) { // a hint at what keeps the lock from work
     if (room != 2 || !(gap || (deepOwn(p) && me == B_BUTTON))) return ""; if (!gap) for (auto& w : planet.ruin.gaps) if (w.room == 2) gap = &w; if (!gap) return ""; const uint8_t in = blockAt(gap->p); const Gadget* r = in == B_RELAY ? gadget(gap->p) : nullptr;
     if (!in) return "Its light lasts one second, and it does not get past the empty spot"; if (!r) return "The light passes through, and a second later it is forgotten"; if (r->dir != gap->dir) return "The light goes into the Relay, but it does not come out towards the door"; return r->mode != 3 && r->mode != 2 && me == B_BUTTON ? "The light goes through the Relay, and is forgotten again" : "";
 }
+std::string Game::deepWhose(ivec3 p) const { // a part inside a ruin: yours, which comes out again, or its own
+    return deepAt(p) == RuinPlan::WILD || wireGame() ? "" : deepOwn(p) ? "Part of the ruin" : "You put this here. Hold the left mouse button to take it out"; }
+bool Game::deepSwap(ivec3& q) { // another part in hand, pointing at the wrong one that you put on a spot where one was missing: it comes out, and q is free for the new one
+    const uint8_t it = pl.inv[(size_t)pl.sel].item; if (!planet.ruin.s.here() || !isGadget(it)) return false; RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit || h.block == it || !isGadget(h.block)) return false; const ivec3 at{wrapi(h.p.x), h.p.y, wrapi(h.p.z)};
+    for (auto& w : planet.ruin.gaps) if (w.p == at && !deepOwn(at)) { if (it == B_GREAT || it == B_LIFT) return false; breakBlock(at, true); q = at; return !world.get(at.x, at.y, at.z); } return false;
+}
 std::string Game::deepGap() const { // pointing at a spot where a part is missing
     if (!planet.ruin.s.here()) return ""; RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit) return ""; const ivec3 q{wrapi(h.p.x + h.n.x), h.p.y + h.n.y, wrapi(h.p.z + h.n.z)};
     for (auto& w : planet.ruin.gaps) if (w.p == q && !deepHeld(q) && !world.get(q.x, q.y, q.z)) return w.b == B_WIRE ? "The wire is broken here" : "Something is missing here"; return "";

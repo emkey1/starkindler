@@ -107,14 +107,14 @@ void World::set(int x, int y, int z, uint8_t v, bool record) {
 int World::groundY(float x, float z, int from) const { int ix = (int)floorf(x), iz = (int)floorf(z); if (planet && !chunks[(size_t)((wrapi(iz) / CS) * NC + wrapi(ix) / CS)].data) return planet->topSolid(ix, iz) + 1; // not streamed in yet: ask the generator
     for (int y = std::min(from, WH - 1); y > 0; y--) if (solid(ix, y, iz)) return y + 1; return 1; }
 int World::lightAt(int x, int y, int z) const { for (int k = y + 1; k < WH; k++) if (isOpaque(get(x, k, z))) return 0; return 1; }
-static bool touches(uint8_t b, vec3 o, vec3 d, float from, float to) { // whether a ray meets a thin thing on its way through that cell, rather than passing over it
-    if (b == B_LEVER || b == B_BUTTON) return true; for (int k = 0; k <= 8; k++) { vec3 q = o + d * (from + (to - from) * (float)k / 8); if (q.y < 0.28f || (b == B_WIRE && fabsf(q.x - 0.5f) < 0.2f && fabsf(q.z - 0.5f) < 0.2f)) return true; } return false;
+static bool touches(uint8_t b, vec3 o, vec3 d, float from, float to, bool climbs) { // whether a ray meets a thin thing on its way through that cell, rather than passing over it
+    if (b == B_LEVER || b == B_BUTTON) return true; for (int k = 0; k <= 8; k++) { vec3 q = o + d * (from + (to - from) * (float)k / 8); if (q.y < (b == B_WIRE ? 0.16f : 0.28f) || (climbs && fabsf(q.x - 0.5f) < 0.2f && fabsf(q.z - 0.5f) < 0.2f)) return true; } return false;
 }
 RayHit World::raycast(vec3 o, vec3 d, float maxD, bool plants) const {
     RayHit h; ivec3 p{(int)floorf(o.x), (int)floorf(o.y), (int)floorf(o.z)}; int st[3]; float tm[3], td[3]; const float* O = &o.x; const float* D = &d.x; int* P = &p.x;
     for (int k = 0; k < 3; k++) { st[k] = D[k] > 0 ? 1 : -1; td[k] = D[k] != 0 ? fabsf(1 / D[k]) : 1e9f; tm[k] = D[k] != 0 ? (D[k] > 0 ? P[k] + 1 - O[k] : O[k] - P[k]) * td[k] : 1e9f; }
     ivec3 n; float t = 0;
-    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b) || (isThin(b) && touches(b, o - vec3((float)p.x, (float)p.y, (float)p.z), d, t, std::min(tm[0], std::min(tm[1], tm[2]))))))) { h.hit = true; h.p = p; h.n = isThin(b) && n == ivec3{} ? ivec3{0, 1, 0} : n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
+    while (t <= maxD) { uint8_t b = get(p.x, p.y, p.z); if (isSolid(b) || (plants && (isPlant(b) || isOpenDoor(b) || (isThin(b) && touches(b, o - vec3((float)p.x, (float)p.y, (float)p.z), d, t, std::min(tm[0], std::min(tm[1], tm[2])), b == B_WIRE && (isGadget(get(p.x, p.y + 1, p.z)) || isGadget(get(p.x, p.y - 1, p.z)))))))) { h.hit = true; h.p = p; h.n = isThin(b) && n == ivec3{} ? ivec3{0, 1, 0} : n; h.block = b; h.dist = t; return h; } int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2); t = tm[a]; tm[a] += td[a]; P[a] += st[a]; n = {}; (&n.x)[a] = -st[a]; }
     return h;
 }
 

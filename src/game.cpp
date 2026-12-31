@@ -254,7 +254,7 @@ std::string Game::whyNot() const { // what keeps the thing in your hand from goi
 bool Game::place() {
     cannot.clear(); if (sealed()) { toast("You can only build on a base of your own.", {1, 0.7f, 0.5f}); sfx(S_DENY); return false; }
     Slot& s = pl.inv[pl.sel]; if (!s.item) { cannot = whyNot(); return false; } if (isKit(s.item)) return placeKit(); if (!isPlaceable(s.item)) { if (s.item == I_MEDGEL && pl.hp < 99) { take(I_MEDGEL, 1); pl.hp = std::min(100.0f, pl.hp + 50); sfx(S_PICK); } else cannot = s.item == I_MEDGEL ? "You feel fine, so the Medgel stays in your pack. To place a block, pick one with 1 to 9." : whyNot(); return false; }
-    ivec3 q; if (!aimCell(q)) { cannot = whyNot(); return false; } if (heldBack(q)) return false;
+    ivec3 q; if (!deepSwap(q) && !aimCell(q)) { cannot = whyNot(); return false; } if (heldBack(q)) return false;
     uint8_t b = s.item; if (b == B_SPIRE && docked()) { toast("A Spire needs a world under it.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (b == B_SPIRE) { if (postNear(vec3((float)q.x, (float)q.y, (float)q.z), 40) >= 0) { toast("Too close to another Spire.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } if (q.y > WH - 12) { cannot = "Too high up for a Spire."; return false; } }
     int post = -1; if (isMachine(b) && b != B_SPIRE && b != B_CRATE) { post = postNear(vec3((float)q.x, (float)q.y, (float)q.z), 26); if (post < 0) { toast("Machines need a Spire within 26 blocks.", {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } }
     int dir = 2; if (isGadget(b)) { if (std::string no = gadgetNo(b, {wrapi(q.x), q.y, wrapi(q.z)}); !no.empty()) { toast(no, {1, 0.6f, 0.4f}); sfx(S_DENY); return false; } dir = gadgetDir(b); }
