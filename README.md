@@ -45,7 +45,7 @@ Press **?** at any time for a guide to every key.
 | K | Log: what you finished, and what happened, newest first |
 | O | Your places: your houses, your own star bases and your Spires, how far each is, and a button that points you there |
 | H, L | Use a Medgel, helmet lamp |
-| Esc | Pause, save. Settings has the view distance, the resolution, smooth edges, rays of the sun, sharp shadows, a calm camera, and a page to change keys |
+| Esc | Pause, save. Settings has the graphics quality (Low, Medium, High, or a mix of your own), the view distance, a calm camera, and a page to change keys |
 | Cmd+Ctrl+F | Full screen |
 
 In the ship: mouse steers, W and S set the throttle, Shift boosts (pulse drive in space), Space and C move up and

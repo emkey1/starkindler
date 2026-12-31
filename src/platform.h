@@ -36,6 +36,12 @@ struct Platform {
     bool smooth = true;         // smooth the edges of blocks once the picture is finished
     bool rays = true;           // rays of the sun past whatever stands in front of it
     bool fineShadows = true;    // a second, sharper shadow picture of the ground close by, and a wider first one
+    bool softShadows = false;   // shadows get softer the further they fall
+    bool grade = true;          // each kind of world and time of day has colours of its own
+    bool leafLight = true;      // the sun shines through leaves and plants
+    bool shine = true;          // ice, metal and polished stone catch the light
+    bool waterSky = true;       // clouds, planets and stars in the water
+    bool relief = false;        // the pictures on blocks stand out a little
     bool calm = false;          // no shaking or swaying camera, and only faint flashes
     Gamepad pad;
     bool captured = false, focused = true, quit = false;

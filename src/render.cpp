@@ -33,6 +33,21 @@ bool Renderer::project(vec3 r, float w, float h, float& x, float& y) const {
 }
 
 static vec3 lin(vec3 c) { return c * c; }
+// What the pictures on blocks are made of, for the shaders: how much each shines, or -1 for what the sun shines through.
+static void makeGloss(Frame& f) {
+    static const struct { uint8_t t; float g; } G[] = {{TX_ICE, 0.9f}, {TX_GLASS, 0.9f}, {TX_PANE, 0.9f}, {TX_FIELD, 0.5f}, {TX_CRYSTAL, 0.9f}, {TX_GEODE, 0.8f}, {TX_EXOTIC, 0.4f}, {TX_COPPER, 0.25f}, {TX_FERRITE, 0.2f}, {TX_METAL, 0.7f}, {TX_METAL_DARK, 0.6f}, {TX_PANEL, 0.8f}, {TX_COIL, 0.5f}, {TX_GRILLE, 0.4f}, {TX_HULL, 0.7f}, {TX_PLATE, 0.6f}, {TX_WIREPLATE, 0.6f}, {TX_SHADEPLATE, 0.5f}, {TX_TILE, 0.55f}, {TX_CACHE, 0.5f}, {TX_MONOLITH, 0.6f}, {TX_DEEPSLAB, 0.45f}, {TX_DEEPWALL, 0.35f}, {TX_DEEPRUNE, 0.35f}, {TX_WINDOW, 0.6f}, {TX_WINDOW_OFF, 0.6f},
+        {TX_LEAF, -1}, {TX_LEAF2, -1}, {TX_TUFT, -1}, {TX_FLOWER, -1}, {TX_FERN, -1}, {TX_CROP, -1}, {TX_CROP2, -1}};
+    static_assert(TX_COUNT <= 24 * 4, "Frame::gloss is full"); for (auto& q : G) (&f.gloss[q.t / 4].x)[q.t % 4] = q.g;
+}
+// The mood of the picture. Quiet on purpose: what is dark stays as light as it was, so that whatever comes at you is as easy to see as before.
+static void makeGrade(Frame& f, const Planet* P, float day, float low) {
+    f.gradeA = {1, 1, 1, 1.10f}; f.gradeB = {1, 1, 1, 0}; if (!gPlat.grade || !P) return;
+    static const struct { vec3 dark, bright; float rich, contrast; } M[BIOME_COUNT] = {{{0.97f, 1.00f, 1.04f}, {1.02f, 1.00f, 0.98f}, 1.20f, 0.10f}, {{1.04f, 0.98f, 0.99f}, {1.04f, 1.00f, 0.94f}, 1.16f, 0.12f}, {{0.93f, 1.00f, 1.09f}, {0.99f, 1.01f, 1.03f}, 1.06f, 0.08f}, {{1.08f, 0.97f, 0.95f}, {1.07f, 0.98f, 0.89f}, 1.18f, 0.10f},
+        {{0.97f, 1.04f, 0.98f}, {1.02f, 1.02f, 0.96f}, 1.14f, 0.06f}, {{1.01f, 0.97f, 1.07f}, {1.03f, 0.99f, 1.04f}, 1.26f, 0.08f}, {{0.98f, 1.00f, 1.04f}, {1.02f, 1.01f, 0.98f}, 1.00f, 0.14f}, {{0.93f, 1.02f, 1.07f}, {1.00f, 1.01f, 1.00f}, 1.20f, 0.10f}};
+    auto& m = M[P->biome]; const float dusk = low * P->air * day, night = 1 - day; vec3 a = m.dark, b = m.bright; float rich = m.rich, con = m.contrast;
+    a = lerp(a, a * vec3(0.96f, 0.96f, 1.08f), dusk); b = lerp(b, b * vec3(1.04f, 1.00f, 0.95f), dusk); a = lerp(a, a * vec3(1.00f, 1.00f, 1.06f), night); rich = lerp(rich, 1.0f, night * 0.6f); con = lerp(con, 0.0f, night); // no contrast at night: it would swallow what little there is to see
+    f.gradeA = {a * (1 / dot(a, vec3(0.3f, 0.6f, 0.1f))), rich}; f.gradeB = {b, con};
+}
 void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     const Planet* P = s.planet && s.planet->station ? nullptr : s.planet; bool orbit = s.planet && !P; Frame f{}; float asp = (float)gPlat.pxW / std::max(1, gPlat.pxH); bool space = !P;
     f.camPos = {s.cam, s.time}; float sy = s.sunDir.y, day = space ? 1 : smooth(-0.12f, 0.22f, sy), low = space ? 0 : sat(1 - fabsf(sy - 0.04f) / 0.30f), air = P ? P->air : 0;
@@ -56,6 +71,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     mat4 L = viewDir(-key, fabsf(key.y) > 0.98f ? vec3(1, 0, 0) : vec3(0, 1, 0)); const bool fine = gPlat.fineShadows;
     auto lightView = [&](float S, float front) { float tx = S / gfx::SHADOW_SIZE; vec3 c = L.point(s.cam), off(floorf(c.x / tx) * tx - c.x, floorf(c.y / tx) * tx - c.y, 0), ahead = L.point(vec3(s.fwd.x, 0, s.fwd.z) * front); off.x -= floorf(ahead.x / tx) * tx; off.y -= floorf(ahead.y / tx) * tx; return ortho(S, S, -220, 220) * translate(off) * L; };
     f.shadowVP = fine ? lightView(220, 56) : lightView(150, 34); f.shadowVP2 = lightView(56, 18); f.fog.w = fine;
+    f.fx = {(float)gPlat.leafLight, (float)gPlat.shine, (float)gPlat.waterSky, (float)gPlat.softShadows}; f.relief.x = gPlat.relief; makeGloss(f); makeGrade(f, P, day, low);
 
     // visible chunks, front to back
     struct Vis { Chunk* c; vec3 o; float d; }; static std::vector<Vis> vis; vis.clear(); Frustum fr(vp), fs(f.shadowVP), fn(f.shadowVP2); static std::vector<Vis> shv, shn; shv.clear(); shn.clear(); float cut = R - 8;

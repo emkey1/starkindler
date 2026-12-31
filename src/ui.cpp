@@ -168,17 +168,26 @@ void Game::uiUpdate() { // the Mac app only: what is new, and one button to have
     if (busy) { if (u.state == U::FETCHING && button(x + w - 134, by, 110, 42, "Cancel")) platUpdateDo(UP_CANCEL); return; } if (button(x + 24, by, 150, 42, u.state == U::FAILED ? "Try again" : "Look now", u.state != U::LOOKING)) platUpdateDo(u.state == U::FAILED && !u.version.empty() ? UP_INSTALL : UP_LOOK); if (button(x + w - 134, by, 110, 42, "Back", true, true)) aside(UI_UPDATE);
 }
 void Game::uiSettings() { // how the picture looks, and the way to the keys. Each change shows behind the panel at once, and is kept
-    rect(0, 0, W, H, {0, 0, 0, 0.35f}); const float rh = 58, w = 620, h = 66 + 6 * rh + 66, x = W / 2 - w / 2; float y = H / 2 - h / 2, yy = y + 66; panel(x, y, w, h, "Settings"); bool did = false;
-    auto name = [&](const char* n, const char* why) { text(x + 26, yy + 4, 17, n, INK); text(x + 26, yy + 27, 14, why, DIM); };
-    auto step = [&](const char* n, const char* why, const std::string& v) { name(n, why); int d = 0; if (button(x + w - 170, yy + 4, 36, 36, "–")) d = -1; text(x + w - 97, yy + 14, 16, v, AMB, 1); if (button(x + w - 60, yy + 4, 36, 36, "+")) d = 1; yy += rh; did |= d != 0; return d; };
-    auto flip = [&](const char* n, const char* why, bool& v) { name(n, why); if (button(x + w - 134, yy + 4, 110, 36, v ? "On" : "Off")) { v = !v; did = true; } yy += rh; };
+    rect(0, 0, W, H, {0, 0, 0, 0.35f}); const float rh = 54, w = std::min(1080.0f, W - 24), h = 66 + 64 + 6 * rh + 70, x = W / 2 - w / 2, col = (w - 52 - 28) / 2; float y = H / 2 - h / 2, xx = x + 26, yy = y + 66; panel(x, y, w, h, "Settings"); bool did = false;
+    { const int q = quality(); static const char* const N[3] = {"Low", "Medium", "High"}; text(xx, yy + 4, 17, "Graphics quality", INK); text(xx, yy + 27, 14, q == 3 ? "Custom: a mix of your own. Pick a level to go back to it." : q == 0 ? "The fastest. A shorter View distance helps too." : q == 1 ? "The game as it is meant to look." : "Soft shadows and relief as well. Needs a fast computer.", DIM);
+      for (int i = 0; i < 3; i++) if (button(x + w - 26 - (float)(3 - i) * 118 + 8, yy + 2, 110, 40, N[i], true, q == i)) { setQuality(i); did = true; } yy += 64; rect(xx, yy - 10, w - 52, 1, {1, 1, 1, 0.12f}); }
+    const float top = yy; auto name = [&](const char* n, const char* why) { text(xx, yy + 2, 17, n, INK); text(xx, yy + 25, 14, why, DIM); };
+    auto step = [&](const char* n, const char* why, const std::string& v) { name(n, why); int d = 0; if (button(xx + col - 142, yy + 4, 36, 36, "–")) d = -1; text(xx + col - 71, yy + 14, 16, v, AMB, 1); if (button(xx + col - 36, yy + 4, 36, 36, "+")) d = 1; yy += rh; did |= d != 0; return d; };
+    auto flip = [&](const char* n, const char* why, bool& v) { name(n, why); if (button(xx + col - 72, yy + 4, 72, 36, v ? "On" : "Off")) { v = !v; did = true; } yy += rh; };
     viewDist = clampi(viewDist + step("View distance", "How far you see. Less is faster.", std::to_string(viewDist)), 6, 20);
     gPlat.renderScale = clampf(gPlat.renderScale + (float)step("Resolution", "Less is faster, and blurrier.", fmt("%.0f%%", gPlat.renderScale * 100)) * 0.25f, 0.5f, 1);
-    flip("Smooth edges", "Takes the stairs off the edges of blocks. Words stay sharp.", gPlat.smooth);
-    flip("Rays of the sun", "Light that falls past trees and roofs into the air.", gPlat.rays);
-    flip("Sharp shadows", "Shadows near you show every leaf. Off is faster.", gPlat.fineShadows);
-    flip("Calm camera", "No shaking or swaying, and only faint flashes.", gPlat.calm);
-    if (did) prefs(true); if (button(x + 26, y + h - 56, 170, 40, "Change keys")) { screen = UI_KEYS; askKey = -1; keySays.clear(); } if (button(x + w - 134, y + h - 56, 110, 40, "Back", true, true)) aside(UI_SETTINGS);
+    flip("Smooth edges", "Takes the stairs off the edges of blocks.", gPlat.smooth);
+    flip("Rays of the sun", "Light that falls past trees and roofs.", gPlat.rays);
+    flip("Sharp shadows", "Shadows near you show every leaf.", gPlat.fineShadows);
+    flip("Soft shadows", "Softer the further they fall. Slower.", gPlat.softShadows);
+    xx += col + 28; yy = top;
+    flip("Colors of each world", "Every kind of world has its own mood.", gPlat.grade);
+    flip("Light through leaves", "Leaves glow with the sun behind them.", gPlat.leafLight);
+    flip("Shine", "Ice, metal and glass catch the sun.", gPlat.shine);
+    flip("Sky in the water", "Water mirrors clouds, planets and stars.", gPlat.waterSky);
+    flip("Relief on blocks", "Stone looks rough up close. Slower.", gPlat.relief);
+    flip("Calm camera", "No shaking or swaying, and faint flashes.", gPlat.calm);
+    if (did) prefs(true); if (button(x + 26, y + h - 56, 170, 40, "Change keys")) { screen = UI_KEYS; askKey = -1; keySays.clear(); } if (button(x + w - 136, y + h - 56, 110, 40, "Back", true, true)) aside(UI_SETTINGS);
 }
 void Game::uiPause() {
     rect(0, 0, W, H, {0, 0, 0, 0.5f}); float w = 380, h = 582, x = W / 2 - w / 2, y = H / 2 - h / 2; panel(x, y, w, h, tryOut ? "Paused, in a test" : "Paused"); if (tut < TUT_N) { if (button(x + w - 158, y + 12, 136, 30, "Skip tutorial")) tut = TUT_N; } else if (Update u = platUpdate(); u.state == Update::NEWER && u.offer && button(x + w - 158, y + 12, 136, 30, u.version + " is out")) aside(UI_UPDATE); float by = y + 66; if (button(x + 24, by, w - 48, 42, "Resume", true, true)) { screen = UI_NONE; prefs(true); } if (button(x + 24, by + 48, w - 48, 42, "Keys and how to play")) aside(UI_HELP); if (button(x + 24, by + 96, w - 48, 42, "Settings")) aside(UI_SETTINGS);

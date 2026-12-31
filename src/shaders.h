@@ -69,7 +69,8 @@ vec3 bodies(FP vec3 d, vec3 col, float haze) {
     }
     return col;
 }
-vec3 skyFull(FP vec3 d) {
+// disc: 1 for the sky itself, 0 for its mirror in the water, which has a glint of the sun of its own and dimmer stars
+vec3 skyAll(FP vec3 d, float disc) {
     vec3 c = skyBase(FA d);
     float up = smoothstep(-0.02, 0.10, d.y), space = F.nebA.w;
     float sv = F.zenith.w * max(up, space);
@@ -84,12 +85,12 @@ vec3 skyFull(FP vec3 d) {
                 vec3 o = vec3(hash1(g + 3.1), hash1(g + 5.7), hash1(g + 9.3)) * 0.5 + 0.25;
                 float r = length(p - g - o), tw = 0.75 + 0.25 * sin(F.camPos.w * 2.0 + h * 900.0);
                 vec3 sc = mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.8, 0.6), hash1(g + 1.3));
-                c += sc * smoothstep(0.26, 0.02, r) * sv * (k == 0 ? 1.8 : 0.8) * tw * F.misc.z;
+                c += sc * smoothstep(0.26, 0.02, r) * sv * (k == 0 ? 1.8 : 0.8) * tw * F.misc.z * (0.45 + 0.55 * disc);
             }
         }
     }
     float s = dot(d, F.trueSun.xyz);
-    if (F.trueSun.w > 0.0) {
+    if (F.trueSun.w > 0.0 && disc > 0.5) {
         float a = acos(clamp(s, -1.0, 1.0)) / F.trueSun.w;
         c += F.starCol.rgb * (smoothstep(1.08, 0.92, a) * 14.0 + 0.9 * exp(-a * 0.9) + 0.25 * exp(-a * 0.22) * F.starCol.w) * max(up, space);
     }
@@ -107,6 +108,7 @@ vec3 skyFull(FP vec3 d) {
     }
     return c;
 }
+vec3 skyFull(FP vec3 d) { return skyAll(FA d, 1.0); }
 vec3 applyFog(FP vec3 c, vec3 wp) {
     float dist = length(wp); vec3 d = wp / max(dist, 1e-3);
     float f = clamp((dist - F.fogP.x) / (F.fogP.y - F.fogP.x), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
@@ -118,14 +120,28 @@ vec3 applyFog(FP vec3 c, vec3 wp) {
 // The shadow picture. With fine shadows it is two side by side: on the left the wide one, on the right one of the ground close by, four times
 // as sharp (F.fog.w is 1 then). Each fades into the next at its edge.
 float shadowTaps(SHTEX sh, vec3 p, vec2 t) { return (SHS(sh, p.xy + vec2(-0.6, -0.6) * t, p.z) + SHS(sh, p.xy + vec2(0.7, -0.5) * t, p.z) + SHS(sh, p.xy + vec2(-0.5, 0.7) * t, p.z) + SHS(sh, p.xy + vec2(0.6, 0.6) * t, p.z)) * 0.25; }
+// Soft ones: first four looks tell whether what stands in the light is near or far, for a shadow gets softer with distance. Then ten looks go
+// round in a circle of that size, turned a little for each small square of the ground. m and n are the light's view and the ground's own
+// slope, so that a wide circle does not find the ground itself in its way. u is how much of the picture's width this view has.
+float softTaps(SHTEX sh, mat4 m, vec3 p, vec3 n, vec3 cell, vec2 u) {
+    vec3 row = vec3(m[0].x, m[1].x, m[2].x), k = (m * vec4(n, 0.0)).xyz; float per = length(row) * 0.5, deep = 1.0 / 440.0; // per: a block's width in the picture; deep: a block's depth
+    vec2 slope = vec2(0.0); if (abs(k.z) > 1e-5) slope = clamp(-k.xy * (deep * deep / (4.0 * per * per)) * 2.0 / k.z, vec2(-0.5), vec2(0.5)); slope.y = -slope.y;
+    float turn = hash1(cell) * 6.2832, far_ = 0.0, near_ = 0.0;
+    for (int i = 0; i < 4; i++) { float a = turn + float(i) * 1.5708; vec2 d = vec2(cos(a), sin(a)) * per * 0.30; float z = p.z + dot(d, slope); far_ += 1.0 - SHS(sh, p.xy + d * u, z - 5.0 * deep); near_ += 1.0 - SHS(sh, p.xy + d * u, z - 1.5 * deep); }
+    float wide = per * (0.05 + 0.09 * min(near_ * 0.5, 1.0) + 0.22 * min(far_ * 0.5, 1.0)), s = 0.0;
+    for (int i = 0; i < 10; i++) { float a = turn + float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 10.0) * wide; vec2 d = vec2(cos(a), sin(a)) * r; s += SHS(sh, p.xy + d * u, p.z + dot(d, slope)); }
+    return s / 10.0;
+}
 float shadowAt(FP SHTEX sh, vec3 wp, vec3 n) {
     float two = F.fog.w, k = 1.0, s = 1.0, e; vec2 t = vec2(1.0 / (1.0 + two), 1.0) / 2048.0; vec4 q;
     if (two > 0.5) {
         q = F.shadowVP2 * vec4(wp + n * 0.03, 1.0); e = max(abs(q.x), abs(q.y));
-        if (e < 0.99 && q.z < 1.0) { s = shadowTaps(sh, vec3(q.x * 0.25 + 0.75, 0.5 - q.y * 0.5, q.z - 0.00015), t); k = smoothstep(0.84, 0.99, e); if (k <= 0.0) return s; }
+        if (e < 0.99 && q.z < 1.0) { vec3 p = vec3(q.x * 0.25 + 0.75, 0.5 - q.y * 0.5, q.z - 0.00015); if (F.fx.w > 0.5) s = softTaps(sh, F.shadowVP2, p, n, floor((wp + F.camPos.xyz) * 16.0 + n * 0.5), vec2(0.5, 1.0)); else s = shadowTaps(sh, p, t); k = smoothstep(0.84, 0.99, e); if (k <= 0.0) return s; }
     }
     q = F.shadowVP * vec4(wp + n * 0.07, 1.0); e = max(abs(q.x), abs(q.y)); if (e > 0.995 || q.z > 1.0) return mix(s, 1.0, k);
-    float x = q.x * 0.5 + 0.5; return mix(s, mix(shadowTaps(sh, vec3(x / (1.0 + two), 0.5 - q.y * 0.5, q.z - 0.0006), t), 1.0, smoothstep(0.82, 0.99, e)), k);
+    vec3 w = vec3((q.x * 0.5 + 0.5) / (1.0 + two), 0.5 - q.y * 0.5, q.z - 0.0006); float far_;
+    if (two < 0.5 && F.fx.w > 0.5) far_ = softTaps(sh, F.shadowVP, w, n, floor((wp + F.camPos.xyz) * 16.0 + n * 0.5), vec2(1.0)); else far_ = shadowTaps(sh, w, t);
+    return mix(s, mix(far_, 1.0, smoothstep(0.82, 0.99, e)), k);
 }
 vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) {
     float s2 = sky * sky, nl = max(dot(n, F.sunDir.xyz), 0.0);
@@ -134,6 +150,31 @@ vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) {
     float b2 = blk * blk; L += vec3(1.0, 0.72, 0.42) * (b2 * b2 * 0.85 + b2 * 0.32) * (0.5 + 0.5 * ao);
     float lr = length(wp) / max(F.lamp.w, 0.1); L += F.lamp.rgb * max(1.0 - lr, 0.0) * (0.45 + 0.55 * max(dot(n, -normalize(wp)), 0.0)) * (0.4 + 0.6 * ao);
     return L + 0.010;
+}
+// How a block looks in its light: al is its colour, n0 the way its face looks and n the same with the relief in it. lit: sky, lamps, corners, and
+// last what it is made of: above 0 how much it shines, -1 a leaf or a plant, which lets the sun through.
+vec3 blockShade(FP SHTEX shm, vec3 al, vec3 n0, vec3 n, vec3 wp, vec4 lit) {
+    float sky = lit.x, sh = 0.0; if (sky > 0.1) sh = shadowAt(FA shm, wp, n0);
+    vec3 c = al * lightAt(FA n, wp, sky, lit.y, lit.z, sh), v = normalize(wp); float open = smoothstep(0.15, 0.75, sky);
+    if (lit.w > 0.01 && F.fx.y > 0.5) {
+        float g = lit.w, face = max(dot(n, -v), 0.0), lr = length(wp) / max(F.lamp.w, 0.1); vec3 r = reflect(v, n);
+        c += F.sunCol.rgb * pow(max(dot(r, F.sunDir.xyz), 0.0), 20.0 + 130.0 * g) * g * 1.5 * sh * open;
+        c += skyBase(FA vec3(r.x, abs(r.y), r.z)) * (0.04 + 0.5 * pow(1.0 - face, 5.0)) * g * sky * sky * lit.z;
+        c += F.lamp.rgb * pow(face, 60.0) * g * 0.35 * max(1.0 - lr, 0.0);
+    } else if (lit.w < -0.5 && F.fx.x > 0.5 && sky > 0.2) {
+        float to = max(dot(v, F.sunDir.xyz), 0.0), k = 0.12 + 0.88 * to * to * to;
+        if (n0.y < 0.5 && dot(n0, F.sunDir.xyz) < 0.1) sh = shadowAt(FA shm, wp + F.sunDir.xyz * 1.45, F.sunDir.xyz); // the side turned away from the sun: does the light reach the other side of the leaf?
+        c += sqrt(al) * al * F.sunCol.rgb * vec3(1.15, 1.05, 0.55) * k * sh * open * 1.5;
+    }
+    return c;
+}
+// Relief: brighter spots of a block's picture stand out and darker ones lie deeper. h is the brightness here, hx and hy that of the next spot along
+// and down. Which way those lie in the world follows from how both change from pixel to pixel.
+vec3 reliefAt(vec3 n, vec3 wp, vec2 uv, float h, float hx, float hy) {
+    float k = 1.1 * (1.0 - smoothstep(9.0, 26.0, length(wp))); if (k <= 0.0) return n;
+    vec3 p1 = DDX(wp), p2 = DDY(wp); vec2 u1 = DDX(uv), u2 = DDY(uv); vec3 a = cross(p2, n), b = cross(n, p1); float s = dot(n, cross(p1, p2)) < 0.0 ? -k : k;
+    vec3 T = a * u1.x + b * u2.x, B = a * u1.y + b * u2.y; float t = max(length(T), length(B)); if (t < 1e-12) return n;
+    return normalize(n - (T * (hx - h) + B * (hy - h)) * (s / t));
 }
 vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
     vec3 w = wp + F.camPos.xyz; float t = F.camPos.w;
@@ -154,9 +195,15 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
         float c = vnoise(vec3(w.xz * 2.3 + vec2(t * 0.25, -t * 0.2), t * 0.45)), d = vnoise(vec3(w.xz * 3.1 - vec2(t * 0.2, t * 0.3), t * 0.4 + 5.0));
         float line = 1.0 - smoothstep(0.0, 0.10, abs(c - d)); body += (F.water.rgb * 1.1 + 0.02 + line * 0.09) * L * max(1.0 - length(wp) / 28.0, 0.0);
     }
-    return mix(body, skyBase(FA r) * (0.2 + 0.8 * sky), fr * 0.85) + spec;
+    vec3 above; if (F.fx.z > 0.5 && sky > 0.2 && F.misc.x < 0.5) above = skyAll(FA normalize(r), 0.0); else above = skyBase(FA r);
+    return mix(body, above * (0.2 + 0.8 * sky), fr * 0.85) + spec;
 }
 float waterAlpha(FP vec3 wp) { if (F.water.w > 1.0) return 1.0; float f = pow(1.0 - abs(normalize(wp).y), 3.0); return mix(F.water.w, 0.97, f); }
+// The mood of a world and of the time of day: one tint for the dark parts and one for the bright ones, how rich the colours are, and a little contrast.
+vec3 gradeAt(FP vec3 c) {
+    float l = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(l), c, F.gradeA.w) * mix(F.gradeA.rgb, F.gradeB.rgb, smoothstep(0.05, 0.75, l)); c = clamp(c, 0.0, 1.0);
+    return mix(c, c * c * (3.0 - 2.0 * c), F.gradeB.w * smoothstep(0.12, 0.45, l)); // the dark parts are left as light as they were
+}
 vec3 tonemap(vec3 x) { x = max(x, vec3(0.0)); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 // Rays of the sun: how much bright sky lies between here and the sun. The sky leaves 0 in the picture's alpha and everything that stands in
 // front of it 1, and it counts for more the nearer the sun it is. Two passes of 16 looks each do the work of 256: the first takes long steps over the picture, the second short ones over the first.
@@ -204,13 +251,15 @@ static const char* SH_GLSL_HEAD = R"SH(#version 430 core
 #define SHTEX sampler2DShadow
 #define SHS(t, uv, z) texture(t, vec3(uv, z))
 #define TEX2 sampler2D
+#define DDX(x) dFdx(x)
+#define DDY(x) dFdy(x)
 #define T2(t, uv) textureLod(t, uv, 0.0)
 #define PAGE_UV(u) (u)
 layout(std140, binding = 0) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2;
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
 } F;
 struct DrawT { mat4 model; vec4 a, b; };
 uniform mat4 uModel; uniform vec4 uA, uB;
@@ -223,39 +272,42 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define SHTEX highp sampler2DShadow
 #define SHS(t, uv, z) texture(t, vec3(uv, z))
 #define TEX2 sampler2D
+#define DDX(x) dFdx(x)
+#define DDY(x) dFdy(x)
 #define T2(t, uv) textureLod(t, uv, 0.0)
 #define PAGE_UV(u) vec2((u).x, 1.0 - (u).y) // the page's own passes are not turned over (see vertexSource), so what P_FINAL leaves for P_SMOOTH stands on its head
 layout(std140) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2;
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
 } F;
 uniform mat4 uModel; uniform vec4 uA, uB;
 )SH";
 #define V(...) #__VA_ARGS__
 static const char* GL_TERRAIN_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec2 na; layout(location = 2) in vec4 uvle; layout(location = 3) in vec4 cl;
-    out vec3 wp; out vec3 nrm; out vec3 uvl; out vec4 col; out vec3 lit;
+    out vec3 wp; out vec3 nrm; out vec3 uvl; out vec4 col; out vec4 lit;
     void main() {
         vec3 q = p / 32.0 + uA.xyz; int n = int(na.x + 0.5);
         nrm = n == 0 ? vec3(1, 0, 0) : n == 1 ? vec3(-1, 0, 0) : n == 2 ? vec3(0, 1, 0) : n == 3 ? vec3(0, -1, 0) : n == 4 ? vec3(0, 0, 1) : n == 5 ? vec3(0, 0, -1) : vec3(0, 1, 0);
         if (n == 6 && uvle.y < 8.0) { vec3 w = q + F.camPos.xyz; q.x += sin(F.camPos.w * 1.8 + w.x * 0.7 + w.z) * 0.07; q.z += cos(F.camPos.w * 1.5 + w.z * 0.8) * 0.06; }
         wp = q; uvl = vec3(uvle.xy / 16.0, uvle.z); col = vec4(cl.rgb / 255.0, uvle.w / 255.0);
-        int l = int(cl.w + 0.5); lit = vec3(float(l / 16) / 15.0, float(l % 16) / 15.0, na.y / 255.0);
+        int l = int(cl.w + 0.5); int m = int(uvle.z + 0.5); lit = vec4(float(l / 16) / 15.0, float(l % 16) / 15.0, na.y / 255.0, F.gloss[m / 4][m % 4]);
         q.y -= dot(q.xz, q.xz) * F.fogP.z; gl_Position = F.vp * vec4(q, 1.0);
     });
 static const char* GL_TERRAIN_FS = V(
-    in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
+    in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec4 lit; out vec4 o;
     uniform sampler2DArray tex; uniform sampler2DShadow shm;
     void main() {
         vec4 t = texture(tex, uvl); if (uB.x > 0.5 && t.a < 0.5) discard;
-        vec3 al = t.rgb * col.rgb; al *= al; float sh = lit.x > 0.1 ? shadowAt(shm, wp, nrm) : 0.0;
+        vec3 al = t.rgb * col.rgb; al *= al; vec3 n = nrm;
+        if (F.relief.x > 0.5 && uB.x < 0.5) n = reliefAt(nrm, wp, uvl.xy, lumaOf(t.rgb), lumaOf(texture(tex, uvl + vec3(0.0625, 0.0, 0.0)).rgb), lumaOf(texture(tex, uvl + vec3(0.0, 0.0625, 0.0)).rgb));
         float w = col.w; vec3 sun = vec3(0.0);
         if (w > 0.03 && w < 0.045) { // a window: dark glass by day and lamplight after sunset; from inside, daylight comes in through it
             float day = smoothstep(0.12, 0.70, F.sunCol.w); if (lit.x < 0.55) { al = mix(al, vec3(0.010, 0.014, 0.024), t.a); sun = (F.horizon.rgb * 0.5 + 0.12) * t.a * day; w = 0.0; } else { al = mix(al, vec3(0.012, 0.018, 0.026) + F.horizon.rgb * 0.07, t.a * day); w = 0.17 * (1.0 - day); }
         }
-        vec3 c = al * lightAt(nrm, wp, lit.x, lit.y, lit.z, sh) + al * w * 5.0 * t.a + sun;
+        vec3 c = blockShade(shm, al, nrm, n, wp, lit) + al * w * 5.0 * t.a + sun;
         o = vec4(applyFog(c, wp), 1.0);
     });
 // The fine shadow picture of leaves and plants, which knows their holes and moves with the wind as they do.
@@ -264,7 +316,7 @@ static const char* GL_SHCUT_VS = V(
     void main() { vec3 q = p / 32.0 + uA.xyz; if (na.x > 5.5 && uvle.y < 8.0) { vec3 w = q + F.camPos.xyz; q.x += sin(F.camPos.w * 1.8 + w.x * 0.7 + w.z) * 0.07; q.z += cos(F.camPos.w * 1.5 + w.z * 0.8) * 0.06; } uvl = vec3(uvle.xy / 16.0, uvle.z); gl_Position = F.shadowVP2 * vec4(q, 1.0); });
 static const char* GL_SHCUT_FS = V(in vec3 uvl; uniform sampler2DArray tex; void main() { if (texture(tex, uvl).a < 0.5) discard; });
 static const char* GL_WATER_FS = V(
-    in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
+    in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec4 lit; out vec4 o;
     uniform sampler2DShadow shm;
     void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
 static const char* GL_ENTITY_VS = V(
@@ -316,7 +368,7 @@ static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0;
     vec2 q = uv; if (F.misc.x > 0.5) q += vec2(sin(uv.y * 28.0 + F.camPos.w * 2.2), cos(uv.x * 24.0 + F.camPos.w * 1.9)) * 0.0022;
     vec3 c = texture(s0, q).rgb + (texture(s1, q).rgb * 0.55 + texture(s2, q).rgb * 0.75) * F.view.z;
     c = tonemap(c * F.misc.w); c = pow(c, vec3(1.0 / 2.2));
-    float l = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(l), c, 1.10);
+    c = gradeAt(c);
     vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * 0.42; c = mix(c, uB.rgb, uB.w * smoothstep(0.12, 0.62, length(v)));
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     o = vec4(c + (hash1(vec3(uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0); });
@@ -340,12 +392,14 @@ constexpr sampler smpT(coord::normalized, address::repeat, mag_filter::nearest, 
 constexpr sampler smpL(coord::normalized, address::clamp_to_edge, filter::linear);
 #define SHS(t, uv, z) t.sample_compare(smpS, uv, z)
 #define TEX2 texture2d<float>
+#define DDX(x) dfdx(x)
+#define DDY(x) dfdy(x)
 #define T2(t, uv) t.sample(smpL, uv, level(0.0))
 struct Frame {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2;
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
 };
 struct DrawT { mat4 model; vec4 a, b; };
 struct TVert { short x, y, z; uchar n, ao, u, v, layer, emis, r, g, b, light; };
@@ -354,13 +408,13 @@ struct PVert { packed_float3 p; packed_float2 uv; packed_uchar4 c; };
 struct UVert { packed_float2 p; packed_float2 uv; packed_uchar4 c; float mode; };
 )SH";
 static const char* SH_MSL_MAIN = R"SH(
-struct TOut { vec4 pos [[position]]; vec3 wp; vec3 nrm; vec3 uvl; vec4 col; vec3 lit; };
+struct TOut { vec4 pos [[position]]; vec3 wp; vec3 nrm; vec3 uvl; vec4 col; vec4 lit; };
 vertex TOut terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
     const device TVert& v = V[id]; TOut o; vec3 q = vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz; int n = v.n;
     o.nrm = n == 0 ? vec3(1, 0, 0) : n == 1 ? vec3(-1, 0, 0) : n == 2 ? vec3(0, 1, 0) : n == 3 ? vec3(0, -1, 0) : n == 4 ? vec3(0, 0, 1) : n == 5 ? vec3(0, 0, -1) : vec3(0, 1, 0);
     if (n == 6 && v.v < 8) { vec3 w = q + F.camPos.xyz; q.x += sin(F.camPos.w * 1.8 + w.x * 0.7 + w.z) * 0.07; q.z += cos(F.camPos.w * 1.5 + w.z * 0.8) * 0.06; }
     o.wp = q; o.uvl = vec3(float(v.u) / 16.0, float(v.v) / 16.0, float(v.layer)); o.col = vec4(float(v.r), float(v.g), float(v.b), float(v.emis)) / 255.0;
-    o.lit = vec3(float(v.light >> 4) / 15.0, float(v.light & 15) / 15.0, float(v.ao) / 255.0);
+    o.lit = vec4(float(v.light >> 4) / 15.0, float(v.light & 15) / 15.0, float(v.ao) / 255.0, F.gloss[v.layer / 4][v.layer % 4]);
     q.y -= dot(q.xz, q.xz) * F.fogP.z; o.pos = F.vp * vec4(q, 1.0); return o;
 }
 static void paneAt(constant Frame& F, float sky, float a, thread vec3& al, thread float& w, thread vec3& sun) { // a window: dark glass by day and lamplight after sunset; from inside, daylight comes in through it
@@ -369,16 +423,17 @@ static void paneAt(constant Frame& F, float sky, float a, thread vec3& al, threa
 }
 fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5));
-    vec3 al = t.rgb * i.col.rgb; al *= al; float sh = i.lit.x > 0.1 ? shadowAt(F, shm, i.wp, i.nrm) : 0.0;
+    vec3 al = t.rgb * i.col.rgb; al *= al; vec3 n = i.nrm;
+    if (F.relief.x > 0.5) n = reliefAt(i.nrm, i.wp, i.uvl.xy, lumaOf(t.rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0625, 0.0), uint(i.uvl.z + 0.5)).rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0, 0.0625), uint(i.uvl.z + 0.5)).rgb));
     float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
-    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * w * 5.0 * t.a + sun;
+    vec3 c = blockShade(F, shm, al, i.nrm, n, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)); if (t.a < 0.5) discard_fragment();
-    vec3 al = t.rgb * i.col.rgb; al *= al; float sh = i.lit.x > 0.1 ? shadowAt(F, shm, i.wp, i.nrm) : 0.0;
+    vec3 al = t.rgb * i.col.rgb; al *= al;
     float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
-    vec3 c = al * lightAt(F, i.nrm, i.wp, i.lit.x, i.lit.y, i.lit.z, sh) + al * w * 5.0 * t.a + sun;
+    vec3 c = blockShade(F, shm, al, i.nrm, i.nrm, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
 fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]]) {
@@ -445,7 +500,7 @@ fragment vec4 final_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]], con
     vec2 q = i.uv; if (F.misc.x > 0.5) q += vec2(sin(i.uv.y * 28.0 + F.camPos.w * 2.2), cos(i.uv.x * 24.0 + F.camPos.w * 1.9)) * 0.0022;
     vec3 c = s0.sample(smpL, q).rgb + (s1.sample(smpL, q).rgb * 0.55 + s2.sample(smpL, q).rgb * 0.75) * F.view.z;
     c = tonemap(c * F.misc.w); c = pow(c, vec3(1.0 / 2.2));
-    float l = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(l), c, 1.10);
+    c = gradeAt(F, c);
     vec2 v = i.uv - 0.5; c *= 1.0 - dot(v, v) * 0.42; c = mix(c, D.b.rgb, D.b.w * smoothstep(0.12, 0.62, length(v)));
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     return vec4(c + (hash1(vec3(i.uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0);

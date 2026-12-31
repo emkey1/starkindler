@@ -18,10 +18,10 @@ typedef unsigned int uint; typedef unsigned char uchar; typedef unsigned char uc
 #define fragment
 struct packed_float3 { float x,y,z; operator float3() const { return (float3){x,y,z}; } }; struct packed_float2 { float x,y; operator float2() const { return (float2){x,y}; } }; struct packed_uchar4 { uchar x,y,z,w; operator uchar4() const { return (uchar4){x,y,z,w}; } }; struct packed_char3 { signed char x,y,z; operator char3() const { return (char3){x,y,z}; } };
 namespace metal {
-struct float4x4 { float4 c[4]; }; float4 operator*(const float4x4&, float4);
-#define G(T) T fract(T); T floor(T); T sin(T); T cos(T); T exp(T); T sqrt(T); T acos(T); T abs(T); T pow(T,T); T min(T,T); T max(T,T); T clamp(T,T,T); T mix(T,T,T); T step(T,T); T smoothstep(T,T,T); T fwidth(T);
+struct float4x4 { float4 c[4]; float4 operator[](int i) const { return c[i]; } }; float4 operator*(const float4x4&, float4);
+#define G(T) T fract(T); T floor(T); T sin(T); T cos(T); T exp(T); T sqrt(T); T acos(T); T abs(T); T pow(T,T); T min(T,T); T max(T,T); T clamp(T,T,T); T mix(T,T,T); T step(T,T); T smoothstep(T,T,T); T fwidth(T); T dfdx(T); T dfdy(T);
 G(float) G(float2) G(float3) G(float4)
-#define M(T) T mix(T,T,float); T clamp(T,float,float); T max(T,float); T min(T,float); float dot(T,T); float length(T); T normalize(T); T reflect(T,T);
+#define M(T) T mix(T,T,float); T clamp(T,float,float); T max(T,float);  T min(T,float); float dot(T,T); float length(T); T cross(T,T); T normalize(T); T reflect(T,T);
 M(float2) M(float3) M(float4)
 namespace coord { struct A{}; constexpr A normalized; } namespace address { struct A{}; constexpr A clamp_to_edge, repeat; } namespace filter { struct A{}; constexpr A linear; } namespace compare_func { struct A{}; constexpr A less_equal; } namespace mag_filter { struct A{}; constexpr A nearest; } namespace min_filter { struct A{}; constexpr A linear; } namespace mip_filter { struct A{}; constexpr A linear; }
 struct max_anisotropy { constexpr max_anisotropy(int){} };

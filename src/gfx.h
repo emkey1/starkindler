@@ -38,6 +38,10 @@ struct Frame {            // std140-compatible: only vec4 and mat4
     vec4 nebA, nebB;      // nebula colours, nebA.w strength
     vec4 bodyPos[MAX_BODIES], bodyA[MAX_BODIES], bodyB[MAX_BODIES], bodyC[MAX_BODIES];
     mat4 shadowVP2;       // the ground close by, while fog.w is 1
+    vec4 fx;              // 1 or 0: light through leaves, shine, the sky in the water, soft shadows
+    vec4 gradeA, gradeB;  // tint of the dark parts and how rich colours are; tint of the bright parts and contrast
+    vec4 relief;          // x 1 or 0
+    vec4 gloss[24];       // for each texture layer, four to a vec4: above 0 how much it shines, -1 lets the sun through
 };
 struct DrawU { mat4 model; vec4 a, b; };
 

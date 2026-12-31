@@ -19,6 +19,14 @@ Light
   storm or under water. Settings can switch them off.
 - Sharp shadows: the shadows of what is near you have clean edges, and leaves and plants cast their real shape. Shadows also reach
   farther. Switch it off in Settings if the game runs slowly.
+- Each kind of world has colors of its own, warmer at sunrise and sunset and cooler at night.
+- Leaves and plants glow when the sun is behind them. Ice, metal, glass and polished stone catch the sun. Water mirrors the clouds, the
+  planets and the stars.
+
+Graphics quality
+- Settings has three levels. Low is for slower computers: a lower resolution and few effects. Medium is what you start with. High adds
+  shadows that get softer the further they fall, and relief on blocks up close; it needs a fast computer.
+- Every effect has a switch of its own as well. Change one and the level says Custom. The levels leave View distance and Calm camera alone.
 
 Comfort
 - Calm camera, in Settings: no shaking or swaying, and only faint flashes. It is off unless you switch it on.
