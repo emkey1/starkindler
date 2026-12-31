@@ -153,6 +153,17 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
 }
 float waterAlpha(FP vec3 wp) { if (F.water.w > 1.0) return 1.0; float f = pow(1.0 - abs(normalize(wp).y), 3.0); return mix(F.water.w, 0.97, f); }
 vec3 tonemap(vec3 x) { x = max(x, vec3(0.0)); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+// Rays of the sun: how much bright sky lies between here and the sun. The sky leaves 0 in the picture's alpha and everything that stands in
+// front of it 1, and it counts for more the nearer the sun it is. Two passes of 16 looks each do the work of 256: the first takes long steps over the picture, the second short ones over the first.
+vec3 sunRays(TEX2 t, vec2 uv, vec2 sun, float part, float wide, bool first) {
+    vec2 d = (sun - uv) * part / 16.0, p = uv; vec3 c = vec3(0.0);
+    for (int i = 0; i < 16; i++) {
+        vec4 q = T2(t, p); vec3 k = q.rgb;
+        if (first) { vec2 v = (p - sun) * vec2(wide, 1.0); k = vec3(max(1.0 - q.a, 0.0) * exp(-dot(v, v) * 26.0) * step(abs(p.x - 0.5), 0.5) * step(abs(p.y - 0.5), 0.5)); }
+        c += k; p += d;
+    }
+    return c / 16.0;
+}
 // Smooth edges: finds where the finished picture has an edge, follows it both ways to see how long that stair is, and moves the sample
 // across it by as much as the step covers (the idea is FXAA's). e is the size of a pixel. The words and menus are drawn afterwards.
 float lumaOf(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -269,7 +280,7 @@ static const char* GL_FAR_FS = V(
         o = vec4(applyFog(c, wp), 1.0);
     });
 static const char* GL_FULL_VS = V(out vec2 uv; void main() { vec2 q = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); uv = vec2(q.x, 1.0 - q.y); gl_Position = vec4(q * 2.0 - 1.0, 1.0, 1.0); });
-static const char* GL_SKY_FS = V(in vec2 uv; out vec4 o; void main() { vec4 q = F.invVP * vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.5, 1.0); o = vec4(skyFull(normalize(q.xyz / q.w)), 1.0); });
+static const char* GL_SKY_FS = V(in vec2 uv; out vec4 o; void main() { vec4 q = F.invVP * vec4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.5, 1.0); o = vec4(skyFull(normalize(q.xyz / q.w)), 0.0); });
 static const char* GL_PART_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec2 t; layout(location = 2) in vec4 c; out vec2 uv; out vec4 col;
     void main() { uv = t; col = c / 255.0; vec3 q = p; q.y -= dot(q.xz, q.xz) * F.fogP.z; gl_Position = F.vp * vec4(q, 1.0); });
@@ -297,6 +308,8 @@ static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0;
     vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * 0.42; c = mix(c, uB.rgb, uB.w * smoothstep(0.12, 0.62, length(v)));
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     o = vec4(c + (hash1(vec3(uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0); });
+static const char* GL_RAYS_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; uniform sampler2D s1; void main() {
+    vec3 c = sunRays(s0, uv, uA.xy, uA.z, uB.w, uA.w > 0.5); if (uA.w < 0.5) { vec2 v = (uv - uA.xy) * vec2(uB.w, 1.0); c = texture(s1, uv).rgb + c * uB.rgb * smoothstep(1.15, 0.0, length(v)); } o = vec4(c, 1.0); });
 static const char* GL_SMOOTH_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; void main() { o = vec4(smoothEdges(s0, PAGE_UV(uv), uA.xy), 1.0); });
 #undef V
 
@@ -385,7 +398,7 @@ fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]]) {
 }
 struct QOut { vec4 pos [[position]]; vec2 uv; };
 vertex QOut full_vs(uint id [[vertex_id]]) { vec2 q = vec2(float((id << 1) & 2), float(id & 2)); QOut o; o.uv = vec2(q.x, 1.0 - q.y); o.pos = vec4(q * 2.0 - 1.0, 1.0, 1.0); return o; }
-fragment vec4 sky_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]]) { vec4 q = F.invVP * vec4(i.uv.x * 2.0 - 1.0, 1.0 - i.uv.y * 2.0, 0.5, 1.0); return vec4(skyFull(F, normalize(q.xyz / q.w)), 1.0); }
+fragment vec4 sky_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]]) { vec4 q = F.invVP * vec4(i.uv.x * 2.0 - 1.0, 1.0 - i.uv.y * 2.0, 0.5, 1.0); return vec4(skyFull(F, normalize(q.xyz / q.w)), 0.0); }
 struct POut { vec4 pos [[position]]; vec2 uv; vec4 col; };
 vertex POut part_vs(uint id [[vertex_id]], const device PVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]]) {
     const device PVert& v = V[id]; POut o; o.uv = vec2(v.uv); o.col = vec4(uchar4(v.c)) / 255.0; vec3 q = vec3(v.p); q.y -= dot(q.xz, q.xz) * F.fogP.z; o.pos = F.vp * vec4(q, 1.0); return o;
@@ -416,6 +429,9 @@ fragment vec4 final_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]], con
     vec2 v = i.uv - 0.5; c *= 1.0 - dot(v, v) * 0.42; c = mix(c, D.b.rgb, D.b.w * smoothstep(0.12, 0.62, length(v)));
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     return vec4(c + (hash1(vec3(i.uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0);
+}
+fragment vec4 rays_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]], texture2d<float> s1 [[texture(5)]]) {
+    vec3 c = sunRays(s0, i.uv, D.a.xy, D.a.z, D.b.w, D.a.w > 0.5); if (D.a.w < 0.5) { vec2 v = (i.uv - D.a.xy) * vec2(D.b.w, 1.0); c = s1.sample(smpL, i.uv).rgb + c * D.b.rgb * smoothstep(1.15, 0.0, length(v)); } return vec4(c, 1.0);
 }
 fragment vec4 smooth_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]]) { return vec4(smoothEdges(s0, i.uv, D.a.xy), 1.0); }
 )SH";

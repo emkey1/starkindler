@@ -85,7 +85,11 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     float w = (float)gPlat.pxW, h = (float)gPlat.pxH; auto post = [&](gfx::Pipe p, gfx::Target dst, gfx::Target src, vec4 a) { gfx::target(dst); u.a = a; gfx::fullscreen(p, u, src, gfx::T_COUNT, gfx::T_COUNT); };
     post(gfx::P_BRIGHT, gfx::T_B0A, gfx::T_SCENE, {1 / w, 1 / h, 1.15f, 0}); post(gfx::P_BLUR, gfx::T_B0B, gfx::T_B0A, {4 / w, 0, 0, 0}); post(gfx::P_BLUR, gfx::T_B0A, gfx::T_B0B, {0, 4 / h, 0, 0});
     post(gfx::P_BRIGHT, gfx::T_B1A, gfx::T_B0A, {4 / w, 4 / h, 0, 0}); post(gfx::P_BLUR, gfx::T_B1B, gfx::T_B1A, {16 / w, 0, 0, 0}); post(gfx::P_BLUR, gfx::T_B1A, gfx::T_B1B, {0, 16 / h, 0, 0});
-    gfx::target(gPlat.smooth ? gfx::T_LDR : gfx::T_BACK); u.b = {s.hurtCol, s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, gfx::T_B0A, gfx::T_B1A);
+    // rays of the sun, laid over the near glow. They need air, so there are none in space. Nothing to do either while the sun is behind you, under the ground, behind a storm or too faint
+    gfx::Target glow = gfx::T_B0A; const vec4 at = vp.mul({s.sunDir, 0}); if (gPlat.rays && P && at.w > 0.05f && !s.underwater) {
+        const float x = at.x / at.w * 0.5f + 0.5f, y = 0.5f - at.y / at.w * 0.5f, out = std::max(std::max(-x, x - 1), std::max(-y, y - 1)), k = (1 - smooth(-0.02f, 0.10f, out)) * smooth(-0.05f, 0.03f, sy) * (1 - s.storm) * air * std::min(1.0f, s.starGlow);
+        if (k > 0.02f) { gfx::target(gfx::T_RA); u.a = {x, y, 1, 1}; u.b = {0, 0, 0, asp}; gfx::fullscreen(gfx::P_RAYS, u, gfx::T_SCENE, gfx::T_B0A, gfx::T_COUNT); gfx::target(gfx::T_RB); u.a = {x, y, 1 / 16.0f, 0}; u.b = {lerp(vec3(1), warm, 0.6f) * (0.55f * k), asp}; gfx::fullscreen(gfx::P_RAYS, u, gfx::T_RA, gfx::T_B0A, gfx::T_COUNT); glow = gfx::T_RB; } }
+    gfx::target(gPlat.smooth ? gfx::T_LDR : gfx::T_BACK); u.b = {s.hurtCol, s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, glow, gfx::T_B1A);
     if (gPlat.smooth) post(gfx::P_SMOOTH, gfx::T_BACK, gfx::T_LDR, {1 / w, 1 / h, 0, 0});
     if (!ui.empty()) { u.a = {2 / gPlat.w(), 2 / gPlat.h(), 0, 0}; gfx::quadsTemp(gfx::P_UI, ui.data(), sizeof(UVert), (int)ui.size() / 4, u); }
     gfx::end();

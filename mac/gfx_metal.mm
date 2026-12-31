@@ -33,7 +33,7 @@ static bool makePipe(id<MTLLibrary> lib, gfx::Pipe p, NSString* vs, NSString* fs
     d.vertexFunction = [lib newFunctionWithName:vs]; if (fs) d.fragmentFunction = [lib newFunctionWithName:fs];
     if (col != MTLPixelFormatInvalid) {
         d.colorAttachments[0].pixelFormat = col;
-        if (blend) { d.colorAttachments[0].blendingEnabled = YES; d.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha; d.colorAttachments[0].destinationRGBBlendFactor = blend == 2 ? MTLBlendFactorOne : MTLBlendFactorOneMinusSourceAlpha; d.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne; d.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne; }
+        if (blend) { d.colorAttachments[0].blendingEnabled = YES; d.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha; d.colorAttachments[0].destinationRGBBlendFactor = blend == 2 ? MTLBlendFactorOne : MTLBlendFactorOneMinusSourceAlpha; d.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero; d.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne; }
     }
     if (depth) d.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
     NSError* e = nil; pipes[p] = [dev newRenderPipelineStateWithDescriptor:d error:&e];
@@ -52,7 +52,7 @@ bool gfxMetalInit(CAMetalLayer* l) {
     ok = ok && makePipe(lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(lib, gfx::P_XRAY, @"entity_vs", @"xray_fs", H, true, 1) && makePipe(lib, gfx::P_OUTLINE, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
     ok = ok && makePipe(lib, gfx::P_PADD, @"part_vs", @"part_fs", H, true, 2) && makePipe(lib, gfx::P_PALPHA, @"part_vs", @"part_fs", H, true, 1) && makePipe(lib, gfx::P_UI, @"ui_vs", @"ui_fs", B, false, 1);
     ok = ok && makePipe(lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0);
-    ok = ok && makePipe(lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0) && makePipe(lib, gfx::P_SMOOTH, @"full_vs", @"smooth_fs", B, false, 0);
+    ok = ok && makePipe(lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0) && makePipe(lib, gfx::P_SMOOTH, @"full_vs", @"smooth_fs", B, false, 0) && makePipe(lib, gfx::P_RAYS, @"full_vs", @"rays_fs", H, false, 0);
     if (!ok) return false;
     MTLDepthStencilDescriptor* ds = [[MTLDepthStencilDescriptor alloc] init]; ds.depthCompareFunction = MTLCompareFunctionLessEqual; ds.depthWriteEnabled = YES; dsWrite = [dev newDepthStencilStateWithDescriptor:ds];
     ds.depthWriteEnabled = NO; dsRead = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionGreater; dsHidden = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionAlways; dsNone = [dev newDepthStencilStateWithDescriptor:ds];
@@ -88,7 +88,8 @@ bool begin(const Frame& f) {
     slot = (slot + 1) % 3; if (inflight[slot]) { [inflight[slot] waitUntilCompleted]; if ([inflight[slot] error]) lastError = [[[inflight[slot] error] localizedDescription] UTF8String]; inflight[slot] = nil; }
     ringPos = 0; frame = f; int w = gPlat.pxW, h = gPlat.pxH;
     static int cw, ch; if (!rtDepth[T_SHADOW]) rtDepth[T_SHADOW] = makeRT(SHADOW_SIZE, SHADOW_SIZE, MTLPixelFormatDepth32Float);
-    if (cw != w || ch != h) { cw = w; ch = h; const MTLPixelFormat H = MTLPixelFormatRGBA16Float; rtCol[T_SCENE] = makeRT(w, h, H); rtDepth[T_SCENE] = makeRT(w, h, MTLPixelFormatDepth32Float); rtCol[T_B0A] = makeRT(w / 4, h / 4, H); rtCol[T_B0B] = makeRT(w / 4, h / 4, H); rtCol[T_B1A] = makeRT(w / 16, h / 16, H); rtCol[T_B1B] = makeRT(w / 16, h / 16, H); rtCol[T_LDR] = nil; }
+    if (cw != w || ch != h) { cw = w; ch = h; const MTLPixelFormat H = MTLPixelFormatRGBA16Float; rtCol[T_SCENE] = makeRT(w, h, H); rtDepth[T_SCENE] = makeRT(w, h, MTLPixelFormatDepth32Float); rtCol[T_B0A] = makeRT(w / 4, h / 4, H); rtCol[T_B0B] = makeRT(w / 4, h / 4, H); rtCol[T_B1A] = makeRT(w / 16, h / 16, H); rtCol[T_B1B] = makeRT(w / 16, h / 16, H); rtCol[T_LDR] = rtCol[T_RA] = rtCol[T_RB] = nil; }
+    if (!gPlat.rays) rtCol[T_RA] = rtCol[T_RB] = nil; else if (!rtCol[T_RA]) { rtCol[T_RA] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); rtCol[T_RB] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); }
     if (!gPlat.smooth) rtCol[T_LDR] = nil; else if (!rtCol[T_LDR]) rtCol[T_LDR] = makeRT(w, h, MTLPixelFormatBGRA8Unorm);
     cmd = [queue commandBuffer]; enc = nil; drawable = nil; return true;
 }

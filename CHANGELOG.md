@@ -13,6 +13,10 @@ Things that fall over and fall apart
 - Creatures, people and ships have a soft dark patch on the ground under them, so that they no longer seem to float at night, in caves
   and in the shade. It fades as they rise.
 
+Light
+- Rays of the sun: on worlds with air, light falls past trees, roofs and hills towards you when you look near the sun. None at night, in a
+  storm or under water. Picture settings can switch them off.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on

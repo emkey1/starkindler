@@ -51,7 +51,7 @@ GL(glEnable) void glEnable(GLenum c);
 GL(glDisable) void glDisable(GLenum c);
 GL(glDepthFunc) void glDepthFunc(GLenum f);
 GL(glDepthMask) void glDepthMask(GLboolean on);
-GL(glBlendFunc) void glBlendFunc(GLenum a, GLenum b);
+GL(glBlendFuncSeparate) void glBlendFuncSeparate(GLenum a, GLenum b, GLenum c, GLenum d);
 GL(glCullFace) void glCullFace(GLenum f);
 GL(glFrontFace) void glFrontFace(GLenum f);
 GL(glPolygonOffset) void glPolygonOffset(float f, float u);
@@ -59,7 +59,7 @@ GL(glDrawElements) void glDrawElements(GLenum m, GLsizei n, GLenum t, const void
 GL(glDrawArrays) void glDrawArrays(GLenum m, GLint first, GLsizei n);
 }
 static const unsigned char* glGetString(GLenum) { return (const unsigned char*)"WebGL 2"; }
-enum : GLenum { GL_DEPTH_BUFFER_BIT = 0x100, GL_COLOR_BUFFER_BIT = 0x4000, GL_TRIANGLES = 4, GL_LEQUAL = 0x203, GL_GREATER = 0x204, GL_SRC_ALPHA = 0x302, GL_ONE_MINUS_SRC_ALPHA = 0x303, GL_ONE = 1, GL_NONE = 0, GL_FRONT = 0x404, GL_BACK = 0x405,
+enum : GLenum { GL_DEPTH_BUFFER_BIT = 0x100, GL_COLOR_BUFFER_BIT = 0x4000, GL_TRIANGLES = 4, GL_LEQUAL = 0x203, GL_GREATER = 0x204, GL_SRC_ALPHA = 0x302, GL_ONE_MINUS_SRC_ALPHA = 0x303, GL_ZERO = 0, GL_ONE = 1, GL_NONE = 0, GL_FRONT = 0x404, GL_BACK = 0x405,
     GL_CW = 0x900, GL_CCW = 0x901, GL_CULL_FACE = 0xB44, GL_DEPTH_TEST = 0xB71, GL_BLEND = 0xBE2, GL_TEXTURE_2D = 0xDE1, GL_BYTE = 0x1400, GL_UNSIGNED_BYTE = 0x1401, GL_SHORT = 0x1402, GL_UNSIGNED_INT = 0x1405, GL_FLOAT = 0x1406, GL_HALF_FLOAT = 0x140B,
     GL_DEPTH_COMPONENT = 0x1902, GL_RGBA = 0x1908, GL_RENDERER = 0x1F01, GL_NEAREST = 0x2600, GL_LINEAR = 0x2601, GL_LINEAR_MIPMAP_LINEAR = 0x2703, GL_TEXTURE_MAG_FILTER = 0x2800, GL_TEXTURE_MIN_FILTER = 0x2801, GL_TEXTURE_WRAP_S = 0x2802, GL_TEXTURE_WRAP_T = 0x2803,
     GL_POLYGON_OFFSET_FILL = 0x8037, GL_RGBA8 = 0x8058, GL_CLAMP_TO_EDGE = 0x812F, GL_TEXTURE0 = 0x84C0, GL_TEXTURE1 = 0x84C1, GL_TEXTURE2 = 0x84C2, GL_TEXTURE4 = 0x84C4, GL_TEXTURE8 = 0x84C8, GL_TEXTURE15 = 0x84CF, GL_RGBA16F = 0x881A, GL_TEXTURE_COMPARE_MODE = 0x884C, GL_TEXTURE_COMPARE_FUNC = 0x884D, GL_COMPARE_REF_TO_TEXTURE = 0x884E,

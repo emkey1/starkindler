@@ -64,7 +64,7 @@ static void glSetup() {
     using namespace gfx; const char *shT = "layout(location=0) in vec3 p; void main(){ gl_Position = F.shadowVP * vec4(p/32.0+uA.xyz,1.0); }", *shE = "layout(location=0) in vec3 p; void main(){ gl_Position = F.shadowVP * vec4((uModel*vec4(p,1.0)).xyz,1.0); }";
     mk(P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(P_WATER, GL_TERRAIN_VS, GL_WATER_FS); mk(P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_XRAY, GL_ENTITY_VS, GL_XRAY_FS); mk(P_OUTLINE, GL_ENTITY_VS, GL_ENTITY_FS);
     mk(P_FAR, GL_ENTITY_VS, GL_FAR_FS); mk(P_SKY, GL_FULL_VS, GL_SKY_FS); mk(P_PADD, GL_PART_VS, GL_PART_FS); mk(P_PALPHA, GL_PART_VS, GL_PART_FS); mk(P_UI, GL_UI_VS, GL_UI_FS); mk(P_SH_TERRAIN, shT, "void main(){}", false); mk(P_SH_ENTITY, shE, "void main(){}", false);
-    mk(P_BRIGHT, GL_FULL_VS, GL_BRIGHT_FS); mk(P_BLUR, GL_FULL_VS, GL_BLUR_FS); mk(P_FINAL, GL_FULL_VS, GL_FINAL_FS); mk(P_SMOOTH, GL_FULL_VS, GL_SMOOTH_FS); glGenBuffers(1, &ubo); glGenBuffers(1, &ibo); glGenBuffers(1, &tmpVbo); glGenVertexArrays(1, &vaoNone);
+    mk(P_BRIGHT, GL_FULL_VS, GL_BRIGHT_FS); mk(P_BLUR, GL_FULL_VS, GL_BLUR_FS); mk(P_FINAL, GL_FULL_VS, GL_FINAL_FS); mk(P_SMOOTH, GL_FULL_VS, GL_SMOOTH_FS); mk(P_RAYS, GL_FULL_VS, GL_RAYS_FS); glGenBuffers(1, &ubo); glGenBuffers(1, &ibo); glGenBuffers(1, &tmpVbo); glGenVertexArrays(1, &vaoNone);
     std::vector<uint32_t> ix; ix.reserve(200000 * 6); for (uint32_t q = 0; q < 200000; q++) for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) ix.push_back(q * 4 + k);
     glBindVertexArray(vaoNone); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)ix.size() * 4, ix.data(), GL_STATIC_DRAW); for (int k = 0; k < 4; k++) vaoTemp[k] = newLayout(k, tmpVbo);
     glGenTextures(1, &texT); glGenTextures(3, texUI);
@@ -90,7 +90,7 @@ bool begin(const Frame& f) {
 #endif
     int w = gPlat.pxW, h = gPlat.pxH;
     mkTarget(T_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, true); mkTarget(T_SCENE, w, h, GL_RGBA16F, true); mkTarget(T_B0A, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_B0B, w / 4, h / 4, GL_RGBA16F, false);
-    mkTarget(T_B1A, w / 16, h / 16, GL_RGBA16F, false); mkTarget(T_B1B, w / 16, h / 16, GL_RGBA16F, false); if (gPlat.smooth) mkTarget(T_LDR, w, h, GL_RGBA8, false);
+    mkTarget(T_B1A, w / 16, h / 16, GL_RGBA16F, false); mkTarget(T_B1B, w / 16, h / 16, GL_RGBA16F, false); if (gPlat.smooth) mkTarget(T_LDR, w, h, GL_RGBA8, false); if (gPlat.rays) { mkTarget(T_RA, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_RB, w / 4, h / 4, GL_RGBA16F, false); }
 #ifdef GL_ES_PAGE
     tw[T_BACK] = w; th[T_BACK] = h; // the page's own canvas
 #else
@@ -105,7 +105,7 @@ void target(Target t) {
 static void state(Pipe p, const DrawU& d) {
     const Prog& g = prog[p]; if (p != curPipe) { // everything that is the same for a whole run of draws
         glUseProgram(g.id); bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_XRAY || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY || p == P_OUTLINE;
-        if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND); if (p == P_PADD) glBlendFunc(GL_SRC_ALPHA, GL_ONE); else glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, p == P_PADD ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); /* alpha says what is sky, and what you can see through leaves it alone */
         if (depthT) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(p == P_XRAY ? GL_GREATER : GL_LEQUAL); glDepthMask(depthW ? GL_TRUE : GL_FALSE);
         if (cull) { glEnable(GL_CULL_FACE); glCullFace(p == P_OUTLINE ? GL_FRONT : GL_BACK); glFrontFace(GL_FACING); } else glDisable(GL_CULL_FACE);
         if (p == P_SH_TERRAIN || p == P_SH_ENTITY) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.0f); } else glDisable(GL_POLYGON_OFFSET_FILL); curPipe = p;

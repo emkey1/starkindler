@@ -165,13 +165,14 @@ void Game::uiUpdate() { // the Mac app only: what is new, and one button to have
     if (busy) { if (u.state == U::FETCHING && button(x + w - 134, by, 110, 42, "Cancel")) platUpdateDo(UP_CANCEL); return; } if (button(x + 24, by, 150, 42, u.state == U::FAILED ? "Try again" : "Look now", u.state != U::LOOKING)) platUpdateDo(u.state == U::FAILED && !u.version.empty() ? UP_INSTALL : UP_LOOK); if (button(x + w - 134, by, 110, 42, "Back", true, true)) aside(UI_UPDATE);
 }
 void Game::uiSettings() { // how the picture looks. Each change shows behind the panel at once, and is kept
-    rect(0, 0, W, H, {0, 0, 0, 0.35f}); const float rh = 58, w = 620, h = 66 + 3 * rh + 66, x = W / 2 - w / 2; float y = H / 2 - h / 2, yy = y + 66; panel(x, y, w, h, "Picture settings"); bool did = false;
+    rect(0, 0, W, H, {0, 0, 0, 0.35f}); const float rh = 58, w = 620, h = 66 + 4 * rh + 66, x = W / 2 - w / 2; float y = H / 2 - h / 2, yy = y + 66; panel(x, y, w, h, "Picture settings"); bool did = false;
     auto name = [&](const char* n, const char* why) { text(x + 26, yy + 4, 17, n, INK); text(x + 26, yy + 27, 14, why, DIM); };
     auto step = [&](const char* n, const char* why, const std::string& v) { name(n, why); int d = 0; if (button(x + w - 170, yy + 4, 36, 36, "–")) d = -1; text(x + w - 97, yy + 14, 16, v, AMB, 1); if (button(x + w - 60, yy + 4, 36, 36, "+")) d = 1; yy += rh; did |= d != 0; return d; };
     auto flip = [&](const char* n, const char* why, bool& v) { name(n, why); if (button(x + w - 134, yy + 4, 110, 36, v ? "On" : "Off")) { v = !v; did = true; } yy += rh; };
     viewDist = clampi(viewDist + step("View distance", "How far you see. Less is faster.", std::to_string(viewDist)), 6, 20);
     gPlat.renderScale = clampf(gPlat.renderScale + (float)step("Resolution", "Less is faster, and blurrier.", fmt("%.0f%%", gPlat.renderScale * 100)) * 0.25f, 0.5f, 1);
     flip("Smooth edges", "Takes the stairs off the edges of blocks. Words stay sharp.", gPlat.smooth);
+    flip("Rays of the sun", "Light that falls past trees and roofs into the air.", gPlat.rays);
     if (did) prefs(true); if (button(x + w - 134, y + h - 56, 110, 40, "Back", true, true)) aside(UI_SETTINGS);
 }
 void Game::uiPause() {
