@@ -42,6 +42,8 @@ Deep Ruins
 - Everything you put into a ruin has a blue frame while you are in that room, so you can tell your wires from the ruin's own.
 - Press E on any wire in one of the three rooms, and all you put into that room is back in your pack.
 - A right-click where something stands already says whose it is, and how to take yours out.
+- A Relay says which way its light goes, and how many things it can do. When the button of the quick door has been pressed three times in
+  vain, the game tells you of the stone in that room.
 - A Relay that looks the wrong way turns round when you right-click it with another Relay from the right side. Before, the new one landed on top.
 - With another part in hand, a right-click on the wrong one that you put in a gap takes it out and puts the new one there.
 

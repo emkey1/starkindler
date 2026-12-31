@@ -53,7 +53,7 @@ void Game::makeDeeps() { // the first of them lies within two jumps of where you
 }
 Game::Deep* Game::deepHere() { if (inSpace || docked()) return nullptr; for (auto& d : deeps) if (d.sys == curSys && d.planet == curPlanet && d.at.here()) return &d; return nullptr; }
 void Game::digHere(int s, int p) { // the ground of this world is known now, so its ruin gets its place. Once it has one it keeps it
-    if (tryTown) return; for (auto& d : deeps) if (d.sys == s && d.planet == p) {
+    deepTries = 0; if (tryTown) return; for (auto& d : deeps) if (d.sys == s && d.planet == p) {
         if (!d.at.here()) { const Edits none, &e = saved.count(planet.seed) ? saved[planet.seed] : none; auto near = [](float x, float z, float X, float Z, float R) { return fabsf(wrapd(x - X)) < R && fabsf(wrapd(z - Z)) < R; };
             RuinSpec r = planet.ruinSite(d.at.kind, [&](int x, int z) { float X = (float)x, Z = (float)z; for (auto& c : e) if (!c.second.empty() && near((float)(c.first % NC * CS + 8), (float)(c.first / NC * CS + 8), X, Z, 20)) return true; for (auto& o : posts) if (o.sys == s && o.planet == p) { if (near((float)o.spire.x, (float)o.spire.z, X, Z, 26)) return true; for (auto& m : o.m) if (near((float)m.p.x, (float)m.p.z, X, Z, 14)) return true; } if (near(pl.pos.x, pl.pos.z, X, Z, 18)) return true; if (ship.sys == s && ship.planet == p && near(ship.pos.x, ship.pos.z, X, Z, 22)) return true; return homeSet && homeSys == s && homePlanet == p && near(homePos.x, homePos.z, X, Z, 16); }); if (!r.here()) return; d.at = r; }
         planet.dig(d.at); }
@@ -95,6 +95,9 @@ std::string Game::deepNext(ivec3 p) { // a hint at what keeps the lock from work
 }
 std::string Game::deepWhose(ivec3 p) const { // a part inside a ruin: yours, which comes out again, or its own
     return deepAt(p) == RuinPlan::WILD || wireGame() ? "" : !deepOwn(p) ? "You put this here. Hold the left mouse button to take it out" : deepYours(deepRoom(p)).empty() ? "Part of the ruin" : "Part of the ruin. What you put here has a blue frame"; }
+void Game::deepTry(ivec3 p) { // the button of the quick door, pressed in vain: every third time you hear of the stone. It gives a hint, and the answer when asked again
+    if (!deepHere() || !deepOwn(p) || deepRoom(p) != 2 || deepHeld(p)) return; if (deepNext(p).empty()) { deepTries = 0; return; } /* nothing is wrong with it now */ if (++deepTries % 3 == 0) toast("The stone in the wall of this room knows more.", {1, 0.85f, 0.6f}, 8);
+}
 std::vector<ivec3> Game::deepYours(int room) const {
     std::vector<ivec3> v; const RuinSpec& s = planet.ruin.s; if (!s.here() || docked() || inSpace || room < 0 || room > 3) return v; for (int y = 6; y >= 0; y--) for (int z = room ? LOCK[room - 1] + 1 : 0; z <= (room > 2 ? ENDS : LOCK[room]); z++) for (int x = -5; x <= 5; x++) { ivec3 q{wrapi(s.x + x), s.y + y, wrapi(s.z + z)}; if (uint8_t b = blockAt(q); b && b != B_WATER && b != deepAt(q) && !deepOwn(q)) v.push_back(q); } return v;
 }
