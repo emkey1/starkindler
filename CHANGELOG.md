@@ -16,6 +16,8 @@ Things that fall over and fall apart
 Light
 - Rays of the sun: on worlds with air, light falls past trees, roofs and hills towards you when you look near the sun. None at night, in a
   storm or under water. Picture settings can switch them off.
+- Sharp shadows: the shadows of what is near you have clean edges, and leaves and plants cast their real shape. Shadows also reach
+  farther. Switch it off in Picture settings if the game runs slowly.
 
 ## 1.10.3 (not released yet)
 

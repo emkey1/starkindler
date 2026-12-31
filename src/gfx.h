@@ -27,7 +27,7 @@ struct Frame {            // std140-compatible: only vec4 and mat4
     vec4 ambCol;          // rgb, w cloud brightness
     vec4 zenith;          // rgb, w star visibility
     vec4 horizon;         // rgb, w cloud cover
-    vec4 fog;             // rgb, w unused
+    vec4 fog;             // rgb, w 1 with fine shadows
     vec4 fogP;            // start, end, curvature, height fade
     vec4 water;           // rgb, w alpha
     vec4 misc;            // underwater, far-terrain cut radius, hush, exposure
@@ -37,11 +37,12 @@ struct Frame {            // std140-compatible: only vec4 and mat4
     vec4 lamp;            // rgb, w radius
     vec4 nebA, nebB;      // nebula colours, nebA.w strength
     vec4 bodyPos[MAX_BODIES], bodyA[MAX_BODIES], bodyB[MAX_BODIES], bodyC[MAX_BODIES];
+    mat4 shadowVP2;       // the ground close by, while fog.w is 1
 };
 struct DrawU { mat4 model; vec4 a, b; };
 
 namespace gfx {
-enum Pipe { P_TERRAIN, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_XRAY, P_OUTLINE, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_BRIGHT, P_BLUR, P_FINAL, P_SMOOTH, P_RAYS, P_COUNT };
+enum Pipe { P_TERRAIN, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_XRAY, P_OUTLINE, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_SH_CUTOUT, P_BRIGHT, P_BLUR, P_FINAL, P_SMOOTH, P_RAYS, P_COUNT };
 // T_RA and T_RB are for the rays of the sun, a quarter of the size; T_RB has the glow in it as well. T_LDR holds the finished picture before its edges are smoothed; it is only there while gPlat.smooth is on, as they are for gPlat.rays
 enum Target { T_SHADOW, T_SCENE, T_B0A, T_B0B, T_B1A, T_B1B, T_RA, T_RB, T_LDR, T_BACK, T_COUNT };
 typedef uint32_t Buf;
@@ -51,6 +52,7 @@ void setTerrainTex(int size, int layers, const uint8_t* rgba);
 void setUITex(int slot, int w, int h, const uint8_t* rgba); // 0 font, 1 icons, 2 planet map
 bool begin(const Frame& f);
 void target(Target t);
+void shadowPart(int i);                               // after target(T_SHADOW), with gPlat.fineShadows: 0 the wide half, 1 the one close by
 void quads(Pipe p, Buf vb, int firstQuad, int nQuads, const DrawU& d);
 void quadsTemp(Pipe p, const void* verts, size_t stride, int nQuads, const DrawU& d);
 void fullscreen(Pipe p, const DrawU& d, Target src0, Target src1, Target src2);

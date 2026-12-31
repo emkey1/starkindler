@@ -115,12 +115,17 @@ vec3 applyFog(FP vec3 c, vec3 wp) {
     vec3 fc = mix(skyBase(FA normalize(vec3(d.x, max(d.y, 0.02), d.z))), F.fog.rgb, F.misc.x);
     return mix(c, fc, f);
 }
+// The shadow picture. With fine shadows it is two side by side: on the left the wide one, on the right one of the ground close by, four times
+// as sharp (F.fog.w is 1 then). Each fades into the next at its edge.
+float shadowTaps(SHTEX sh, vec3 p, vec2 t) { return (SHS(sh, p.xy + vec2(-0.6, -0.6) * t, p.z) + SHS(sh, p.xy + vec2(0.7, -0.5) * t, p.z) + SHS(sh, p.xy + vec2(-0.5, 0.7) * t, p.z) + SHS(sh, p.xy + vec2(0.6, 0.6) * t, p.z)) * 0.25; }
 float shadowAt(FP SHTEX sh, vec3 wp, vec3 n) {
-    vec4 q = F.shadowVP * vec4(wp + n * 0.07, 1.0); vec3 p = vec3(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5, q.z - 0.0006);
-    float e = max(abs(q.x), abs(q.y)); if (e > 1.0 || q.z > 1.0) return 1.0;
-    float t = 1.0 / 2048.0;
-    float s = SHS(sh, p.xy + vec2(-0.6, -0.6) * t, p.z) + SHS(sh, p.xy + vec2(0.7, -0.5) * t, p.z) + SHS(sh, p.xy + vec2(-0.5, 0.7) * t, p.z) + SHS(sh, p.xy + vec2(0.6, 0.6) * t, p.z);
-    return mix(s * 0.25, 1.0, smoothstep(0.82, 1.0, e));
+    float two = F.fog.w, k = 1.0, s = 1.0, e; vec2 t = vec2(1.0 / (1.0 + two), 1.0) / 2048.0; vec4 q;
+    if (two > 0.5) {
+        q = F.shadowVP2 * vec4(wp + n * 0.03, 1.0); e = max(abs(q.x), abs(q.y));
+        if (e < 0.99 && q.z < 1.0) { s = shadowTaps(sh, vec3(q.x * 0.25 + 0.75, 0.5 - q.y * 0.5, q.z - 0.00015), t); k = smoothstep(0.84, 0.99, e); if (k <= 0.0) return s; }
+    }
+    q = F.shadowVP * vec4(wp + n * 0.07, 1.0); e = max(abs(q.x), abs(q.y)); if (e > 0.995 || q.z > 1.0) return mix(s, 1.0, k);
+    float x = q.x * 0.5 + 0.5; return mix(s, mix(shadowTaps(sh, vec3(x / (1.0 + two), 0.5 - q.y * 0.5, q.z - 0.0006), t), 1.0, smoothstep(0.82, 0.99, e)), k);
 }
 vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) {
     float s2 = sky * sky, nl = max(dot(n, F.sunDir.xyz), 0.0);
@@ -205,6 +210,7 @@ layout(std140, binding = 0) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
+    mat4 shadowVP2;
 } F;
 struct DrawT { mat4 model; vec4 a, b; };
 uniform mat4 uModel; uniform vec4 uA, uB;
@@ -223,6 +229,7 @@ layout(std140) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
+    mat4 shadowVP2;
 } F;
 uniform mat4 uModel; uniform vec4 uA, uB;
 )SH";
@@ -251,6 +258,11 @@ static const char* GL_TERRAIN_FS = V(
         vec3 c = al * lightAt(nrm, wp, lit.x, lit.y, lit.z, sh) + al * w * 5.0 * t.a + sun;
         o = vec4(applyFog(c, wp), 1.0);
     });
+// The fine shadow picture of leaves and plants, which knows their holes and moves with the wind as they do.
+static const char* GL_SHCUT_VS = V(
+    layout(location = 0) in vec3 p; layout(location = 1) in vec2 na; layout(location = 2) in vec4 uvle; out vec3 uvl;
+    void main() { vec3 q = p / 32.0 + uA.xyz; if (na.x > 5.5 && uvle.y < 8.0) { vec3 w = q + F.camPos.xyz; q.x += sin(F.camPos.w * 1.8 + w.x * 0.7 + w.z) * 0.07; q.z += cos(F.camPos.w * 1.5 + w.z * 0.8) * 0.06; } uvl = vec3(uvle.xy / 16.0, uvle.z); gl_Position = F.shadowVP2 * vec4(q, 1.0); });
+static const char* GL_SHCUT_FS = V(in vec3 uvl; uniform sampler2DArray tex; void main() { if (texture(tex, uvl).a < 0.5) discard; });
 static const char* GL_WATER_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec3 lit; out vec4 o;
     uniform sampler2DShadow shm;
@@ -333,6 +345,7 @@ struct Frame {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
+    mat4 shadowVP2;
 };
 struct DrawT { mat4 model; vec4 a, b; };
 struct TVert { short x, y, z; uchar n, ao, u, v, layer, emis, r, g, b, light; };
@@ -372,10 +385,17 @@ fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], dep
     float sh = shadowAt(F, shm, i.wp, i.nrm); vec3 c = waterShade(F, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
 }
 vertex vec4 sh_terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
-    const device TVert& v = V[id]; return F.shadowVP * vec4(vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz, 1.0);
+    const device TVert& v = V[id]; return (D.b.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4(vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz, 1.0);
 }
+struct SOut { vec4 pos [[position]]; vec3 uvl; };
+vertex SOut sh_cutout_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
+    const device TVert& v = V[id]; SOut o; vec3 q = vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz;
+    if (v.n == 6 && v.v < 8) { vec3 w = q + F.camPos.xyz; q.x += sin(F.camPos.w * 1.8 + w.x * 0.7 + w.z) * 0.07; q.z += cos(F.camPos.w * 1.5 + w.z * 0.8) * 0.06; }
+    o.uvl = vec3(float(v.u) / 16.0, float(v.v) / 16.0, float(v.layer)); o.pos = F.shadowVP2 * vec4(q, 1.0); return o;
+}
+fragment void sh_cutout_fs(SOut i [[stage_in]], texture2d_array<float> tex [[texture(0)]]) { if (tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)).a < 0.5) discard_fragment(); }
 vertex vec4 sh_entity_vs(uint id [[vertex_id]], const device EVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
-    return F.shadowVP * vec4((D.model * vec4(vec3(V[id].p), 1.0)).xyz, 1.0);
+    return (D.b.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4((D.model * vec4(vec3(V[id].p), 1.0)).xyz, 1.0);
 }
 struct EOut { vec4 pos [[position]]; vec3 wp; vec3 nrm; vec4 col; float em; };
 vertex EOut entity_vs(uint id [[vertex_id]], const device EVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {

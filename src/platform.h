@@ -31,6 +31,7 @@ struct Platform {
     float renderScale = 1;      // 1 = native resolution
     bool smooth = true;         // smooth the edges of blocks once the picture is finished
     bool rays = true;           // rays of the sun past whatever stands in front of it
+    bool fineShadows = true;    // a second, sharper shadow picture of the ground close by, and a wider first one
     bool captured = false, focused = true, quit = false;
     bool web = false;           // running in a browser page, which nobody quits from the inside
 #ifdef STARKINDLER_DEV

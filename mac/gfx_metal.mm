@@ -51,7 +51,7 @@ bool gfxMetalInit(CAMetalLayer* l) {
     ok &= makePipe(lib, gfx::P_TERRAIN, @"terrain_vs", @"terrain_fs", H, true, 0) && makePipe(lib, gfx::P_CUTOUT, @"terrain_vs", @"cutout_fs", H, true, 0) && makePipe(lib, gfx::P_WATER, @"terrain_vs", @"water_fs", H, true, 1);
     ok = ok && makePipe(lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(lib, gfx::P_XRAY, @"entity_vs", @"xray_fs", H, true, 1) && makePipe(lib, gfx::P_OUTLINE, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
     ok = ok && makePipe(lib, gfx::P_PADD, @"part_vs", @"part_fs", H, true, 2) && makePipe(lib, gfx::P_PALPHA, @"part_vs", @"part_fs", H, true, 1) && makePipe(lib, gfx::P_UI, @"ui_vs", @"ui_fs", B, false, 1);
-    ok = ok && makePipe(lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0);
+    ok = ok && makePipe(lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_CUTOUT, @"sh_cutout_vs", @"sh_cutout_fs", X, true, 0);
     ok = ok && makePipe(lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0) && makePipe(lib, gfx::P_SMOOTH, @"full_vs", @"smooth_fs", B, false, 0) && makePipe(lib, gfx::P_RAYS, @"full_vs", @"rays_fs", H, false, 0);
     if (!ok) return false;
     MTLDepthStencilDescriptor* ds = [[MTLDepthStencilDescriptor alloc] init]; ds.depthCompareFunction = MTLCompareFunctionLessEqual; ds.depthWriteEnabled = YES; dsWrite = [dev newDepthStencilStateWithDescriptor:ds];
@@ -87,7 +87,7 @@ void setUITex(int slotI, int w, int h, const uint8_t* p) {
 bool begin(const Frame& f) {
     slot = (slot + 1) % 3; if (inflight[slot]) { [inflight[slot] waitUntilCompleted]; if ([inflight[slot] error]) lastError = [[[inflight[slot] error] localizedDescription] UTF8String]; inflight[slot] = nil; }
     ringPos = 0; frame = f; int w = gPlat.pxW, h = gPlat.pxH;
-    static int cw, ch; if (!rtDepth[T_SHADOW]) rtDepth[T_SHADOW] = makeRT(SHADOW_SIZE, SHADOW_SIZE, MTLPixelFormatDepth32Float);
+    static int cw, ch; const int sw = SHADOW_SIZE * (gPlat.fineShadows ? 2 : 1); if (!rtDepth[T_SHADOW] || (int)[rtDepth[T_SHADOW] width] != sw) rtDepth[T_SHADOW] = makeRT(sw, SHADOW_SIZE, MTLPixelFormatDepth32Float);
     if (cw != w || ch != h) { cw = w; ch = h; const MTLPixelFormat H = MTLPixelFormatRGBA16Float; rtCol[T_SCENE] = makeRT(w, h, H); rtDepth[T_SCENE] = makeRT(w, h, MTLPixelFormatDepth32Float); rtCol[T_B0A] = makeRT(w / 4, h / 4, H); rtCol[T_B0B] = makeRT(w / 4, h / 4, H); rtCol[T_B1A] = makeRT(w / 16, h / 16, H); rtCol[T_B1B] = makeRT(w / 16, h / 16, H); rtCol[T_LDR] = rtCol[T_RA] = rtCol[T_RB] = nil; }
     if (!gPlat.rays) rtCol[T_RA] = rtCol[T_RB] = nil; else if (!rtCol[T_RA]) { rtCol[T_RA] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); rtCol[T_RB] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); }
     if (!gPlat.smooth) rtCol[T_LDR] = nil; else if (!rtCol[T_LDR]) rtCol[T_LDR] = makeRT(w, h, MTLPixelFormatBGRA8Unorm);
@@ -103,10 +103,11 @@ void target(Target t) {
     if (rtDepth[t]) { rp.depthAttachment.texture = rtDepth[t]; rp.depthAttachment.loadAction = MTLLoadActionClear; rp.depthAttachment.clearDepth = 1.0; rp.depthAttachment.storeAction = t == T_SHADOW ? MTLStoreActionStore : MTLStoreActionDontCare; }
     enc = [cmd renderCommandEncoderWithDescriptor:rp];
     [enc setFrontFacingWinding:MTLWindingCounterClockwise]; [enc setVertexBytes:&frame length:sizeof frame atIndex:1]; [enc setFragmentBytes:&frame length:sizeof frame atIndex:1];
-    if (t == T_SHADOW) [enc setDepthBias:1.5f slopeScale:2.0f clamp:0.01f];
+    if (t == T_SHADOW) { [enc setDepthBias:1.5f slopeScale:2.0f clamp:0.01f]; if (texTerrain) [enc setFragmentTexture:texTerrain atIndex:0]; }
     if (t == T_SCENE) { if (texTerrain) [enc setFragmentTexture:texTerrain atIndex:0]; [enc setFragmentTexture:rtDepth[T_SHADOW] atIndex:1]; }
     if (t == T_BACK) { if (texUI[0]) [enc setFragmentTexture:texUI[0] atIndex:2]; if (texUI[1]) [enc setFragmentTexture:texUI[1] atIndex:3]; if (texUI[1]) [enc setFragmentTexture:texUI[2] ? texUI[2] : texUI[1] atIndex:8]; /* never leave a declared texture unbound */ }
 }
+void shadowPart(int i) { if (enc) [enc setViewport:(MTLViewport){(double)(i * SHADOW_SIZE), 0, (double)SHADOW_SIZE, (double)SHADOW_SIZE, 0, 1}]; }
 static void state(Pipe p, const DrawU& d) {
     [enc setRenderPipelineState:pipes[p]]; bool post = p >= P_BRIGHT || p == P_UI, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA;
     [enc setDepthStencilState:post ? dsNone : p == P_XRAY ? dsHidden : (blend || p == P_SKY) ? dsRead : dsWrite]; [enc setCullMode:p == P_OUTLINE ? MTLCullModeFront : (p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY) ? MTLCullModeBack : MTLCullModeNone];
