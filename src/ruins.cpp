@@ -94,9 +94,19 @@ std::string Game::deepNext(ivec3 p) { // a hint at what keeps the lock from work
     if (!in) return "Its light lasts one second, and it does not get past the empty spot"; if (!r) return "The light passes through, and a second later it is forgotten"; if (r->dir != gap->dir) return "The light goes into the Relay, but it does not come out towards the door"; return r->mode != 3 && r->mode != 2 && me == B_BUTTON ? "The light goes through the Relay, and is forgotten again" : "";
 }
 std::string Game::deepWhose(ivec3 p) const { // a part inside a ruin: yours, which comes out again, or its own
-    return deepAt(p) == RuinPlan::WILD || wireGame() ? "" : deepOwn(p) ? "Part of the ruin" : "You put this here. Hold the left mouse button to take it out"; }
+    return deepAt(p) == RuinPlan::WILD || wireGame() ? "" : !deepOwn(p) ? "You put this here. Hold the left mouse button to take it out" : deepYours(deepRoom(p)).empty() ? "Part of the ruin" : "Part of the ruin. What you put here has a blue frame"; }
+std::vector<ivec3> Game::deepYours(int room) const {
+    std::vector<ivec3> v; const RuinSpec& s = planet.ruin.s; if (!s.here() || docked() || inSpace || room < 0 || room > 3) return v; for (int y = 6; y >= 0; y--) for (int z = room ? LOCK[room - 1] + 1 : 0; z <= (room > 2 ? ENDS : LOCK[room]); z++) for (int x = -5; x <= 5; x++) { ivec3 q{wrapi(s.x + x), s.y + y, wrapi(s.z + z)}; if (uint8_t b = blockAt(q); b && b != B_WATER && b != deepAt(q) && !deepOwn(q)) v.push_back(q); } return v;
+}
+std::string Game::deepBack(const RayHit& h) const { // E on a wire or the like, which has no use of its own: everything you put into the room comes back at once
+    if (!h.hit || !isGadget(h.block) || isUsable(h.block) || deepAt(h.p) == RuinPlan::WILD || deepRoom(h.p) > 2) return ""; const int n = (int)deepYours(deepRoom(h.p)).size(); return !n ? "" : n == 1 ? "Take back the one part you put in this room" : fmt("Take back all %d parts you put in this room", n);
+}
+RayHit Game::deepAim(RayHit h) const { // all wires look alike, and one starts where the other ends: close to the edge of yours means yours
+    if (!h.hit || !isThin(h.block) || !deepOwn(h.p)) return h; const vec3 e = eyePos(), d = look(); if (d.y > -0.05f) return h; const float t = ((float)h.p.y + 0.05f - e.y) / d.y, x = e.x + d.x * t - (float)h.p.x, z = e.z + d.z * t - (float)h.p.z; float best = 0.4f; ivec3 at = h.p;
+    for (ivec3 k : {ivec3{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}}) { const ivec3 q{h.p.x + k.x, h.p.y, h.p.z + k.z}; if (const uint8_t b = blockAt(q); !isGadget(b) || deepOwn(q)) continue; const float a = k.x > 0 ? 1 - x : k.x < 0 ? x : k.z > 0 ? 1 - z : z; if (a < best) { best = a; at = q; } } if (!(at == h.p)) { h.p = at; h.block = blockAt(at); } return h;
+}
 bool Game::deepSwap(ivec3& q) { // another part in hand, pointing at the wrong one that you put on a spot where one was missing: it comes out, and q is free for the new one
-    const uint8_t it = pl.inv[(size_t)pl.sel].item; if (!planet.ruin.s.here() || !isGadget(it)) return false; RayHit h = world.raycast(eyePos(), look(), reach()); if (!h.hit || h.block == it || !isGadget(h.block)) return false; const ivec3 at{wrapi(h.p.x), h.p.y, wrapi(h.p.z)};
+    const uint8_t it = pl.inv[(size_t)pl.sel].item; if (!planet.ruin.s.here() || !isGadget(it)) return false; RayHit h = deepAim(world.raycast(eyePos(), look(), reach())); if (!h.hit || h.block == it || !isGadget(h.block)) return false; const ivec3 at{wrapi(h.p.x), h.p.y, wrapi(h.p.z)};
     for (auto& w : planet.ruin.gaps) if (w.p == at && !deepOwn(at)) { if (it == B_GREAT || it == B_LIFT) return false; breakBlock(at, true); q = at; return !world.get(at.x, at.y, at.z); } return false;
 }
 std::string Game::deepGap() const { // pointing at a spot where a part is missing

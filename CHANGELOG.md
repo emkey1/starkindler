@@ -39,6 +39,9 @@ Deep Ruins
 - What you put into a ruin comes out again, from wherever you point at it. Before, the game often took the ruin's own wire beside it for
   the one you meant, and refused.
 - Point at a part in a ruin, and it says whether it is yours or belongs to the ruin.
+- Everything you put into a ruin has a blue frame while you are in that room, so you can tell your wires from the ruin's own.
+- Press E on any wire in one of the three rooms, and all you put into that room is back in your pack.
+- A right-click where something stands already says whose it is, and how to take yours out.
 - With another part in hand, a right-click on the wrong one that you put in a gap takes it out and puts the new one there.
 
 Research is easier to find
