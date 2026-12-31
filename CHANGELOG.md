@@ -27,6 +27,12 @@ Comfort
 - Game controllers work, on the Mac and in the browser: connect one and press a button. The game then names buttons in place of keys, and
   Keys and how to play lists them all. In menus the left stick moves a pointer. Touch the mouse or a key to go back.
 
+Deep Ruins
+- What you put into a ruin comes out again, from wherever you point at it. Before, the game often took the ruin's own wire beside it for
+  the one you meant, and refused.
+- Point at a part in a ruin, and it says whether it is yours or belongs to the ruin.
+- With another part in hand, a right-click on the wrong one that you put in a gap takes it out and puts the new one there.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on
