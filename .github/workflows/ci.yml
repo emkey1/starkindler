@@ -50,7 +50,7 @@ jobs:
       - name: Start it, and see that it draws
         if: ${{ !cancelled() && steps.app.outcome == 'success' }} # also when the changelog still says that a version is not released, which stops the publishing script
         run: |
-          D="$HOME/Applications/Starkindler Playtest"; mkdir -p "$D"   # the game keeps a log and pictures here when the folder exists
+          D="$HOME/Applications/Starkindler Playtest"; mkdir -p "$D" seen   # the game keeps a log and pictures here when the folder exists
           build/Starkindler.app/Contents/MacOS/Starkindler & sleep 25; kill $! || true
           cat "$D/log.txt"; cp "$D"/* seen/; if grep -q "no Metal device" "$D/log.txt"; then echo "::notice::This machine has no graphics chip, so the game was built but not started."; else grep -q "fps" "$D/log.txt"; fi
       - uses: actions/upload-artifact@v4
