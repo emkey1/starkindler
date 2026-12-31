@@ -153,6 +153,31 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
 }
 float waterAlpha(FP vec3 wp) { if (F.water.w > 1.0) return 1.0; float f = pow(1.0 - abs(normalize(wp).y), 3.0); return mix(F.water.w, 0.97, f); }
 vec3 tonemap(vec3 x) { x = max(x, vec3(0.0)); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+// Smooth edges: finds where the finished picture has an edge, follows it both ways to see how long that stair is, and moves the sample
+// across it by as much as the step covers (the idea is FXAA's). e is the size of a pixel. The words and menus are drawn afterwards.
+float lumaOf(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 smoothEdges(TEX2 t, vec2 uv, vec2 e) {
+    vec3 c = T2(t, uv).rgb; float m = lumaOf(c);
+    float n = lumaOf(T2(t, uv + vec2(0.0, -e.y)).rgb), s = lumaOf(T2(t, uv + vec2(0.0, e.y)).rgb), w = lumaOf(T2(t, uv + vec2(-e.x, 0.0)).rgb), o = lumaOf(T2(t, uv + vec2(e.x, 0.0)).rgb);
+    float hi = max(m, max(max(n, s), max(w, o))), lo = min(m, min(min(n, s), min(w, o))), range = hi - lo; if (range < max(0.04, hi * 0.125)) return c;
+    float nw = lumaOf(T2(t, uv - e).rgb), se = lumaOf(T2(t, uv + e).rgb), ne = lumaOf(T2(t, uv + vec2(e.x, -e.y)).rgb), sw = lumaOf(T2(t, uv + vec2(-e.x, e.y)).rgb);
+    float across = abs(nw + ne - 2.0 * n) + 2.0 * abs(w + o - 2.0 * m) + abs(sw + se - 2.0 * s);
+    bool flat_ = abs(n + s - 2.0 * m) * 2.0 + abs(nw + sw - 2.0 * w) + abs(ne + se - 2.0 * o) >= across; // the edge runs from left to right
+    float a = flat_ ? n : w, b = flat_ ? s : o, ga = abs(a - m), gb = abs(b - m), step1 = flat_ ? e.y : e.x; if (ga >= gb) step1 = -step1;
+    float mid = 0.5 * (m + (ga >= gb ? a : b)), limit = 0.25 * max(ga, gb);
+    vec2 p = uv + (flat_ ? vec2(0.0, step1 * 0.5) : vec2(step1 * 0.5, 0.0)), d = flat_ ? vec2(e.x, 0.0) : vec2(0.0, e.y), p1 = p - d, p2 = p + d;
+    float l1 = lumaOf(T2(t, p1).rgb) - mid, l2 = lumaOf(T2(t, p2).rgb) - mid; bool end1 = abs(l1) >= limit, end2 = abs(l2) >= limit;
+    for (int i = 0; i < 9; i++) {
+        if (end1 && end2) break; float far_ = i < 4 ? 1.0 : i < 7 ? 2.0 : 4.0;
+        if (!end1) { p1 -= d * far_; l1 = lumaOf(T2(t, p1).rgb) - mid; end1 = abs(l1) >= limit; }
+        if (!end2) { p2 += d * far_; l2 = lumaOf(T2(t, p2).rgb) - mid; end2 = abs(l2) >= limit; }
+    }
+    float d1 = flat_ ? uv.x - p1.x : uv.y - p1.y, d2 = flat_ ? p2.x - uv.x : p2.y - uv.y; bool near1 = d1 < d2;
+    float shift = ((near1 ? l1 : l2) < 0.0) != (m - mid < 0.0) ? 0.5 - min(d1, d2) / (d1 + d2) : 0.0;
+    float mean = (2.0 * (n + s + w + o) + nw + ne + sw + se) / 12.0, sp = clamp(abs(mean - m) / range, 0.0, 1.0); sp = sp * sp * (3.0 - 2.0 * sp); // single bright pixels, such as a far leaf
+    shift = max(shift, sp * sp * 0.4);
+    return T2(t, uv + (flat_ ? vec2(0.0, shift * step1) : vec2(shift * step1, 0.0))).rgb;
+}
 )SH";
 
 // ---------------------------------------------------------------------------------- GLSL
@@ -162,6 +187,9 @@ static const char* SH_GLSL_HEAD = R"SH(#version 430 core
 #define FA
 #define SHTEX sampler2DShadow
 #define SHS(t, uv, z) texture(t, vec3(uv, z))
+#define TEX2 sampler2D
+#define T2(t, uv) textureLod(t, uv, 0.0)
+#define PAGE_UV(u) (u)
 layout(std140, binding = 0) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
@@ -177,6 +205,9 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define FA
 #define SHTEX highp sampler2DShadow
 #define SHS(t, uv, z) texture(t, vec3(uv, z))
+#define TEX2 sampler2D
+#define T2(t, uv) textureLod(t, uv, 0.0)
+#define PAGE_UV(u) vec2((u).x, 1.0 - (u).y) // the page's own passes are not turned over (see vertexSource), so what P_FINAL leaves for P_SMOOTH stands on its head
 layout(std140) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
@@ -266,6 +297,7 @@ static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0;
     vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * 0.42; c = mix(c, uB.rgb, uB.w * smoothstep(0.12, 0.62, length(v)));
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     o = vec4(c + (hash1(vec3(uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0); });
+static const char* GL_SMOOTH_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; void main() { o = vec4(smoothEdges(s0, PAGE_UV(uv), uA.xy), 1.0); });
 #undef V
 
 // ---------------------------------------------------------------------------------- Metal
@@ -282,6 +314,8 @@ constexpr sampler smpS(coord::normalized, address::clamp_to_edge, filter::linear
 constexpr sampler smpT(coord::normalized, address::repeat, mag_filter::nearest, min_filter::linear, mip_filter::linear, max_anisotropy(4));
 constexpr sampler smpL(coord::normalized, address::clamp_to_edge, filter::linear);
 #define SHS(t, uv, z) t.sample_compare(smpS, uv, z)
+#define TEX2 texture2d<float>
+#define T2(t, uv) t.sample(smpL, uv, level(0.0))
 struct Frame {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
@@ -383,4 +417,5 @@ fragment vec4 final_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]], con
     c = mix(c, vec3(1.0, 0.98, 0.94), clamp(F.view.w, 0.0, 1.0)); c = mix(c, vec3(0.0), clamp(-F.view.w, 0.0, 1.0));
     return vec4(c + (hash1(vec3(i.uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0);
 }
+fragment vec4 smooth_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]]) { return vec4(smoothEdges(s0, i.uv, D.a.xy), 1.0); }
 )SH";

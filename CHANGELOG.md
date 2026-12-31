@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 (not released yet)
+
+Smooth edges
+- The edges of blocks no longer look like stairs, and shimmer less when you move. Words and menus stay as sharp as they were.
+- Esc has a new page, Picture settings. Smooth edges is there, with View distance and Resolution, and you see each change at once.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on

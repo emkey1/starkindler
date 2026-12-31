@@ -26,7 +26,7 @@ M(float2) M(float3) M(float4)
 namespace coord { struct A{}; constexpr A normalized; } namespace address { struct A{}; constexpr A clamp_to_edge, repeat; } namespace filter { struct A{}; constexpr A linear; } namespace compare_func { struct A{}; constexpr A less_equal; } namespace mag_filter { struct A{}; constexpr A nearest; } namespace min_filter { struct A{}; constexpr A linear; } namespace mip_filter { struct A{}; constexpr A linear; }
 struct max_anisotropy { constexpr max_anisotropy(int){} };
 struct sampler { template<class... T> constexpr sampler(T...){} };
-template<class T> struct texture2d { float4 sample(sampler, float2) const; }; template<class T> struct texture2d_array { float4 sample(sampler, float2, uint) const; }; template<class T> struct depth2d { float sample_compare(sampler, float2, float) const; };
+struct level { level(float); }; template<class T> struct texture2d { float4 sample(sampler, float2) const; float4 sample(sampler, float2, level) const; }; template<class T> struct texture2d_array { float4 sample(sampler, float2, uint) const; }; template<class T> struct depth2d { float sample_compare(sampler, float2, float) const; };
 void discard_fragment();
 }
 E2

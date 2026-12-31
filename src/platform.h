@@ -29,6 +29,7 @@ struct Platform {
     int pxW = 1280, pxH = 800;  // drawable size in pixels
     float scale = 1;            // pixels per point
     float renderScale = 1;      // 1 = native resolution
+    bool smooth = true;         // smooth the edges of blocks once the picture is finished
     bool captured = false, focused = true, quit = false;
     bool web = false;           // running in a browser page, which nobody quits from the inside
 #ifdef STARKINDLER_DEV

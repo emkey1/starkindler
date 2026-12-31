@@ -84,7 +84,8 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     float w = (float)gPlat.pxW, h = (float)gPlat.pxH; auto post = [&](gfx::Pipe p, gfx::Target dst, gfx::Target src, vec4 a) { gfx::target(dst); u.a = a; gfx::fullscreen(p, u, src, gfx::T_COUNT, gfx::T_COUNT); };
     post(gfx::P_BRIGHT, gfx::T_B0A, gfx::T_SCENE, {1 / w, 1 / h, 1.15f, 0}); post(gfx::P_BLUR, gfx::T_B0B, gfx::T_B0A, {4 / w, 0, 0, 0}); post(gfx::P_BLUR, gfx::T_B0A, gfx::T_B0B, {0, 4 / h, 0, 0});
     post(gfx::P_BRIGHT, gfx::T_B1A, gfx::T_B0A, {4 / w, 4 / h, 0, 0}); post(gfx::P_BLUR, gfx::T_B1B, gfx::T_B1A, {16 / w, 0, 0, 0}); post(gfx::P_BLUR, gfx::T_B1A, gfx::T_B1B, {0, 16 / h, 0, 0});
-    gfx::target(gfx::T_BACK); u.b = {s.hurtCol, s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, gfx::T_B0A, gfx::T_B1A);
+    gfx::target(gPlat.smooth ? gfx::T_LDR : gfx::T_BACK); u.b = {s.hurtCol, s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, gfx::T_B0A, gfx::T_B1A);
+    if (gPlat.smooth) post(gfx::P_SMOOTH, gfx::T_BACK, gfx::T_LDR, {1 / w, 1 / h, 0, 0});
     if (!ui.empty()) { u.a = {2 / gPlat.w(), 2 / gPlat.h(), 0, 0}; gfx::quadsTemp(gfx::P_UI, ui.data(), sizeof(UVert), (int)ui.size() / 4, u); }
     gfx::end();
 }
