@@ -4,7 +4,8 @@
 
 Smooth edges
 - The edges of blocks no longer look like stairs, and shimmer less when you move. Words and menus stay as sharp as they were.
-- Esc has a new page, Picture settings. Smooth edges is there, with View distance and Resolution, and you see each change at once.
+- Esc has a new page, Settings, and so has the title screen. Smooth edges is there, with View distance and Resolution, and you see each
+  change at once.
 
 Things that fall over and fall apart
 - A broken block leaves small pieces in its own colours. They fly, spin, bounce off the ground and off walls, come to rest and shrink
@@ -15,9 +16,16 @@ Things that fall over and fall apart
 
 Light
 - Rays of the sun: on worlds with air, light falls past trees, roofs and hills towards you when you look near the sun. None at night, in a
-  storm or under water. Picture settings can switch them off.
+  storm or under water. Settings can switch them off.
 - Sharp shadows: the shadows of what is near you have clean edges, and leaves and plants cast their real shape. Shadows also reach
-  farther. Switch it off in Picture settings if the game runs slowly.
+  farther. Switch it off in Settings if the game runs slowly.
+
+Comfort
+- Calm camera, in Settings: no shaking or swaying, and only faint flashes. It is off unless you switch it on.
+- Settings, then Change keys: put any of 20 actions on another key. If that key is taken, the two change places. Everything the game says
+  about keys changes with it, so "Press E" always names the key that does it.
+- Game controllers work, on the Mac and in the browser: connect one and press a button. The game then names buttons in place of keys, and
+  Keys and how to play lists them all. In menus the left stick moves a pointer. Touch the mouse or a key to go back.
 
 ## 1.10.3 (not released yet)
 

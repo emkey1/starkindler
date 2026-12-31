@@ -1,7 +1,7 @@
 #include "render.h"
 #include "platform.h"
 
-void ModelBatch::begin(const mat4& m, float sky, float blk, float flash, float alpha, vec3 tint, bool shadow) { ModelDraw q; q.first = (int)v.size() / 4; q.count = 0; q.u.model = m; q.u.a = {sky, blk, flash, alpha}; q.u.b = {tint, 0}; q.shadow = shadow; q.ghost = alpha < 1; d.push_back(q); }
+void ModelBatch::begin(const mat4& m, float sky, float blk, float flash, float alpha, vec3 tint, bool shadow) { ModelDraw q; q.first = (int)v.size() / 4; q.count = 0; q.u.model = m; q.u.a = {sky, blk, gPlat.calm ? flash * 0.3f : flash, alpha}; q.u.b = {tint, 0}; q.shadow = shadow; q.ghost = alpha < 1; d.push_back(q); }
 static const int8_t BN[6][3] = {{127, 0, 0}, {-127, 0, 0}, {0, 127, 0}, {0, -127, 0}, {0, 0, 127}, {0, 0, -127}};
 static const uint8_t BC[6][4][3] = {{{1,0,1},{1,0,0},{1,1,0},{1,1,1}}, {{0,0,0},{0,0,1},{0,1,1},{0,1,0}}, {{0,1,1},{1,1,1},{1,1,0},{0,1,0}}, {{0,0,0},{1,0,0},{1,0,1},{0,0,1}}, {{0,0,1},{1,0,1},{1,1,1},{0,1,1}}, {{1,0,0},{0,0,0},{0,1,0},{1,1,0}}};
 void ModelBatch::box(vec3 a, vec3 b, vec3 c, float em, float al) {
@@ -49,7 +49,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     f.water = P ? vec4(lin(P->water), P->waterAlpha) : orbit ? vec4(0.02f, 0.13f, 0.20f, 0.62f) : vec4(0, 0, 0, 1); if (P && P->lava) f.water = {P->water, 2}; f.fog = {hor, 0};
     if (s.underwater && P) { f.fogP = {0, P->lava ? 3.0f : 26.0f, curv, 0}; vec3 w = P->lava ? vec3(1.2f, 0.3f, 0.04f) : lin(P->water) * (0.9f + day) + amb * 0.05f; f.fog = {w, 0}; f.misc.x = 1; }
     f.trueSun = {s.sunDir, s.starSize}; f.starCol = {(s.starFace.x >= 0 ? lin(s.starFace) * s.starGlow : lin(s.starCol)) * (space || s.starFace.x >= 0 ? 1.0f : smooth(-0.10f, 0.05f, sy) * (1 - s.storm)), space ? 1.0f : air * (0.5f + 0.7f * low)};
-    f.view = {(float)gPlat.pxW, (float)gPlat.pxH, 1.0f, s.flash}; f.lamp = s.lamp ? vec4(1.15f, 1.05f, 0.85f, 28) : vec4(0.10f, 0.095f, 0.08f, 7);
+    f.view = {(float)gPlat.pxW, (float)gPlat.pxH, 1.0f, s.flash > 0 && gPlat.calm ? s.flash * 0.2f : s.flash}; f.lamp = s.lamp ? vec4(1.15f, 1.05f, 0.85f, 28) : vec4(0.10f, 0.095f, 0.08f, 7);
     f.nebA = {s.nebA, space ? 1.0f : 0.0f}; f.nebB = {s.nebB, s.starDist}; f.misc.z = 1 - 0.7f * s.hush; f.misc.w = s.exposure;
     for (int i = 0; i < MAX_BODIES && i < (int)s.bodies.size(); i++) { Body& b = s.bodies[i]; f.bodyPos[i] = {b.pos, b.radius}; f.bodyA[i] = {lin(b.a), b.seed}; f.bodyB[i] = {lin(b.b), b.ring}; f.bodyC[i] = {lin(b.c), b.sea}; }
     mat4 view = viewDir(s.fwd, s.up), proj = perspective(s.fov, asp, 0.08f, space ? 60000.0f : 1600.0f); vp = proj * view; f.vp = vp; f.invVP = inverse(vp);
@@ -93,7 +93,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     gfx::Target glow = gfx::T_B0A; const vec4 at = vp.mul({s.sunDir, 0}); if (gPlat.rays && P && at.w > 0.05f && !s.underwater) {
         const float x = at.x / at.w * 0.5f + 0.5f, y = 0.5f - at.y / at.w * 0.5f, out = std::max(std::max(-x, x - 1), std::max(-y, y - 1)), k = (1 - smooth(-0.02f, 0.10f, out)) * smooth(-0.05f, 0.03f, sy) * (1 - s.storm) * air * std::min(1.0f, s.starGlow);
         if (k > 0.02f) { gfx::target(gfx::T_RA); u.a = {x, y, 1, 1}; u.b = {0, 0, 0, asp}; gfx::fullscreen(gfx::P_RAYS, u, gfx::T_SCENE, gfx::T_B0A, gfx::T_COUNT); gfx::target(gfx::T_RB); u.a = {x, y, 1 / 16.0f, 0}; u.b = {lerp(vec3(1), warm, 0.6f) * (0.55f * k), asp}; gfx::fullscreen(gfx::P_RAYS, u, gfx::T_RA, gfx::T_B0A, gfx::T_COUNT); glow = gfx::T_RB; } }
-    gfx::target(gPlat.smooth ? gfx::T_LDR : gfx::T_BACK); u.b = {s.hurtCol, s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, glow, gfx::T_B1A);
+    gfx::target(gPlat.smooth ? gfx::T_LDR : gfx::T_BACK); u.b = {s.hurtCol, gPlat.calm ? s.hurt * 0.45f : s.hurt}; gfx::fullscreen(gfx::P_FINAL, u, gfx::T_SCENE, glow, gfx::T_B1A);
     if (gPlat.smooth) post(gfx::P_SMOOTH, gfx::T_BACK, gfx::T_LDR, {1 / w, 1 / h, 0, 0});
     if (!ui.empty()) { u.a = {2 / gPlat.w(), 2 / gPlat.h(), 0, 0}; gfx::quadsTemp(gfx::P_UI, ui.data(), sizeof(UVert), (int)ui.size() / 4, u); }
     gfx::end();

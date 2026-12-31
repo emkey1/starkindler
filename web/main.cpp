@@ -37,6 +37,7 @@ OUT(renderScale) float renderScale() { return gPlat.renderScale; }
 OUT(start) void start() { gPlat.saveDir = "/save"; gPlat.web = true; appInit(); started = true; }
 OUT(frame) void frame(double dt) { appFrame(dt, gIn); gIn.endFrame(); }
 OUT(key) void key(int k, int down, int repeat) { if (k <= 0 || k >= K_COUNT) return; if (down && !repeat) gIn.pressed[k] = true; gIn.down[k] = down != 0; }
+OUT(pad) void pad(int on, int kind, int buttons, float lx, float ly, float rx, float ry, float lt, float rt) { Gamepad p; if (on) { p.on = true; p.kind = kind; p.buttons = (uint32_t)buttons; p.lx = lx; p.ly = -ly; p.rx = rx; p.ry = -ry; p.lt = lt; p.rt = rt; } gPlat.pad = p; }
 OUT(text) void text(int c) { if (c >= 32 && c < 127) gIn.text.push_back((char)c); }
 OUT(move) void move(float x, float y, float dx, float dy) { gIn.mx = x; gIn.my = y; gIn.dx += dx; gIn.dy += dy; }
 OUT(button) void button(int b, int down) { if (b < 0 || b > 2) return; if (down) { gIn.mdown[b] = gIn.mpressed[b] = true; } else { gIn.mdown[b] = false; gIn.mreleased[b] = true; } }

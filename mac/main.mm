@@ -13,6 +13,7 @@
 #include "gfx_metal.h"
 #include "../src/devlog.h"
 #include "update.h"
+#include "pad.h"
 
 Platform gPlat;
 static Input gIn;
@@ -198,7 +199,7 @@ int main(int, const char**) {
                 measure();
                 double t = now(), dt = t - last; last = t;
                 if (dt > 0.1) dt = 0.1;
-                appFrame(dt, gIn);
+                padPoll(); appFrame(dt, gIn);
                 gIn.endFrame();
                 if (!gPlat.focused) usleep(25000); // easy on the battery in the background
             }

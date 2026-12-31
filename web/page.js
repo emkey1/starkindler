@@ -125,6 +125,15 @@ async function main(wasm) {
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); const d = e.deltaMode ? -e.deltaY : Math.abs(e.deltaY) >= 80 ? -Math.sign(e.deltaY) : -e.deltaY * 0.05; ex.wheel(d); }, { passive: false });
   addEventListener("keydown", (e) => { const k = KEYS[e.code]; wake(); if (e.metaKey || $("saves").open) return; if (e.key.length === 1 && !e.repeat && !e.ctrlKey) ex.text(e.key.charCodeAt(0)); if (!k || k === 146 || k === 147) return; e.preventDefault(); ex.key(k, 1, e.repeat ? 1 : 0); }); // what a key writes counts even where its place is unknown: ? sits elsewhere on every keyboard
   addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) ex.key(k, 0, 0); if (want && !locked) grab(); }); let away = false; addEventListener("blur", () => { away = true; ex.focus(0); }); addEventListener("focus", () => { away = false; ex.focus(1); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { ex.focus(0); ex.keep(); store.last(saved, recent); } else ex.focus(document.hasFocus() ? 1 : 0); }); addEventListener("pagehide", () => { ex.keep(); store.last(saved, recent); }); ex.focus(1);
+  // a game controller. The page can only ask how it stands, once a frame; after the mouse moves, the mouse counts again
+  let padded = false, had = false; addEventListener("mousemove", () => { if (padded) { padded = false; canvas.style.cursor = ""; } });
+  function pads() {
+    let g = null; try { for (const q of navigator.getGamepads?.() ?? []) if (q?.connected && q.mapping === "standard") { g = q; break; } } catch {}
+    if (!g || $("saves").open) { if (had) ex.pad(0, 0, 0, 0, 0, 0, 0, 0, 0); had = false; return; } had = true;
+    const a = g.axes, b = g.buttons, v = (i) => b[i]?.value ?? 0; let bits = 0; [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15].forEach((from, to) => { if (b[from]?.pressed) bits |= 1 << to; });
+    if (!padded && (bits || v(6) > 0.4 || v(7) > 0.4 || a.some((x, i) => i < 4 && Math.abs(x) > 0.4))) { padded = true; canvas.style.cursor = "none"; wake(); }
+    ex.pad(1, /054c|dualsense|dualshock|playstation/i.test(g.id) ? 1 : 0, bits, a[0] || 0, a[1] || 0, a[2] || 0, a[3] || 0, v(6), v(7));
+  }
   // carrying a journey between here and the Mac: both versions use the same file
   let taking = "", called = "";
   function shelf(file, name) { ex.keep(); taking = file; called = ("Starkindler " + name).replace(/[^\w -]/g, "").trim(); $("which").textContent = name; $("tell").textContent = ""; $("out").disabled = !saved.has(file); if (!$("saves").open) $("saves").showModal(); }
@@ -143,9 +152,9 @@ async function main(wasm) {
   // and round we go
   const stats = { total: 0, frames: 0, cpu: 0, worst: 0, since: performance.now(), fps: 0, ms: 0, max: 0 }; let last = performance.now(); const turn = (now) => {
     if (dead) return; if (away && !$("saves").open && now - last < 60) return void requestAnimationFrame(turn); // easy on the battery while you are doing something else
-    const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; measure(); const t0 = performance.now(); try { ex.frame(dt); } catch (e) { dead = true; console.error(e); stop("The game ran into a problem and stopped.", String(e.message || e) + (said.length ? " · " + said.slice(-3).join(" · ") : "")); return; } if (ex.playing() & 1 && !away) played(dt); hum(); const t = performance.now() - t0; stats.total++; stats.frames++; stats.cpu += t; stats.worst = Math.max(stats.worst, dt * 1000);
+    const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; measure(); pads(); const t0 = performance.now(); try { ex.frame(dt); } catch (e) { dead = true; console.error(e); stop("The game ran into a problem and stopped.", String(e.message || e) + (said.length ? " · " + said.slice(-3).join(" · ") : "")); return; } if (ex.playing() & 1 && !away) played(dt); hum(); const t = performance.now() - t0; stats.total++; stats.frames++; stats.cpu += t; stats.worst = Math.max(stats.worst, dt * 1000);
     if (now - stats.since > 1000) { stats.fps = stats.frames * 1000 / (now - stats.since); stats.ms = stats.cpu / stats.frames; stats.max = stats.worst; stats.frames = stats.cpu = stats.worst = 0; stats.since = now; if (!$("fps").hidden) $("fps").textContent = `${stats.fps.toFixed(0)} frames a second, game ${stats.ms.toFixed(1)} ms, slowest ${stats.max.toFixed(0)} ms, ${cw}×${ch}, ${page.workers()} workers`; }
     if ($("share").hidden === (ex.playing() === 4)) $("share").hidden = !$("share").hidden; // on claude.ai the title screen carries the button that shares the page; anywhere else the tag stays empty
-    $("hint").hidden = !(want && !locked && now - asked > 400 && document.hasFocus()); requestAnimationFrame(turn); };
+    $("hint").hidden = !(want && !locked && !padded && now - asked > 400 && document.hasFocus()); requestAnimationFrame(turn); };
   if (params.has("fps")) $("fps").hidden = false; addEventListener("keydown", (e) => { if (e.code === "F3") { $("fps").hidden = !$("fps").hidden; } }); lib.hidden = true; if (window === window.top) canvas.focus(); window.starkindler = { ex, stats, page, saved, crew, gl, get locked() { return locked; } }; requestAnimationFrame(turn);
 }

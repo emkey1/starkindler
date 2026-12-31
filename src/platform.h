@@ -25,6 +25,10 @@ struct Input {
     void releaseAll() { for (bool& b : down) b = false; for (bool& b : mdown) b = false; }
 };
 
+// A game controller. Sticks go from -1 to 1, up and right are more; triggers from 0 to 1.
+// Buttons by bit: A B X Y, left and right shoulder, View, Menu, left and right stick pressed in, D-pad up, down, left, right.
+struct Gamepad { bool on = false; int kind = 0; float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0; uint32_t buttons = 0; }; // kind 1: PlayStation, whose buttons have other names
+
 struct Platform {
     int pxW = 1280, pxH = 800;  // drawable size in pixels
     float scale = 1;            // pixels per point
@@ -32,6 +36,8 @@ struct Platform {
     bool smooth = true;         // smooth the edges of blocks once the picture is finished
     bool rays = true;           // rays of the sun past whatever stands in front of it
     bool fineShadows = true;    // a second, sharper shadow picture of the ground close by, and a wider first one
+    bool calm = false;          // no shaking or swaying camera, and only faint flashes
+    Gamepad pad;
     bool captured = false, focused = true, quit = false;
     bool web = false;           // running in a browser page, which nobody quits from the inside
 #ifdef STARKINDLER_DEV

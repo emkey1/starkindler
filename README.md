@@ -45,7 +45,7 @@ Press **?** at any time for a guide to every key.
 | K | Log: what you finished, and what happened, newest first |
 | O | Your places: your houses, your own star bases and your Spires, how far each is, and a button that points you there |
 | H, L | Use a Medgel, helmet lamp |
-| Esc | Pause, settings, save. Picture settings has the view distance, the resolution, smooth edges, rays of the sun and sharp shadows |
+| Esc | Pause, save. Settings has the view distance, the resolution, smooth edges, rays of the sun, sharp shadows, a calm camera, and a page to change keys |
 | Cmd+Ctrl+F | Full screen |
 
 In the ship: mouse steers, W and S set the throttle, Shift boosts (pulse drive in space), Space and C move up and
@@ -347,6 +347,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 wiregame  # the wire game at star bases: one answer each, a prize paid once, and nothing left behind
     ./build/lin/sk 777 finds     # the sealed wreck, the Launch Pad at a waystation and the fountain in the square, played as you would
     ./build/lin/sk 777 effects   # pieces of broken blocks, creatures that fall, the dark patches under things, and the picture settings
+    ./build/lin/sk 777 controls  # changed keys, the game controller, the calm camera, and that the words follow
     ./build/lin/sk 777 windows   # seeing out of the windows of a house in a town, and not in
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
@@ -418,6 +419,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/saves.cpp` | Saving, loading, and opening a save from elsewhere |
 | `src/render.*`, `src/shaders.h` | Sky, sun, shadows, fog, bloom; shaders shared by Metal and OpenGL |
 | `src/ui.cpp` | HUD and every menu |
+| `src/controls.cpp` | Changed keys, game controllers, and the words that name them |
 | `src/audio.cpp` | Synthesised effects and the generative score |
 | `src/platform.h`, `src/gfx.h` | All the game asks of the system and of the graphics chip |
 | `src/gfx_gl.inc` | Drawing with OpenGL, shared by the browser version and the tests |
