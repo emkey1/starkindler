@@ -106,7 +106,8 @@ RayHit Game::deepAim(RayHit h) const { // all wires look alike, and one starts w
     for (ivec3 k : {ivec3{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}}) { const ivec3 q{h.p.x + k.x, h.p.y, h.p.z + k.z}; if (const uint8_t b = blockAt(q); !isGadget(b) || deepOwn(q)) continue; const float a = k.x > 0 ? 1 - x : k.x < 0 ? x : k.z > 0 ? 1 - z : z; if (a < best) { best = a; at = q; } } if (!(at == h.p)) { h.p = at; h.block = blockAt(at); } return h;
 }
 bool Game::deepSwap(ivec3& q) { // another part in hand, pointing at the wrong one that you put on a spot where one was missing: it comes out, and q is free for the new one
-    const uint8_t it = pl.inv[(size_t)pl.sel].item; if (!planet.ruin.s.here() || !isGadget(it)) return false; RayHit h = deepAim(world.raycast(eyePos(), look(), reach())); if (!h.hit || h.block == it || !isGadget(h.block)) return false; const ivec3 at{wrapi(h.p.x), h.p.y, wrapi(h.p.z)};
+    const uint8_t it = pl.inv[(size_t)pl.sel].item; if (!planet.ruin.s.here() || !isGadget(it)) return false; RayHit h = deepAim(world.raycast(eyePos(), look(), reach())); if (!h.hit || !isGadget(h.block)) return false; const ivec3 at{wrapi(h.p.x), h.p.y, wrapi(h.p.z)};
+    if (h.block == it) { Gadget* a = it == B_RELAY ? gadget(at) : nullptr; if (!a || a->dir == gadgetDir(it)) return false; } // the same again only turns a Relay round
     for (auto& w : planet.ruin.gaps) if (w.p == at && !deepOwn(at)) { if (it == B_GREAT || it == B_LIFT) return false; breakBlock(at, true); q = at; return !world.get(at.x, at.y, at.z); } return false;
 }
 std::string Game::deepGap() const { // pointing at a spot where a part is missing
