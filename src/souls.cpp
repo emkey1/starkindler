@@ -88,7 +88,7 @@ void Game::drawSoul(ModelBatch& b, const Soul& q, vec3 at, float sky, float far)
     if (planet.biome == TOXIC && s % 3 == 0) b.box(H, {-0.11f, 0.02f, -0.22f}, {0.11f, 0.14f, -0.15f}, {0.30f, 0.32f, 0.36f});
 }
 void Game::drawSouls(Scene& s) {
-    for (auto& q : souls) { if (q.in) continue; vec3 r(wrapd(q.p.x - s.cam.x), q.p.y - s.cam.y, wrapd(q.p.z - s.cam.z)); float l = length(r); if (l > (q.post && q.lot >= 0 ? 34 : 130)) continue; drawSoul(s.models, q, r, skyAt(q.p + vec3(0, 1.2f, 0)), l); }
+    for (auto& q : souls) { if (q.in) continue; vec3 r(wrapd(q.p.x - s.cam.x), q.p.y - s.cam.y, wrapd(q.p.z - s.cam.z)); float l = length(r); if (l > (q.post && q.lot >= 0 ? 34 : 130)) continue; { const float w = q.kind == SO_CHILD ? 0.40f : 0.52f; patch(s, q.p, q.yaw, w, w); } drawSoul(s.models, q, r, skyAt(q.p + vec3(0, 1.2f, 0)), l); }
 }
 
 // ---- what they say ---------------------------------------------------------------------------------------------------

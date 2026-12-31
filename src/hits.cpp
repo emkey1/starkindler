@@ -15,7 +15,7 @@ void Game::mendShip(float dt) { // slow in flight, quicker standing on the groun
 }
 void Game::bump(vec3 n, float closing, vec3 at, const char* why) { // n points from it to you; the harder you hit it, the more it costs
     knock += n * std::min(60.0f, std::max(4.0f, closing * 0.45f)); ship.speed *= closing > 14 ? 0.35f : 0.8f; if (closing < 14 || hullCd > 0) { if (closing > 6 && hullCd <= 0) { sfx(S_LAND, 0.4f, 1.5f); hullCd = 0.3f; } return; }
-    hullCd = 0.6f; ship.boost = false; ship.roll += dot(n, vec3(cosf(ship.yaw), 0, sinf(ship.yaw))) * 0.9f; burst(at, {1, 0.78f, 0.45f}, 40, 24, 0.7f, 0.35f, true); burst(at, {0.45f, 0.42f, 0.40f}, 18, 14, 1.2f, 0.6f, false, 0); sfx(S_BREAK, 1.0f, 0.55f);
+    hullCd = 0.6f; ship.boost = false; ship.roll += dot(n, vec3(cosf(ship.yaw), 0, sinf(ship.yaw))) * 0.9f; burst(at, {1, 0.78f, 0.45f}, 40, 24, 0.7f, 0.35f, true); burst(at, {0.45f, 0.42f, 0.40f}, 18, 14, 1.2f, 0.6f, false, 0); scatter(at, PAINTS[paint].hull, 7, 11, 0.42f, n * 4.0f, 0.6f); sfx(S_BREAK, 1.0f, 0.55f);
     float d = std::min(65.0f, (closing - 14) * 0.42f) * HULLS[hull].armour * (foes == 2 ? 1.0f : 0.7f); tip(TIP_HULL, "Your hull", "Running into things hurts your ship, and the faster you go the worse it is. The hull mends itself slowly, and at once when you dock. At zero, a tug takes you to the nearest base."); hurtShip(d, why);
 }
 
@@ -84,7 +84,7 @@ float Game::roadAhead(float far, const char** what) const { // how far to the fi
 
 // ---- the ground --------------------------------------------------------------------------------------------------------------------------
 void Game::hitGround(float depth) { // the autopilot carries you over hills; clipping a cliff or a treetop at speed is another matter
-    float v = ship.speed; if (depth < 1.8f || v < 45 || hullCd > 0) return; hullCd = 0.8f; float d = std::min(45.0f, (v - 30) * 0.36f) * HULLS[hull].armour * (foes == 2 ? 1.0f : 0.7f); burst(ship.pos - vec3(0, 1, 0), planet.pal.sub, 26, 9, 0.9f, 0.25f, false, 6); burst(ship.pos, {1, 0.78f, 0.45f}, 18, 10, 0.5f, 0.14f, true); sfx(S_BREAK, 0.9f, 0.6f); ship.speed *= 0.6f; ship.boost = false; hurtShip(d, "You clipped the ground.");
+    float v = ship.speed; if (depth < 1.8f || v < 45 || hullCd > 0) return; hullCd = 0.8f; float d = std::min(45.0f, (v - 30) * 0.36f) * HULLS[hull].armour * (foes == 2 ? 1.0f : 0.7f); burst(ship.pos - vec3(0, 1, 0), planet.pal.sub, 26, 9, 0.9f, 0.25f, false, 6); scatter(ship.pos + vec3(0, 0.6f, 0), planet.pal.sub, 10, 7, 0.24f, vec3(0, 3, 0), 1.2f); burst(ship.pos, {1, 0.78f, 0.45f}, 18, 10, 0.5f, 0.14f, true); sfx(S_BREAK, 0.9f, 0.6f); ship.speed *= 0.6f; ship.boost = false; hurtShip(d, "You clipped the ground.");
 }
 
 // ---- telling you about it -------------------------------------------------------------------------------------------------------------------

@@ -79,6 +79,7 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     gfx::fullscreen(gfx::P_SKY, u, gfx::T_COUNT, gfx::T_COUNT, gfx::T_COUNT);
     for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nDeep + vis[i].c->nCut + vis[i].c->nCutDeep, vis[i].c->nWater, u); }
     for (auto& m : s.models.d) if (m.ghost && m.count) gfx::quadsTemp(gfx::P_GHOST, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
+    if (!s.shade.empty()) { u.a = {1, 1, 0, 0}; gfx::quadsTemp(gfx::P_PALPHA, s.shade.data(), sizeof(PVert), (int)s.shade.size() / 4, u); }
     if (!s.palpha.empty()) { u.a = {0, 1, 0, 0}; gfx::quadsTemp(gfx::P_PALPHA, s.palpha.data(), sizeof(PVert), (int)s.palpha.size() / 4, u); }
     if (!s.padd.empty()) { u.a = {1, 3, 0, 0}; gfx::quadsTemp(gfx::P_PADD, s.padd.data(), sizeof(PVert), (int)s.padd.size() / 4, u); }
     float w = (float)gPlat.pxW, h = (float)gPlat.pxH; auto post = [&](gfx::Pipe p, gfx::Target dst, gfx::Target src, vec4 a) { gfx::target(dst); u.a = a; gfx::fullscreen(p, u, src, gfx::T_COUNT, gfx::T_COUNT); };

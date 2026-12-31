@@ -28,6 +28,7 @@ struct Raid { bool active = false; int outpost = -1; float eta = 0; float streng
 enum MobKind { M_FAUNA, M_CRAWLER, M_WISP, M_BRUTE };
 struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false, hunt = false, pet = false; int stuck = 0; };
 struct Part { vec3 p, v; vec3 c; float life, max, size, grav; bool add; };
+struct Chip { vec3 p, v, c, turn, spin; float life = 3, size = 0.1f; int of = 0; bool rest = false, flat = false; }; constexpr int CHIP_MAX = 200; struct Fallen { Mob m; float t = 0, side = 1; }; // see debris.cpp
 struct Beam { vec3 a, b; vec3 c; float life, w; };
 struct Toast { std::string s; vec3 c; float t, life = 5; };
 struct Marker { vec3 p; std::string s; vec3 c; float t; };
@@ -114,6 +115,7 @@ public:
     std::unordered_map<uint32_t, Edits> saved; // per planet seed
     std::unordered_map<uint32_t, float> discovered; // hashed ids
     struct Log { std::string cat, name, text; }; std::vector<Log> codex;
+    std::vector<Chip> chips; std::vector<Fallen> fallen; void scatter(vec3 at, vec3 c, int n, float sp, float size, vec3 push = vec3(0), float spread = 0.25f); void scatterBlock(ivec3 q, uint8_t b); void stepChips(float dt); void drawChips(Scene& s); void fallDown(const Mob& m); void stepFallen2(float dt); void drawFallen(Scene& s); void patch(Scene& s, vec3 at, float yaw, float rx, float rz, float reach = 3); void sweep() { mobs.clear(); beams.clear(); parts.clear(); chips.clear(); fallen.clear(); } /* on the way to somewhere else */
     std::vector<Mob> mobs; std::vector<Part> parts; std::vector<Beam> beams; std::vector<Toast> toasts; std::vector<Marker> markers; float scanT = 0; vec3 scanPos; int won = 0; float sens = 1, volume = 0.8f, music = 0.8f; // volume is everything but the music
     int stat[8] = {}; // 0 blocks mined 1 placed 2 kills 3 discoveries 4 stars lit 5 launches 6 jumps 7 crafted
     int consolePost = -1, mapSel = -1, craftCat = 0; Slot held; float shake = 0, spawnT = 0; int questDone = 0; float firstRaid = -1; bool everLit = false; int boardedPlanet = -1; vec3 camPos, camFwd{0, 0, -1}, camUp{0, 1, 0}; bool muteHints = false; std::string endText; float endT = 0; int gameSpeed = 1;

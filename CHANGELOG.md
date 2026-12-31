@@ -6,6 +6,13 @@ Smooth edges
 - The edges of blocks no longer look like stairs, and shimmer less when you move. Words and menus stay as sharp as they were.
 - Esc has a new page, Picture settings. Smooth edges is there, with View distance and Resolution, and you see each change at once.
 
+Things that fall over and fall apart
+- A broken block leaves small pieces in its own colours. They fly, spin, bounce off the ground and off walls, come to rest and shrink
+  away after a few seconds. The crater of a star shard, a cracked asteroid, a hit on your ship and what a raid breaks leave them too.
+- A creature or a Shade that is beaten tips over and then breaks into pieces. What it leaves you is yours at once, as before.
+- Creatures, people and ships have a soft dark patch on the ground under them, so that they no longer seem to float at night, in caves
+  and in the shade. It fades as they rise.
+
 ## 1.10.3 (not released yet)
 
 The first age of the trade war gives in too, if it drags on
