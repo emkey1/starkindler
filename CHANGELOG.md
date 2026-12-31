@@ -47,11 +47,13 @@ Deep Ruins
 - With another part in hand, a right-click on the wrong one that you put in a gap takes it out and puts the new one there.
 
 The Relay explains itself
-- Press E on a Relay and a panel lists all nine things it can do, in words, with the one it is set to marked. Click one, or press 1 to 9.
-- The same panel shows its four sides as seen from above: where light comes in, where it goes out, and what is lit right now. Click a
-  side to send the light out there, without taking the Relay up.
-- The block shows it too. Green squares are where light comes in, the amber arrow is where it goes out, and each is bright only while
-  there is light in it. The arrow fills up while a Relay waits. Nine small dots show which of the nine it is set to.
+- Press E on a Relay and a panel asks two things: what it should do, and where its light should go. The five things it can do each have a
+  sign and one short line, and the one it is set to is marked NOW. Wait has a button for each time. Keys 1 to 5 work too.
+- Beside them is a small picture of the real circuit round it: the button, door or lamp at the end of each wire, with arrows the way the
+  light runs. It is turned the way you look, so what is ahead of you is at the top. Click a side to send the light there.
+- The block shows it too. Green squares are where light comes in, the arrow is where it goes out, and each is bright only while there is
+  light in it. The arrow fills up while a Relay waits. Behind the arrow is the same sign as in the panel.
+- Relays, Pushers, Launch Pads and belts now say "straight ahead", "towards you" or "to your left" in place of north, south, east and west.
 
 Research is easier to find
 - Click something in the Craft list that needs research, such as a Pusher, and you go straight to it on the Research page. The page marks

@@ -173,7 +173,7 @@ doing and what it still needs, and press E to change how it is set.
 | --- | --- |
 | Lever, Button, Floor Plate | On until you switch it off, for one second, or while somebody stands on it |
 | Sensor | On at night, near Shades, people or animals, or when the star is in danger |
-| Relay | Takes light in from the back and sides, and gives it out in front: either, both, not, flip, or wait 1 to 30 seconds. E opens a panel with every setting in words, where you also turn it |
+| Relay | Takes light in from the back and sides, and gives it out in front: either, both, not, flip, or wait 1 to 30 seconds. E opens a panel with every setting in words and a picture of what is joined to it, where you also choose which side the light goes out |
 | Pusher | Pushes up to eight blocks one step, and pulls the nearest one back |
 | Lift | Goes up 3 to 24 blocks and carries you. Side by side, up to five by five, they make one platform |
 | Launch Pad | Throws you 8 or 16 blocks up, or 12, 24 or 40 along. You land softly |
