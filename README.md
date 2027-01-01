@@ -65,9 +65,10 @@ or below). A callout says it in words: "Brute, 7 m, behind you". A Shade can onl
 clear line, and Wisps flash before they fire. On Gentle there are no Brutes for the first 25 minutes outside raids, and
 nothing hunts you while a menu is open.
 
-**There are three ways to start**, on the title screen. A **Journey** begins with a crash and nothing in your pockets. The **Trade
+**There are four ways to start**, on the title screen. A **Journey** begins with a crash and nothing in your pockets. The **Trade
 war** begins after the Heart is lit, with a ship and a little money. In **Creative** everything is free, nothing hurts, and
-double-tapping Space flies.
+double-tapping Space flies. The **Lab** is Creative on a wide, level floor for building circuits, with every gadget in your pack and
+three small circuits that work. P pauses the light, G moves it one step and R slows it down, there and in Creative.
 
 **The dark spreads at the speed you choose**: Off, Slow, Normal or Fast, on the title screen or in the pause menu.
 
@@ -337,6 +338,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 leave     # 120 launches and 48 landings at bases of every size: nobody is in your way
     ./build/lin/sk 777 gadgets   # wires, switches, Pushers, Lifts, Launch Pads, and what Shades do to them
     ./build/lin/sk 777 readings  # Sensors that read a Store, a battery and a belt, the Number Display, and the panels of both
+    ./build/lin/sk 777 lab       # the Lab: its floor, its examples, Pause, Step and Slow, and coming back to it
     ./build/lin/sk 777 reels     # every scene, and when each of them plays
     ./build/lin/sk 777 log       # how long messages stay, what goes into the log, and that a save keeps it
     ./build/lin/sk 777 places    # your houses, bases and Spires listed from anywhere, and every button that takes you to one
@@ -402,6 +404,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/factory.cpp` | Belts, Harvesters, Loaders and the Press |
 | `src/holdings.cpp` | Your places: what is yours, where it is and how to get there |
 | `src/readings.cpp` | What a Sensor reads of a factory, the Number Display, and the panels of both |
+| `src/lab.cpp` | The Lab, its three examples, and Pause, Step and Slow |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
 | `src/wiregame.cpp` | The wire game in the bay of every star base |
 | `src/finds.cpp` | Things to come across: a sealed wreck, a Launch Pad at a waystation, the fountain of a town |

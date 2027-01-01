@@ -42,7 +42,7 @@ struct Player {
 enum ShipMode { SH_PARKED, SH_FLY, SH_SPACE };
 struct Ship { int sys = 0, planet = 0; vec3 pos; float yaw = 0, pitch = 0, roll = 0, throttle = 0, speed = 0; vec3 vel; bool boost = false; int landing = 0; float gear = 1; bool ok = false; float lift = 0; };
 enum Screen { UI_NONE, UI_TITLE, UI_PAUSE, UI_INV, UI_TECH, UI_MAP, UI_CODEX, UI_CONSOLE, UI_END, UI_HELP, UI_VAULT, UI_INTRO, UI_WORLD, UI_TRADE, UI_SHIP, UI_CREW, UI_JOURNEYS, UI_UPDATE, UI_EXCHANGE, UI_HOUSES, UI_WORKS, UI_TALK, UI_TOWN, UI_LOG, UI_PICK, UI_HOLDINGS, UI_DEEP, UI_SETTINGS, UI_KEYS, UI_RELAY, UI_SENSOR, UI_NUMBER };
-constexpr int KEY_N = 20; // things to do that can go on another key
+constexpr int KEY_N = 23; // things to do that can go on another key
 enum ShipMod { MOD_BURN, MOD_LASER, MOD_SCOOP, MOD_RANGE, MOD_PODS, MOD_N }; constexpr int POD_MAX = 3; /* Cargo Pods come in rows */
 extern const char* MOD_NAME[MOD_N]; extern const char* MOD_TEXT[MOD_N]; extern const int MOD_COST[MOD_N]; extern const Ingr MOD_ALSO[MOD_N];
 constexpr int PAINT_N = 6; struct Paint { const char* name; vec3 hull, trim, glass; }; extern const Paint PAINTS[PAINT_N + 1]; /* the last one is won, not bought */
@@ -100,7 +100,7 @@ public:
     // lifecycle
     void newGame(uint32_t seed); bool save(); bool loadSave(); bool hasSave() { return latest() > 0; }
     // journeys: several can be under way at once, each in a file of its own; see saves.cpp
-    struct About { bool there = false, whole = false, creative = false; int64_t when = 0; float played = 0; int lit = 0, dark = 0, lumen = 0; std::string world, star; }; // what the list says about one, without loading it
+    struct About { bool there = false, whole = false, creative = false, lab = false; int64_t when = 0; float played = 0; int lit = 0, dark = 0, lumen = 0; std::string world, star; }; // what the list says about one, without loading it
     static constexpr int SLOTS = 6; int journey = 1, dropped = 0; std::array<About, SLOTS + 1> shelf; bool shelfOld = true; static std::string placeOf(int i); void lookAtShelf(); int latest(); int freeSlot(); bool dropSlot(int i); bool undropSlot(); int undoRow(); std::string aboutText(int i, bool all), aboutName(int i); std::string whenText(int64_t when) const;
     enum { NOT_A_SAVE, OPENED, NO_ROOM }; int bringIn(const uint8_t* d, size_t n); // the page knows the answers by number
     std::string tipT, tipB; struct Need { uint8_t item; int n, have; std::string head; }; std::vector<Need> tipIn; /* what it takes */ vec4 tipBy; /* the row it is about, for a card that stands beside the list */ vec4 tipCard; /* where the last one was drawn */ std::string madeOf(uint8_t item) const; void placeHint(); std::string postSays;
@@ -204,6 +204,8 @@ public:
     void setAge(int age); int ageHave(int kind) const; bool twist(int age) const { return era.age == age || (era.age > 6 && (era.age - 2) % 5 + 2 == age); } std::string ageName(int age) const, ageGoal() const, ageShort() const, ageStory() const, ageChange() const; void checkAge(); void uiWorks(); void warTabs(float x, float y, float w); void uiNow(float x, float y, float w, float h); void uiStanding(float x, float y, float w, float h); void uiHouses(); std::string shares(const Market& m) const; void uiMapTrade(int k, float x, float y, float sw, float ph); vec2 haulerPos(const Hauler& q, vec2& dir) const; void goodIcon(int g, float x, float y, float s, float a = 1); void shareBar(int s, float x, float y, float w, float h);
     // creative mode: everything is free, nothing hurts, double-tap Space to fly
     bool creative = false, creativeNext = false, flying = false; float tapT = 9;
+    // the Lab, and Pause, Step and Slow for circuits: lab.cpp
+    bool lab = false, labNext = false, labNight = false, gadStop = false, gadSlow = false; int gadStep = 0; ivec3 labAt; /* the corner of its floor */ bool labHere() const, circuitsHere() const; void layLab(), labPack(), labStand(), circuitKeys(Input& in), uiCircuits(), uiLabSigns(); int putExamples(bool tell); float gadgetTime(float dt); Quest labQuest() const;
 
     // inventory
     int count(uint8_t item) const; bool give(uint8_t item, int n, bool toast = true); bool take(uint8_t item, int n); bool canCraft(const Recipe& r) const; int owned(uint8_t item) const; /* in your pack, in your hand or in the Vault, however far away that is */ bool questOver(const Recipe& r) const { return r.out == I_HEART && !stars.empty() && stars[0].lit; } /* nobody needs one any more, so the list leaves it out */ bool knows(const Recipe& r) const { return r.tech < 0 || creative || (r.tech == KNOWN_IN_TOWNS ? discovered.count(0xE9000001u) > 0 : r.tech == KNOWN_BELOW ? discovered.count(0xEE000000u + r.out) > 0 : (bool)tech[(size_t)r.tech]); } bool craft(int recipe, int times = 1); int have(uint8_t item) const; // backpack + vault when linked

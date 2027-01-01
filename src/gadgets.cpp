@@ -158,8 +158,8 @@ void Game::tickGadgets() { // a tenth of a second
     if (!gadFresh) indexGadgets(); tickFactory(); shadesAtGadgets();
 }
 void Game::stepGadgets(float dt) {
-    flung = std::max(0.0f, flung - dt); if (rigFor != planet.seed) arriveGadgets(); if (rigs[planet.seed].g.empty()) { if (!gadAt.empty()) indexGadgets(); gadT = 0; if (!rigs[planet.seed].off.empty()) tickGadgets(); return; }
-    for (gadT += dt; gadT >= 0.1f; gadT -= 0.1f) tickGadgets(); for (auto& a : rigs[planet.seed].g) if (a.b == B_PUSHER) a.move = approach(a.move, a.on ? 1.0f : 0.0f, dt * 9); else if (isGreat(a.b)) a.move = approach(a.move, a.b == B_GREAT_O ? 1.0f : 0.0f, dt * 2.5f); if (!gadFresh) indexGadgets(); stepLifts(dt); stepPads(dt); rideBelts(dt);
+    flung = std::max(0.0f, flung - dt); const float real = dt; dt = gadgetTime(dt); if (rigFor != planet.seed) arriveGadgets(); if (rigs[planet.seed].g.empty()) { if (!gadAt.empty()) indexGadgets(); gadT = 0; if (!rigs[planet.seed].off.empty()) tickGadgets(); return; }
+    for (gadT += dt; gadT >= 0.1f; gadT -= 0.1f) tickGadgets(); for (auto& a : rigs[planet.seed].g) if (a.b == B_PUSHER) a.move = approach(a.move, a.on ? 1.0f : 0.0f, real * 9); else if (isGreat(a.b)) a.move = approach(a.move, a.b == B_GREAT_O ? 1.0f : 0.0f, real * 2.5f); if (!gadFresh) indexGadgets(); if (dt <= 0) return; stepLifts(dt); stepPads(dt); rideBelts(dt);
 }
 
 // ---- Shades ----------------------------------------------------------------------------------------------------------------------

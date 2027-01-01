@@ -9,7 +9,7 @@ enum { AT_XZ, AT_Y, WRECK_OPEN, PAD_SET, PAD_USED, FOUNTAIN }; static uint32_t f
 static ivec3 turned(ivec3 at, int way, int x, int y, int z) { const int X = way == 0 ? x : way == 1 ? -z : way == 2 ? -x : z, Z = way == 0 ? z : way == 1 ? x : way == 2 ? -z : -x; return {wrapi(at.x + X), at.y + y, wrapi(at.z + Z)}; } // way 0: the door looks to +z
 constexpr int WX0 = -6, WX1 = 7, WZ0 = -9, WZ1 = 5; static const ivec3 LEVER_AT{1, 1, -7}; // the ground it takes
 
-bool Game::firstWorld() const { return curSys == 1 && curPlanet == 0 && !inSpace && !docked() && !tryTown && !tryOut; }
+bool Game::firstWorld() const { return curSys == 1 && curPlanet == 0 && !inSpace && !docked() && !tryTown && !tryOut && !lab; }
 bool Game::wreckSite(ivec3& at, int& way) const { // whether there is one here, and where
     if (!firstWorld()) return false; auto a = discovered.find(findKey(planet.seed, AT_XZ)), b = discovered.find(findKey(planet.seed, AT_Y)); if (a == discovered.end() || b == discovered.end()) return false;
     const int xz = (int)a->second, y = (int)b->second; at = {xz % WSIZE, y / 4, xz / WSIZE % WSIZE}; way = y & 3; return xz >= 0 && at.y > 0 && at.y < WH - 8;

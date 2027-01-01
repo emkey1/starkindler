@@ -728,6 +728,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 #include "gadgets.inc"
 #include "factory.inc"
 #include "readings.inc"
+#include "lab.inc"
 #include "reels.inc"
 #include "market.inc"
 #include "quest.inc"
@@ -924,6 +925,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "title") return titleshot();
     if (c > 2 && std::string(v[2]) == "creative") return creativetest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "load") return loadtest();
+    if (c > 2 && std::string(v[2]) == "lab") return labtest((uint32_t)atoi(v[1]), c > 3);
     if (c > 2 && std::string(v[2]) == "readings") return readingstest((uint32_t)atoi(v[1]), c > 3);
     if (c > 2 && std::string(v[2]) == "gadgets") return gadgettest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "factory") return factorytest((uint32_t)atoi(v[1])); if (c > 2 && std::string(v[2]) == "factoryshots") return factoryshots((uint32_t)atoi(v[1]));

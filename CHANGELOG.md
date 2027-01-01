@@ -2,6 +2,15 @@
 
 ## 1.12.0 (not released yet)
 
+The Lab
+- A fourth way to start, beside Journey, Trade war and Creative: a wide, level floor for building circuits. Everything is free, every
+  gadget is in your pack, no rain falls and no star goes dark.
+- Three small circuits stand there and work, each under its name: a lamp that needs both levers, a clock that counts, and a memory that
+  counts to 7. Use them, copy them or take them apart. Esc puts them back.
+- Press P to pause everything the light sets going, G to move it one step, R to slow it down. The corner of the screen says which it is.
+  They work in Creative too, near any gadget.
+- Esc also takes you back to the floor, turns day into night to try a Sensor, and fills your pack again.
+
 Sensors that read your factory
 - A Sensor can now light up when your Store holds 16, 32 or 48 crates or is full, when the nearest Ember Battery runs low (under 5, 10,
   25 or 50 Ember), or while something passes on the belt beside it: anything, or one kind that you pick.
