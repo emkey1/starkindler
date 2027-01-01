@@ -8,6 +8,12 @@ Saving while your ship takes off or lands
 - A journey that was already saved that way mends itself when you open it. In a base the ship is back on its pad, and on a planet it is
   set down on the ground.
 
+Cities under a star that goes dark
+- When a star goes dark its base closes at once, but the people of its cities take a few minutes to leave, and the game did not say so. Now
+  it does: on the card when you fly in, on the city's marker, at the town hall, and in what people tell you.
+- When the star is lit again, the same places say that people are coming back.
+- They come back sooner, too: every house is mended and lived in about four minutes after the star is lit. It used to take ten.
+
 ## 1.12.0
 
 The Lab

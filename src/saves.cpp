@@ -80,7 +80,7 @@ bool Game::save() {
 }
 bool Game::loadSave() {
     Rd r{fopen(placeOf(journey).c_str(), "rb")}; if (!r.f) return false; { uint32_t m = 0; io(r, m); if (m != SAVE_MARK) { fclose(r.f); toast("That is not a Starkindler save.", {1, 0.5f, 0.4f}); return false; } rewind(r.f); }
-    tryOut = false; world.unload(); sweep(); parts.clear(); beams.clear(); toasts.clear(); markers.clear(); raid = Raid(); serialize(r); bool good = r.ok; clearExtras(); places.clear(); placeT = 0; tut = TUT_N; tips = 0; // a save from an older version simply stops sooner
+    tryOut = false; world.unload(); sweep(); parts.clear(); beams.clear(); toasts.clear(); markers.clear(); raid = Raid(); serialize(r); bool good = r.ok; clearExtras(); places.clear(); placeT = 0; movesTold = 0; tut = TUT_N; tips = 0; // a save from an older version simply stops sooner
     auto next = [&](uint32_t a, uint32_t b = 0) { uint32_t t = 0; if (r.ok) io(r, t); if (r.ok && t != a && t != b) r.ok = false; return r.ok ? t : 0; };
     if (next(T_TUTORIAL)) { io(r, tut); io(r, tips); if (!r.ok) { tut = TUT_N; tips = 0; } }
     if (next(T_EXTRAS)) { extrasIO(r); if (!r.ok) clearExtras(); }
