@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0 (not released yet)
+
+Sensors that read your factory
+- A Sensor can now light up when your Store holds 16, 32 or 48 crates or is full, when the nearest Ember Battery runs low (under 5, 10,
+  25 or 50 Ember), or while something passes on the belt beside it: anything, or one kind that you pick.
+- Press E on a Sensor to see every choice at once, each with a picture and a few words. It says whether it is lit, what it reads now, and
+  what is missing if it cannot read anything. Before, each E changed it to the next one.
+- A Sensor beside a belt gives one flash for each thing that passes, and with a Relay set to Not it can sort two kinds onto two belts.
+
+Number Display
+- A new block under Gadgets that shows a number on all four sides, up to 9999. It counts flashes of light, or shows the crates in your
+  Store or the Ember in the nearest battery. Press E to choose, or to set the count back to 0. It needs no power.
+
 ## 1.11.0
 
 Smooth edges

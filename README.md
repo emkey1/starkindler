@@ -172,7 +172,8 @@ doing and what it still needs, and press E to change how it is set.
 | Part | What it does |
 | --- | --- |
 | Lever, Button, Floor Plate | On until you switch it off, for one second, or while somebody stands on it |
-| Sensor | On at night, near Shades, people or animals, or when the star is in danger |
+| Sensor | On at night, near Shades, people or animals, or when the star is in danger. Near a factory: once the Store holds 16, 32, 48 or 64 crates, when the nearest battery is low, or while something passes on the belt beside it, of any kind or one. E shows every choice |
+| Number Display | Shows a number on all four sides: how often light came in, the crates in the Store, or the Ember in the nearest battery |
 | Relay | Takes light in from the back and sides, and gives it out in front: either, both, not, flip, or wait 1 to 30 seconds. E opens a panel with every setting in words and a picture of what is joined to it, where you also choose which side the light goes out |
 | Pusher | Pushes up to eight blocks one step, and pulls the nearest one back |
 | Lift | Goes up 3 to 24 blocks and carries you. Side by side, up to five by five, they make one platform |
@@ -335,6 +336,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 dock      # docking, launching and shuttles through the real frame path
     ./build/lin/sk 777 leave     # 120 launches and 48 landings at bases of every size: nobody is in your way
     ./build/lin/sk 777 gadgets   # wires, switches, Pushers, Lifts, Launch Pads, and what Shades do to them
+    ./build/lin/sk 777 readings  # Sensors that read a Store, a battery and a belt, the Number Display, and the panels of both
     ./build/lin/sk 777 reels     # every scene, and when each of them plays
     ./build/lin/sk 777 log       # how long messages stay, what goes into the log, and that a save keeps it
     ./build/lin/sk 777 places    # your houses, bases and Spires listed from anywhere, and every button that takes you to one
@@ -399,6 +401,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/game.*` | Rules: player, ship, creatures, outposts, galaxy, the Hush, goals |
 | `src/factory.cpp` | Belts, Harvesters, Loaders and the Press |
 | `src/holdings.cpp` | Your places: what is yours, where it is and how to get there |
+| `src/readings.cpp` | What a Sensor reads of a factory, the Number Display, and the panels of both |
 | `src/gadgets.cpp` | Lightwire, switches, Sensors, Relays, Pushers, Lifts, Launch Pads, batteries and Ward Lamps |
 | `src/wiregame.cpp` | The wire game in the bay of every star base |
 | `src/finds.cpp` | Things to come across: a sealed wreck, a Launch Pad at a waystation, the fountain of a town |

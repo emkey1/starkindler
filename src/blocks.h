@@ -20,6 +20,7 @@ enum Block : uint8_t {
     B_LATER = 128, B_WIRE = B_LATER, B_WIREPLATE, B_LEVER, B_BUTTON, B_FPLATE, B_SENSOR, B_RELAY, B_PUSHER, B_PUSHARM, B_LIFT, B_PAD, B_BATTERY, B_WARD, B_WARD_ON, B_SHADEPLATE, // gadgets, added in 1.8: see gadgets.cpp
     B_BELT, B_HARVESTER, B_LOADER, B_PRESS, B_STORE, // factories, added in 1.9: see factory.cpp
     B_DEEPWALL, B_DEEPSLAB, B_DEEPRUNE, B_GREAT, B_GREATPART, B_GREAT_O, B_GREATPART_O, // the Deep Ruins, and the Great Door that one of them teaches, added in 1.10: see ruins.cpp
+    B_NUMBER, // the Number Display, added in 1.12: see readings.cpp
     B_END
 };
 inline bool isBlock(uint8_t b) { return b < B_COUNT || (b >= B_LATER && b < B_END); }
@@ -57,7 +58,7 @@ inline bool isLamp(uint8_t b) { return b == B_LAMP || (b >= B_LAMP_B && b <= B_L
 constexpr uint8_t NIGHTGLOW = 10; // a block that gives off this much shines only after dark, like a window: see the shaders
 inline bool isWorks(uint8_t b) { return b >= B_BELT && b <= B_STORE; } // the parts of a factory, which are gadgets too
 inline bool isGreat(uint8_t b) { return b >= B_GREAT && b <= B_GREATPART_O; } // a Great Door: the block in the middle of its foot, which has the entry, and the eight around it
-inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b) || isGreat(b); } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
+inline bool isGadget(uint8_t b) { return (b >= B_WIRE && b <= B_WARD_ON) || isWorks(b) || isGreat(b) || b == B_NUMBER; } // has an entry of its own in the list of the world it stands on: which way it points, how it is set
 inline bool isThin(uint8_t b) { return b == B_WIRE || b == B_LEVER || b == B_BUTTON || b == B_FPLATE || b == B_PAD || b == B_BELT || b == B_GREAT_O; } // you walk through these, and can still point at them
 inline bool shadeProof(uint8_t b) { return b == B_SHADEPLATE || b == B_WIREPLATE || isGreat(b); }
 inline bool isUsable(uint8_t b) { return (isGadget(b) && b != B_WIRE && b != B_WIREPLATE && b != B_PUSHARM) || isMachine(b) || b == B_CACHE || b == B_GLYPH || b == B_DEADSPIRE || b == B_MONOLITH || isDoor(b) || b == B_BUNK || b == B_TRADER || b == B_BAY || b == B_DEEPRUNE; }
