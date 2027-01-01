@@ -47,7 +47,8 @@ int Game::quote(int s, int g, int n, bool buy, int back) const { // for that man
 float Game::each(int s, int g, int n, bool buy) const { return n > 0 ? (float)quote(s, g, n, buy) / (float)n : buy ? ask(s, g) : pays(s, g); } // what a crate comes to in a deal of that size. This is the number to show people: the first crate alone tells them nothing
 
 // ---- your hold ------------------------------------------------------------------------------------------------------------------------------
-int Game::holdOf(int kind) const { auto i = discovered.find(0xE4000000u + MOD_PODS); int n = HULLS[kind].crates, pods = i == discovered.end() ? 0 : clampi((int)i->second, 1, POD_MAX); return (n + n * pods / 2) * (100 + 8 * era.perk[PK_PACK]) / 100; }
+int Game::podRows() const { auto i = discovered.find(0xE4000000u + MOD_PODS); return i == discovered.end() ? 0 : clampi((int)i->second, 1, POD_MAX); }
+int Game::holdOf(int kind, int pods) const { int n = HULLS[kind].crates; if (pods < 0) pods = podRows(); return (n + n * pods / 2) * (100 + 8 * era.perk[PK_PACK]) / 100; }
 int Game::holdMax() const { return holdOf(hull); }
 int Game::holdUsed() const { int n = 0; for (int k : hold) n += k; return n; }
 std::string Game::moneyText(int v) const { std::string t = std::to_string(abs(v)); for (int i = (int)t.size() - 3; i > 0; i -= 3) t.insert((size_t)i, ","); return (v < 0 ? "-" : "") + t; }

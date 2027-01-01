@@ -13,6 +13,11 @@ Number Display
 - A new block under Gadgets that shows a number on all four sides, up to 9999. It counts flashes of light, or shows the crates in your
   Store or the Ember in the nearest battery. Press E to choose, or to set the count back to 0. It needs no power.
 
+Cargo Pods say what they do
+- Cargo Pods have always come with you to every ship, but the shipwright hardly said so. The Ships page now shows what each ship holds
+  without pods and how much your pods add, and a new ship tells you its real hold when you buy it.
+- Before you buy a row of pods, the shipwright says what your ship would hold with it. Fittings you own say "Fitted to every ship".
+
 ## 1.11.0
 
 Smooth edges
