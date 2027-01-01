@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.12.0 (not released yet)
+## 1.12.0
 
 The Lab
 - A fourth way to start, beside Journey, Trade war and Creative: a wide, level floor for building circuits. Everything is free, every
