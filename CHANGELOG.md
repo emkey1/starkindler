@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.1 (not released yet)
+
+Saving while your ship takes off or lands
+- A journey saved while your ship was taking off from a space base, or coming down on a planet, opened with the ship hanging in the air
+  and you underneath. Now it goes on where it was: the takeoff carries on, and the landing lands.
+- A journey that was already saved that way mends itself when you open it. In a base the ship is back on its pad, and on a planet it is
+  set down on the ground.
+
 ## 1.12.0
 
 The Lab
