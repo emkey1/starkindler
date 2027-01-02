@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.0 (not released yet)
+
+Nothing pops up in the distance any more
+- Land far away is the real land now: every hill, tree, tower, town and floating island stands out there from the start, all the way to
+  the horizon, drawn in rougher blocks the further off it is. Before, only bare hills were there until you came close.
+- As you walk or fly, rough land turns into detailed land bit by bit, instead of a whole piece at a time.
+- What you build and dig shows from far away too.
+- Creatures, people, turrets and machines can be seen from further off, and fade in and out instead of switching on and off.
+  Animals no longer arrive out of nothing in front of you: they come from far away, or from where you are not looking.
+- View distance still sets how far the detailed land goes, so a slower computer can keep it short and lose less than before.
+
 ## 1.13.0
 
 Ray tracing, if you want it

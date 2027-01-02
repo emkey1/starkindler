@@ -17,3 +17,31 @@ static int farwalk(int c, char** v) {
 #endif
     printf("world %d: %ld places jumped in %d steps, the worst by %.0f of 255, %.3f on average\n", b, jumps, steps, worst, sum / (80 * 45) / steps); return 0;
 }
+
+// ./build/lin/sk <seed> farlooks [kind of world]: the views to judge it by. Town far off by day and night, from the air with the detailed land at its shortest and longest, and a row of creatures from near to far
+static int farlooks(int c, char** v) {
+    wipe(); gPlat.pxW = 1280; gPlat.pxH = 720; g = new Game; Game& G = *g; G.skipIntro = true; G.foes = 0; G.viewDist = 10; frames(2); const uint32_t seed = (uint32_t)atoi(v[1]); const int b = c > 3 ? atoi(v[3]) : 0;
+    G.newGame(seed); G.tut = Game::TUT_N; G.tips = ~0u; G.stars[1].pbiome[0] = b; G.stars[1].pseed[0] = seed * 7 + (uint32_t)b * 13; G.saved.clear(); G.enterPlanet(1, 0, {512, 120, 512}, false); Place* p = G.placeOn(1, 0); if (!p) { puts("no place"); return 1; } p->grown = 2; p->life = 100; G.enterPlanet(1, 0, {(float)p->x + 6, 120, (float)p->z + 6}, false); const Town& T = G.planet.town; G.muteHints = true;
+    const vec3 mid((float)T.spec.x, (float)T.level(0, 0) + 4, (float)T.spec.z);
+    auto view = [&](const std::string& n, vec3 q, int R, float tod) { G.viewDist = R; G.tod = tod; G.pl.pos = q; G.pl.vel = {}; aim(mid); G.world.finishFar(q, R); for (int k = 0; k < 3; k++) { G.world.finishAll(q, R); G.pl.pos = q; G.pl.vel = {}; aim(mid); G.tod = tod; G.toasts.clear(); G.tipQ.clear(); G.cardT = 99; G.scene = Scene(); G.buildScene(G.scene); G.ren.draw(G.scene, {}); } shot("farlook_" + n); printf("%s: %d far pieces drawn\n", n.c_str(), G.ren.farDrawn); };
+    auto off = [&](float d, float up) { vec3 q = mid + vec3(d * 0.8f, 0, d * 0.6f); q.y = std::max(mid.y, (float)G.planet.hmAt(wrapf(q.x), wrapf(q.z))) + up; return q; };
+    view("town_near", off(110, 14), 10, 0.10f); view("town_day", off(230, 20), 10, 0.10f); view("town_night", off(230, 20), 10, 0.75f); view("town_night_far", off(330, 30), 6, 0.75f); view("air6", off(260, 60), 6, 0.10f); view("air20", off(260, 60), 20, 0.10f);
+    G.mobs.clear(); { const vec3 q = off(150, 25); const vec3 f = normalize(mid - q); for (int i = 0; i < 9; i++) { Mob m; m.kind = i % 2 ? M_CRAWLER : M_FAUNA; m.maxHp = m.hp = 10; const float d = 30 + (float)i * 15; vec3 at = q + vec3(f.x, 0, f.z) * d + vec3(-f.z, 0, f.x) * ((float)i - 4) * 4; at.y = (float)G.world.groundY(wrapf(at.x), wrapf(at.z)); m.pos = {wrapf(at.x), at.y, wrapf(at.z)}; G.mobs.push_back(m); } view("creatures", q, 10, 0.10f); }
+    return 0;
+}
+
+// ./build/lin/sk <seed> far: the land beyond is all there, soon, and shows what you built; it gives way to the near land without a jump; and nothing alive comes out of nothing before your eyes
+static int fartest(int, char** v) {
+    wipe(); gPlat.pxW = 640; gPlat.pxH = 360; g = new Game; Game& G = *g; G.skipIntro = true; G.foes = 0; G.viewDist = 6; frames(2); const uint32_t seed = (uint32_t)atoi(v[1]);
+    G.newGame(seed); G.tut = Game::TUT_N; G.tips = ~0u; G.muteHints = true; G.stars[1].pbiome[1] = 0; G.stars[1].pseed[1] = seed * 7; G.enterPlanet(1, 1, {512, 120, 512}, false);
+    auto built = [&] { int n = 0; for (auto& t : G.world.tiles) n += t.fine.ok || t.coarse.ok; return n; }; const auto t0 = std::chrono::steady_clock::now(); auto since = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
+    while (built() < FAR_N * FAR_N && since() < 90) { G.world.update(G.pl.pos, G.viewDist); usleep(4000); } CHECK(built() == FAR_N * FAR_N, "the whole horizon is there after %.1f s: %d of %d pieces", since(), built(), FAR_N * FAR_N);
+    frames(30); CHECK(G.ren.farDrawn > 20, "%d pieces of far land in the picture", G.ren.farDrawn); CHECK(G.world.farQuads * 64 < 120u * 1048576, "and it takes %zu MB", G.world.farQuads * 64 / 1048576);
+    { // a tower far off, where you can see it
+        G.world.finishFar(G.pl.pos, G.viewDist); const float x = wrapf(G.pl.pos.x + 200), z = G.pl.pos.z; const int gy = G.world.groundY(x, z); const int ti = ((int)z / FAR_TILE) * FAR_N + (int)x / FAR_TILE; const float before = G.world.tiles[(size_t)ti].fine.maxY; for (int y = gy; y < std::min(WH - 1, gy + 40); y++) for (int k = 0; k < 16; k++) G.world.set((int)x + k % 4, y, (int)z + k / 4, B_BRICK); const auto t1 = std::chrono::steady_clock::now(); auto& f = G.world.tiles[(size_t)ti].fine;
+        while (f.maxY < (float)std::min(WH - 1, gy + 40) - 2 && std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count() < 20) { G.world.update(G.pl.pos, G.viewDist); usleep(4000); } CHECK(f.maxY >= (float)std::min(WH - 1, gy + 40) - 2, "a tower 200 m away stands in the far land: the top was %.0f and is %.0f", before, f.maxY); }
+    { // creatures
+        G.mobs.clear(); G.tod = 0.12f; int came = 0, bad = 0; float near = 1e9f; G.viewDist = 10; G.world.finishAll(G.pl.pos, G.viewDist); for (int i = 0; i < 30 * 240; i++) { const size_t had = G.mobs.size(); G.tod = 0.12f; G.pl.hp = 100; step(1); for (size_t k = had; k < G.mobs.size() && k >= had; k++) { const Mob& m = G.mobs[k]; came++; const vec3 d(wrapd(m.pos.x - G.pl.pos.x), 0, wrapd(m.pos.z - G.pl.pos.z)); const float l = sqrtf(d.x * d.x + d.z * d.z); const vec3 see = G.look(); const bool ahead = d.x * see.x + d.z * see.z > l * 0.35f; if (ahead) near = std::min(near, l); if (m.veil < 0.9f || (ahead && l < 70)) bad++; } if (i % 300 == 299) G.mobs.clear(); }
+        CHECK(came > 10 && !bad, "%d animals came, %d of them out of nothing; the nearest in sight appeared %.0f m off, unseen at first", came, bad, came ? near : 0); CHECK(leaving(MOB_SIGHT, MOB_SIGHT) == 1 && leaving(MOB_SIGHT * 0.5f, MOB_SIGHT) == 0, "and each is gone by the distance where it is no longer drawn"); }
+    printf(fails ? "\n%d FAILED\n" : "\nfar land all right\n", fails); return fails ? 1 : 0;
+}
