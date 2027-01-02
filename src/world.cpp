@@ -33,19 +33,19 @@ int World::helpers() const { return std::max(1, platWorkers()); }
 void World::retry() { pause(); }
 void World::forget() { jobs.clear(); done.clear(); epoch++; inFlight = 0; } // answers still on their way carry the old number and are thrown away
 Pack World::pack(const Job& j) {
-    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic); o.put(j.planet->grade); o.put(j.planet->flag); o.put(j.planet->works); o.put(j.planet->town.spec); o.put(j.planet->ruin.s);
+    Pack o; o.b.reserve(j.type == JOB_MESH ? 9 * sizeof(ChunkData) + 64 : 64 + j.ed.size() * 3); o.put(j.type); o.put(j.cx); o.put(j.cz); o.put(j.epoch); o.put(j.light); o.put(j.planet->seed); o.put((int)j.planet->biome); o.put(j.planet->station); o.put(j.planet->exotic); o.put(j.planet->grade); o.put(j.planet->flag); o.put(j.planet->works); o.put(j.planet->town.spec); o.put(j.planet->ruin.s);
     if (j.type == JOB_MESH) for (auto& n : j.n) o.raw(n->b, sizeof n->b); else { o.put((int)j.ed.size()); for (auto& e : j.ed) { o.put(e.first); o.put(e.second); } } return o;
 }
 std::vector<uint8_t> World::runPacked(Unpack in) {
     static Planet P; static bool have = false; // the worker's own copy of the planet, or base, everybody is on
-    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); int station = in.get<int>(), exotic = in.get<int>(), grade = in.get<int>(), flag = in.get<int>(), works = in.get<int>(); TownSpec town = in.get<TownSpec>(); RuinSpec ruin = in.get<RuinSpec>();
+    Job j; j.type = in.get<int>(); j.cx = in.get<int>(); j.cz = in.get<int>(); j.epoch = in.get<int>(); j.light = in.get<bool>(); uint32_t seed = in.get<uint32_t>(); Biome bio = (Biome)in.get<int>(); int station = in.get<int>(), exotic = in.get<int>(), grade = in.get<int>(), flag = in.get<int>(), works = in.get<int>(); TownSpec town = in.get<TownSpec>(); RuinSpec ruin = in.get<RuinSpec>();
     if (!have || P.seed != seed || P.biome != bio || P.station != station || P.grade != grade || P.flag != flag || P.works != works) { P = station ? makeBase(seed, station, "", exotic, grade, flag, works) : makePlanet(seed, bio); P.town.spec = town; if (j.type == JOB_GROW) P.prepare(); have = true; } else if (j.type == JOB_GROW) { if (P.town.spec != town) P.settle(town); if (!P.ready) P.prepare(); } if (P.ruin.s != ruin) P.dig(ruin); j.planet = &P;
     if (j.type == JOB_MESH) for (auto& n : j.n) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); n = c; } else for (int k = in.get<int>(); k > 0; k--) { uint16_t i = in.get<uint16_t>(); uint8_t b = in.get<uint8_t>(); j.ed.push_back({i, b}); }
-    Done d; run(j, d); Pack o; o.put(d.type); o.put(d.cx); o.put(d.cz); o.put(d.epoch); if (d.type == JOB_GROW) o.raw(d.data->b, sizeof d.data->b); else { for (int v : {d.nO, d.nOd, d.nC, d.nCd, d.nW}) o.put(v); o.put(d.minY); o.put(d.maxY); o.put((int)d.v.size()); o.raw(d.v.data(), d.v.size() * sizeof(TVert)); } return std::move(o.b);
+    Done d; run(j, d); Pack o; o.put(d.type); o.put(d.cx); o.put(d.cz); o.put(d.epoch); if (d.type == JOB_GROW) o.raw(d.data->b, sizeof d.data->b); else { for (int v : {d.nO, d.nOd, d.nC, d.nCd, d.nW}) o.put(v); o.put(d.minY); o.put(d.maxY); o.put((int)d.v.size()); o.raw(d.v.data(), d.v.size() * sizeof(TVert)); o.put(d.light != nullptr); if (d.light) o.raw(d.light->b, sizeof d.light->b); } return std::move(o.b);
 }
 void World::receive(Unpack in) {
     Done d; d.type = in.get<int>(); d.cx = in.get<int>(); d.cz = in.get<int>(); d.epoch = in.get<int>(); if (d.epoch != epoch) return;
-    if (d.type == JOB_GROW) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); d.data = c; } else { d.nO = in.get<int>(); d.nOd = in.get<int>(); d.nC = in.get<int>(); d.nCd = in.get<int>(); d.nW = in.get<int>(); d.minY = in.get<float>(); d.maxY = in.get<float>(); d.v.resize((size_t)in.get<int>()); in.raw(d.v.data(), d.v.size() * sizeof(TVert)); } done.push_back(std::move(d)); pump();
+    if (d.type == JOB_GROW) { auto c = std::make_shared<ChunkData>(); in.raw(c->b, sizeof c->b); d.data = c; } else { d.nO = in.get<int>(); d.nOd = in.get<int>(); d.nC = in.get<int>(); d.nCd = in.get<int>(); d.nW = in.get<int>(); d.minY = in.get<float>(); d.maxY = in.get<float>(); d.v.resize((size_t)in.get<int>()); in.raw(d.v.data(), d.v.size() * sizeof(TVert)); if (in.get<bool>()) { auto l = std::make_shared<ChunkData>(); in.raw(l->b, sizeof l->b); d.light = l; } } done.push_back(std::move(d)); pump();
 }
 void World::pump() { if (alone || !platWorkers()) return; while (!jobs.empty() && platSend(pack(jobs.front()).b)) jobs.pop_front(); }
 void World::collect() {
@@ -64,16 +64,16 @@ void World::unload() { forget(); for (auto& c : chunks) { gfx::freeBuf(c.vb); c 
 void World::apply(Done& d) {
     inFlight--; if (d.epoch != epoch) return; Chunk& c = chunks[d.cz * NC + d.cx];
     if (d.type == 0) { bool again = c.data != nullptr; if (again) { auto it = edits.find(d.cz * NC + d.cx); if (it != edits.end()) { auto n = std::make_shared<ChunkData>(*d.data); for (auto& e : it->second) n->b[e.first] = e.second; d.data = n; } } /* with what you built or broke while it grew */ c.data = d.data; c.generating = false; c.dirty = true; if (again) for (int k = 0; k < 9; k++) { Chunk& q = chunks[(size_t)(((d.cz + k / 3 - 1) & (NC - 1)) * NC + ((d.cx + k % 3 - 1) & (NC - 1)))]; if (q.data) q.dirty = true; } return; }
-    c.meshing = false; gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater; c.vb = d.v.empty() ? 0 : gfx::newBuf(d.v.data(), d.v.size() * sizeof(TVert)); c.nOpaque = d.nO; c.nDeep = d.nOd; c.nCutDeep = d.nCd; c.nCut = d.nC; c.nWater = d.nW; c.minY = d.minY; c.maxY = d.maxY; if (!c.hasMesh) meshed++; c.hasMesh = true; quadsTotal += c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater;
+    c.meshing = false; c.light = d.light; if (wantLight && !d.light) c.dirty = true; gfx::freeBuf(c.vb); quadsTotal -= c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater; c.vb = d.v.empty() ? 0 : gfx::newBuf(d.v.data(), d.v.size() * sizeof(TVert)); c.nOpaque = d.nO; c.nDeep = d.nOd; c.nCutDeep = d.nCd; c.nCut = d.nC; c.nWater = d.nW; c.minY = d.minY; c.maxY = d.maxY; if (!c.hasMesh) meshed++; c.hasMesh = true; quadsTotal += c.nOpaque + c.nDeep + c.nCut + c.nCutDeep + c.nWater;
 }
 void World::update(vec3 cam, int R) {
     if (!planet) return;
-    collect();
+    collect(); static bool kept = false; if (kept != wantLight) { kept = wantLight; for (auto& c : chunks) { if (!kept) c.light = nullptr; else if (c.hasMesh && !c.light) c.dirty = true; } }
     if (orderR != R) { orderR = R; order.clear(); for (int z = -R - 1; z <= R + 1; z++) for (int x = -R - 1; x <= R + 1; x++) { int d = x * x + z * z; if (d <= (R + 1) * (R + 1) + 1) order.push_back({x, d, z}); } std::stable_sort(order.begin(), order.end(), [](const ivec3& a, const ivec3& b) { return a.y < b.y; }); }
     int ccx = (int)floorf(cam.x / CS), ccz = (int)floorf(cam.z / CS); int cap = helpers() * 3 + 2, budget = cap - inFlight;
     std::vector<Job> add;
     auto at = [&](int x, int z) -> Chunk& { return chunks[(z & (NC - 1)) * NC + (x & (NC - 1))]; };
-    auto tryMesh = [&](int cx, int cz) { Chunk& c = at(cx, cz); if (!c.data || c.meshing || !c.dirty) return false; Job j; j.type = 1; j.cx = cx & (NC - 1); j.cz = cz & (NC - 1); j.epoch = epoch; j.planet = planet; for (int k = 0; k < 9; k++) { Chunk& q = at(cx + k % 3 - 1, cz + k / 3 - 1); if (!q.data) return false; j.n[k] = q.data; } c.dirty = false; c.meshing = true; add.push_back(std::move(j)); inFlight++; budget--; return true; };
+    auto tryMesh = [&](int cx, int cz) { Chunk& c = at(cx, cz); if (!c.data || c.meshing || !c.dirty) return false; Job j; j.type = 1; j.cx = cx & (NC - 1); j.cz = cz & (NC - 1); j.epoch = epoch; j.light = wantLight; j.planet = planet; for (int k = 0; k < 9; k++) { Chunk& q = at(cx + k % 3 - 1, cz + k / 3 - 1); if (!q.data) return false; j.n[k] = q.data; } c.dirty = false; c.meshing = true; add.push_back(std::move(j)); inFlight++; budget--; return true; };
     for (int k = 0; k < 9; k++) { int x = ccx + k % 3 - 1, z = ccz + k / 3 - 1; Chunk& c = at(x, z); if (c.urgent && !c.meshing) { c.urgent = false; tryMesh(x, z); } }
     size_t urgentN = add.size();
     for (auto& o : order) {
@@ -135,6 +135,7 @@ void World::mesh(const Job& j, Done& d) {
     flood(sky);
     for (size_t i = 0; i < N; i++) if (uint8_t l = BLOCKS[reg[i]].light) { blk[i] = l; q.push_back((int)i); }
     flood(blk);
+    if (j.light) { auto l = std::make_shared<ChunkData>(); memset(l->b, 0xF0, sizeof l->b); for (int y = 0; y < H; y++) for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { int i = I(x + CS, y, z + CS); l->b[Planet::idx(x, y, z)] = (uint8_t)(sky[i] << 4 | blk[i]); } d.light = l; }
     static thread_local std::vector<uint8_t> view; view.resize(N); // which sides of a window you can see out of: the ones with less of the sky than the side across from them. Only windows have an entry
     auto roofed = [&](int i, int x, int z, int y, int f) { int n = 0, sx = FN[f][2], sz = FN[f][0]; for (int t = -3; t <= 3; t++) for (int k = 1; k <= 3; k++) { int dx = FN[f][0] * k + sx * t, dz = FN[f][2] * k + sz * t; if (isOpaque(reg[i + dz * W + dx])) break; n += y < low[(z + dz) * W + x + dx]; } return n; }; // under a stairwell to the roof it is as bright as in the street, but there is a ceiling beside it
     for (int y = 0; y < H; y++) for (int z = CS - 1; z <= 2 * CS; z++) for (int x = CS - 1; x <= 2 * CS; x++) { int i = I(x, y, z); if (!isWindow(reg[i])) continue; view[i] = 0;

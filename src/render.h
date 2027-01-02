@@ -28,5 +28,7 @@ public:
     std::vector<uint8_t> tex; int drawn = 0; float curv = 0;
     bool project(vec3 rel, float w, float h, float& x, float& y) const;
 private:
+    bool feedRays(const Scene& s, Frame& f); // src/trace.cpp: false where there is no ray tracing
+    struct RaySlot { int chunk = -1; bool empty = true; std::shared_ptr<const ChunkData> data, light; } raySlots[gfx::RT_SIDE * gfx::RT_SIDE]; bool rayOk = false, rayFed = false; int gathers = 0; vec3 gatherLow; // what the rays know of each chunk round you
     gfx::Buf farVb = 0, townVb = 0; bool farOk = false; int townN = 0; vec3 townAt;
 };

@@ -16,13 +16,14 @@ static const char* GL_HEAD = SH_GLSL_HEAD;
 #endif
 struct Prog { GLuint id; GLint m, a, b; };
 struct GlBuf { GLuint id = 0, vao = 0; size_t bytes = 0; };
-static Prog prog[gfx::P_COUNT]; static GLuint ubo, ibo, vaoTemp[4], vaoNone, tmpVbo, texT, texUI[3], fbo[gfx::T_COUNT], col[gfx::T_COUNT], dep[gfx::T_COUNT]; static int tw[gfx::T_COUNT], th[gfx::T_COUNT];
+static Prog prog[gfx::P_COUNT], traced[gfx::P_COUNT]; static GLuint texVox, texShape, texInfo; static int traceState = 0; /* 0 not tried, 1 ready, 2 cannot be done */ static bool tracing = false; static GLuint ubo, ibo, vaoTemp[4], vaoNone, tmpVbo, texT, texUI[3], fbo[gfx::T_COUNT], col[gfx::T_COUNT], dep[gfx::T_COUNT]; static int tw[gfx::T_COUNT], th[gfx::T_COUNT];
 static size_t gBytes; static std::vector<GlBuf> bufs(1); static std::vector<uint32_t> freeIds; static gfx::Pipe curPipe = gfx::P_COUNT;
 
-static GLuint compile(GLenum t, const std::string& s) {
+static GLuint tryCompile(GLenum t, const std::string& s) {
     GLuint h = glCreateShader(t); const char* p = s.c_str(); glShaderSource(h, 1, &p, nullptr); glCompileShader(h); GLint ok; glGetShaderiv(h, GL_COMPILE_STATUS, &ok);
-    if (!ok) { char log[4096]; glGetShaderInfoLog(h, 4096, nullptr, log); fprintf(stderr, "shader error:\n%s\n", log); exit(1); } return h;
+    if (!ok) { char log[4096]; glGetShaderInfoLog(h, 4096, nullptr, log); fprintf(stderr, "shader error:\n%s\n", log); glDeleteShader(h); return 0; } return h;
 }
+static GLuint compile(GLenum t, const std::string& s) { GLuint h = tryCompile(t, s); if (!h) exit(1); return h; }
 // Clip space here follows Metal: y points up and z runs from 0 to 1, with the first row of a target at the top. Desktop GL can be told so.
 // WebGL cannot, so there the vertex shaders end by moving z to GL's range and, for everything but the page itself, turning the picture over.
 static std::string vertexSource(gfx::Pipe p, const char* vs) {
@@ -32,13 +33,17 @@ static std::string vertexSource(gfx::Pipe p, const char* vs) {
     (void)p; return std::string(GL_HEAD) + vs;
 #endif
 }
+static Prog place(GLuint g);
 static void mk(gfx::Pipe p, const char* vs, const char* fs, bool common = true) {
     std::string H = GL_HEAD; if (common) H += SH_COMMON; else H += "float hash1(vec3 p) { return 0.0; }\n";
     GLuint g = glCreateProgram(); glAttachShader(g, compile(GL_VERTEX_SHADER, vertexSource(p, vs))); glAttachShader(g, compile(GL_FRAGMENT_SHADER, H + fs)); glLinkProgram(g);
     GLint ok; glGetProgramiv(g, GL_LINK_STATUS, &ok); if (!ok) { char log[4096]; glGetProgramInfoLog(g, 4096, nullptr, log); fprintf(stderr, "link error %d:\n%s\n", p, log); exit(1); }
+    prog[p] = place(g);
+}
+static Prog place(GLuint g) {
     glUseProgram(g); GLuint block = glGetUniformBlockIndex(g, "FrameBlock"); if (block != GL_INVALID_INDEX) glUniformBlockBinding(g, block, 0);
-    static const struct { const char* n; int unit; } S[] = {{"tex", 0}, {"shm", 1}, {"font", 2}, {"icons", 3}, {"s0", 4}, {"s1", 5}, {"s2", 6}, {"pmap", 8}}; for (auto& s : S) { GLint l = glGetUniformLocation(g, s.n); if (l >= 0) glUniform1i(l, s.unit); }
-    prog[p] = {g, glGetUniformLocation(g, "uModel"), glGetUniformLocation(g, "uA"), glGetUniformLocation(g, "uB")};
+    static const struct { const char* n; int unit; } S[] = {{"tex", 0}, {"shm", 1}, {"font", 2}, {"icons", 3}, {"s0", 4}, {"s1", 5}, {"s2", 6}, {"pmap", 8}, {"pic", 0}, {"vox", 9}, {"shp", 10}, {"inf", 11}, {"bnc", 12}}; for (auto& s : S) { GLint l = glGetUniformLocation(g, s.n); if (l >= 0) glUniform1i(l, s.unit); }
+    return {g, glGetUniformLocation(g, "uModel"), glGetUniformLocation(g, "uA"), glGetUniformLocation(g, "uB")};
 }
 static void clampTex(GLenum filter) { glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
 static void mkTarget(gfx::Target t, int w, int h, GLenum cf, bool depth) {
@@ -81,6 +86,22 @@ void setTerrainTex(int s, int layers, const uint8_t* p) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 }
 void setUITex(int slot, int w, int h, const uint8_t* p) { glActiveTexture(slot < 2 ? GL_TEXTURE2 + (GLenum)slot : GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, texUI[slot]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
+// The pieces that a ray can reach get a second program each, made the first time somebody turns ray tracing on, so that nobody else pays for it.
+static bool mkTraced(Pipe p, const char* vs, const char* fs) {
+    std::string H = std::string(GL_HEAD) + SH_COMMON + fs; H.insert(H.find('\n') + 1, "#define RAYTRACE 1\n"); GLuint a = tryCompile(GL_VERTEX_SHADER, vertexSource(p, vs)), b = a ? tryCompile(GL_FRAGMENT_SHADER, H) : 0; if (!b) return false; GLuint g = glCreateProgram(); glAttachShader(g, a); glAttachShader(g, b); glLinkProgram(g);
+    GLint ok; glGetProgramiv(g, GL_LINK_STATUS, &ok); if (!ok) { char log[4096]; glGetProgramInfoLog(g, 4096, nullptr, log); fprintf(stderr, "ray tracing, link error %d:\n%s\n", p, log); return false; } traced[p] = place(g); return true;
+}
+static void exact(GLenum kind) { glTexParameteri(kind, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(kind, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(kind, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(kind, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
+bool traceReady(const uint8_t* shapes, const uint8_t* info) {
+    if (traceState) return traceState == 1; traceState = 2;
+    if (!mkTraced(P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS) || !mkTraced(P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS) || !mkTraced(P_WATER, GL_TERRAIN_VS, GL_WATER_FS) || !mkTraced(P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS) || !mkTraced(P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS) || !mkTraced(P_BOUNCE, GL_FULL_VS, GL_BOUNCE_FS)) return false;
+    glGenTextures(1, &texVox); glGenTextures(1, &texShape); glGenTextures(1, &texInfo); std::vector<uint8_t> none((size_t)RT_SIDE * RT_SIDE * RT_CHUNK);
+    glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_3D, texVox); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8UI, RT_SIDE * 16, RT_SIDE * 16, 128, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, none.data()); exact(GL_TEXTURE_3D);
+    glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_3D, texShape); glTexImage3D(GL_TEXTURE_3D, 0, GL_R8UI, 256, 256, 16, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, shapes); exact(GL_TEXTURE_3D);
+    glActiveTexture(GL_TEXTURE11); glBindTexture(GL_TEXTURE_2D, texInfo); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8UI, 256, 2, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, info); exact(GL_TEXTURE_2D); traceState = 1; return true;
+}
+bool traceWorks() { return traceState != 2; }
+void traceChunk(int cx, int cz, const uint8_t* b) { static const std::vector<uint8_t> none(RT_CHUNK); glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_3D, texVox); glTexSubImage3D(GL_TEXTURE_3D, 0, (cx & (RT_SIDE - 1)) * 16, (cz & (RT_SIDE - 1)) * 16, 0, 16, 16, 128, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, b ? b : none.data()); }
 #ifndef GL_ES_PAGE
 bool gSkipDraw = false; // tests skip drawing the frames nobody looks at
 #endif
@@ -89,22 +110,24 @@ bool begin(const Frame& f) {
     if (gSkipDraw) return false;
 #endif
     int w = gPlat.pxW, h = gPlat.pxH;
-    mkTarget(T_SHADOW, SHADOW_SIZE * (gPlat.fineShadows ? 2 : 1), SHADOW_SIZE, 0, true); mkTarget(T_SCENE, w, h, GL_RGBA16F, true); mkTarget(T_B0A, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_B0B, w / 4, h / 4, GL_RGBA16F, false);
+    mkTarget(T_SHADOW, SHADOW_SIZE * (gPlat.nearShadows() ? 2 : 1), SHADOW_SIZE, 0, true); mkTarget(T_SCENE, w, h, GL_RGBA16F, true); mkTarget(T_B0A, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_B0B, w / 4, h / 4, GL_RGBA16F, false);
     mkTarget(T_B1A, w / 16, h / 16, GL_RGBA16F, false); mkTarget(T_B1B, w / 16, h / 16, GL_RGBA16F, false); if (gPlat.smooth) mkTarget(T_LDR, w, h, GL_RGBA8, false); if (gPlat.rays) { mkTarget(T_RA, w / 4, h / 4, GL_RGBA16F, false); mkTarget(T_RB, w / 4, h / 4, GL_RGBA16F, false); }
+    if (f.rt.z > 0.5f) { mkTarget(T_GA, GATHER_W, GATHER_H, GL_RGBA16F, false); mkTarget(T_GB, GATHER_W, GATHER_H, GL_RGBA16F, false); }
 #ifdef GL_ES_PAGE
     tw[T_BACK] = w; th[T_BACK] = h; // the page's own canvas
 #else
     mkTarget(T_BACK, w, h, GL_RGBA8, false);
 #endif
-    glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof f, &f, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); curPipe = P_COUNT; return true;
+    glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, sizeof f, &f, GL_STREAM_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); curPipe = P_COUNT; tracing = f.rt.x > 0.5f && traceState == 1; return true;
 }
 void target(Target t) {
     glBindFramebuffer(GL_FRAMEBUFFER, fbo[t]); glViewport(0, 0, tw[t], th[t]); glDepthMask(GL_TRUE); curPipe = P_COUNT; if (t == T_SHADOW) glClear(GL_DEPTH_BUFFER_BIT); else if (t == T_SCENE) { glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); }
-    if (t == T_SHADOW) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); } if (t == T_SCENE) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, dep[T_SHADOW]); }
+    if (t == T_SHADOW) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); } if (t == T_SCENE || t == T_GA || t == T_GB) { glActiveTexture(GL_TEXTURE12); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, dep[T_SHADOW]); }
 }
+void gathered(Target t) { glActiveTexture(GL_TEXTURE12); glBindTexture(GL_TEXTURE_2D, col[t]); }
 void shadowPart(int i) { glViewport(i * SHADOW_SIZE, 0, SHADOW_SIZE, SHADOW_SIZE); }
 static void state(Pipe p, const DrawU& d) {
-    const Prog& g = prog[p]; if (p != curPipe) { // everything that is the same for a whole run of draws
+    const Prog& g = tracing && traced[p].id ? traced[p] : prog[p]; if (p != curPipe) { // everything that is the same for a whole run of draws
         glUseProgram(g.id); bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_XRAY || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY || p == P_OUTLINE;
         if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, p == P_PADD ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); /* alpha says what is sky, and what you can see through leaves it alone */
         if (depthT) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(p == P_XRAY ? GL_GREATER : GL_LEQUAL); glDepthMask(depthW ? GL_TRUE : GL_FALSE);

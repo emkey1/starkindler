@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.13.0 (not released yet)
+
+Ray tracing, if you want it
+- Settings has a new line: Ray tracing. It is off until you turn it on, and nothing changes while it is off.
+- Shadows: every block, leaf, fence and machine near you throws its exact shadow. With Soft shadows on, a shadow gets softer the further it falls.
+- Mirrors: that, and water, ice, metal and polished stone show the land, houses and sky around them. People, creatures and ships are not in
+  the mirror yet.
+- Full: that, and light bounces. A red wall colours the floor beside it, and a room is lit by the patch of sun on its floor.
+- It works on every Mac and in the browser, because it does not need a graphics chip made for ray tracing. It does ask for a fast one.
+  If the game gets slow, pick a step less, or lower the Resolution.
+
 ## 1.12.1
 
 Saving while your ship takes off or lands

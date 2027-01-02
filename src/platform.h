@@ -42,6 +42,8 @@ struct Platform {
     bool shine = true;          // ice, metal and polished stone catch the light
     bool waterSky = true;       // clouds, planets and stars in the water
     bool relief = false;        // the pictures on blocks stand out a little
+    int trace = 0;              // ray tracing: 0 off, 1 shadows, 2 mirrors as well, 3 bounced light as well
+    bool nearShadows() const { return fineShadows || trace; } // whether there is a second shadow picture of what is close by
     bool calm = false;          // no shaking or swaying camera, and only faint flashes
     Gamepad pad;
     bool captured = false, focused = true, quit = false;

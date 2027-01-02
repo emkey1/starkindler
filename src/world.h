@@ -8,7 +8,7 @@
 
 struct ChunkData { uint8_t b[CS * CS * WH]; };
 struct Chunk {
-    std::shared_ptr<const ChunkData> data;
+    std::shared_ptr<const ChunkData> data, light; // light: how much of the sky and of lamps reaches each cell, a half byte each, while World::wantLight
     bool generating = false, meshing = false, dirty = true, urgent = false, hasMesh = false, stale = false; // stale: to be grown again
     gfx::Buf vb = 0; int nOpaque = 0, nDeep = 0, nCut = 0, nCutDeep = 0, nWater = 0; // laid out in this order; deep faces see no daylight and are only drawn nearby
     float minY = 0, maxY = WH;
@@ -37,12 +37,13 @@ public:
     const Planet* planet = nullptr;
     Edits edits;
     std::vector<Chunk> chunks;
+    bool wantLight = false;                       // for ray tracing: keep the light of every cell too
     int meshed = 0, inFlight = 0; size_t quadsTotal = 0;
     // in a browser: a job as a Web Worker sees it, and its answer
     static std::vector<uint8_t> runPacked(Unpack in); void receive(Unpack in);
 private:
-    struct Job { int type, cx, cz, epoch; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
-    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
+    struct Job { int type, cx, cz, epoch; bool light = false; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
+    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data, light; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
     static void mesh(const Job& j, Done& d);
     static void run(const Job& j, Done& d);
     void apply(Done& d);

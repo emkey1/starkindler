@@ -13,7 +13,7 @@
 #include "gfx_metal.h"
 
 static id<MTLDevice> dev; static id<MTLCommandQueue> queue; static CAMetalLayer* layer;
-static id<MTLRenderPipelineState> pipes[gfx::P_COUNT];
+static id<MTLRenderPipelineState> pipes[gfx::P_COUNT], traced[gfx::P_COUNT]; static id<MTLTexture> texVox, texShape, texInfo; static int traceState = 0; /* 0 not tried, 1 ready, 2 cannot be done */ static bool tracing = false; static std::vector<std::pair<int, id<MTLBuffer>>> chunksIn; // chunks on their way into texVox
 static id<MTLDepthStencilState> dsWrite, dsRead, dsNone, dsHidden;
 static id<MTLBuffer> quadIx, ring[3]; static size_t ringPos; static int slot;
 static id<MTLCommandBuffer> inflight[3], cmd;
@@ -28,7 +28,7 @@ constexpr uint32_t MAX_QUADS = 200000;
 
 const char* gfxMetalError() { return lastError.c_str(); }
 
-static bool makePipe(id<MTLLibrary> lib, gfx::Pipe p, NSString* vs, NSString* fs, MTLPixelFormat col, bool depth, int blend) { // blend: 0 none, 1 alpha, 2 additive
+static bool makePipe(id<MTLRenderPipelineState> __strong* pipes, id<MTLLibrary> lib, gfx::Pipe p, NSString* vs, NSString* fs, MTLPixelFormat col, bool depth, int blend) { // blend: 0 none, 1 alpha, 2 additive
     MTLRenderPipelineDescriptor* d = [[MTLRenderPipelineDescriptor alloc] init];
     d.vertexFunction = [lib newFunctionWithName:vs]; if (fs) d.fragmentFunction = [lib newFunctionWithName:fs];
     if (col != MTLPixelFormatInvalid) {
@@ -48,11 +48,11 @@ bool gfxMetalInit(CAMetalLayer* l) {
     id<MTLLibrary> lib = [dev newLibraryWithSource:[NSString stringWithUTF8String:src.c_str()] options:nil error:&e];
     if (!lib) { lastError = std::string("shaders: ") + (e ? [[e localizedDescription] UTF8String] : "?"); return false; }
     const MTLPixelFormat H = MTLPixelFormatRGBA16Float, B = MTLPixelFormatBGRA8Unorm, X = MTLPixelFormatInvalid; bool ok = true;
-    ok &= makePipe(lib, gfx::P_TERRAIN, @"terrain_vs", @"terrain_fs", H, true, 0) && makePipe(lib, gfx::P_CUTOUT, @"terrain_vs", @"cutout_fs", H, true, 0) && makePipe(lib, gfx::P_WATER, @"terrain_vs", @"water_fs", H, true, 1);
-    ok = ok && makePipe(lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(lib, gfx::P_XRAY, @"entity_vs", @"xray_fs", H, true, 1) && makePipe(lib, gfx::P_OUTLINE, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
-    ok = ok && makePipe(lib, gfx::P_PADD, @"part_vs", @"part_fs", H, true, 2) && makePipe(lib, gfx::P_PALPHA, @"part_vs", @"part_fs", H, true, 1) && makePipe(lib, gfx::P_UI, @"ui_vs", @"ui_fs", B, false, 1);
-    ok = ok && makePipe(lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0) && makePipe(lib, gfx::P_SH_CUTOUT, @"sh_cutout_vs", @"sh_cutout_fs", X, true, 0);
-    ok = ok && makePipe(lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0) && makePipe(lib, gfx::P_SMOOTH, @"full_vs", @"smooth_fs", B, false, 0) && makePipe(lib, gfx::P_RAYS, @"full_vs", @"rays_fs", H, false, 0);
+    ok &= makePipe(pipes, lib, gfx::P_TERRAIN, @"terrain_vs", @"terrain_fs", H, true, 0) && makePipe(pipes, lib, gfx::P_CUTOUT, @"terrain_vs", @"cutout_fs", H, true, 0) && makePipe(pipes, lib, gfx::P_WATER, @"terrain_vs", @"water_fs", H, true, 1);
+    ok = ok && makePipe(pipes, lib, gfx::P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(pipes, lib, gfx::P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) && makePipe(pipes, lib, gfx::P_XRAY, @"entity_vs", @"xray_fs", H, true, 1) && makePipe(pipes, lib, gfx::P_OUTLINE, @"entity_vs", @"entity_fs", H, true, 0) && makePipe(pipes, lib, gfx::P_FAR, @"entity_vs", @"far_fs", H, true, 0) && makePipe(pipes, lib, gfx::P_SKY, @"full_vs", @"sky_fs", H, true, 0);
+    ok = ok && makePipe(pipes, lib, gfx::P_PADD, @"part_vs", @"part_fs", H, true, 2) && makePipe(pipes, lib, gfx::P_PALPHA, @"part_vs", @"part_fs", H, true, 1) && makePipe(pipes, lib, gfx::P_UI, @"ui_vs", @"ui_fs", B, false, 1);
+    ok = ok && makePipe(pipes, lib, gfx::P_SH_TERRAIN, @"sh_terrain_vs", nil, X, true, 0) && makePipe(pipes, lib, gfx::P_SH_ENTITY, @"sh_entity_vs", nil, X, true, 0) && makePipe(pipes, lib, gfx::P_SH_CUTOUT, @"sh_cutout_vs", @"sh_cutout_fs", X, true, 0);
+    ok = ok && makePipe(pipes, lib, gfx::P_BRIGHT, @"full_vs", @"bright_fs", H, false, 0) && makePipe(pipes, lib, gfx::P_BLUR, @"full_vs", @"blur_fs", H, false, 0) && makePipe(pipes, lib, gfx::P_FINAL, @"full_vs", @"final_fs", B, false, 0) && makePipe(pipes, lib, gfx::P_SMOOTH, @"full_vs", @"smooth_fs", B, false, 0) && makePipe(pipes, lib, gfx::P_RAYS, @"full_vs", @"rays_fs", H, false, 0);
     if (!ok) return false;
     MTLDepthStencilDescriptor* ds = [[MTLDepthStencilDescriptor alloc] init]; ds.depthCompareFunction = MTLCompareFunctionLessEqual; ds.depthWriteEnabled = YES; dsWrite = [dev newDepthStencilStateWithDescriptor:ds];
     ds.depthWriteEnabled = NO; dsRead = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionGreater; dsHidden = [dev newDepthStencilStateWithDescriptor:ds]; ds.depthCompareFunction = MTLCompareFunctionAlways; dsNone = [dev newDepthStencilStateWithDescriptor:ds];
@@ -84,14 +84,30 @@ void setUITex(int slotI, int w, int h, const uint8_t* p) {
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:(NSUInteger)w height:(NSUInteger)h mipmapped:NO];
     d.usage = MTLTextureUsageShaderRead; texUI[slotI] = [dev newTextureWithDescriptor:d]; upload(texUI[slotI], w, h, 1, p, false);
 }
+// The pieces that a ray can reach get a second pipeline each, made the first time somebody turns ray tracing on, so that nobody else pays for it.
+static id<MTLTexture> numbers(MTLTextureType type, MTLPixelFormat f, int w, int h, int d) { MTLTextureDescriptor* q = [[MTLTextureDescriptor alloc] init]; q.textureType = type; q.pixelFormat = f; q.width = (NSUInteger)w; q.height = (NSUInteger)h; q.depth = (NSUInteger)d; q.usage = MTLTextureUsageShaderRead; return [dev newTextureWithDescriptor:q]; }
+bool traceReady(const uint8_t* shapes, const uint8_t* info) {
+    if (traceState) return traceState == 1; traceState = 2; const std::string was = lastError; std::string src = std::string("#define RAYTRACE 1\n") + SH_MSL_HEAD + SH_COMMON + SH_MSL_MAIN; NSError* e = nil; id<MTLLibrary> lib = [dev newLibraryWithSource:[NSString stringWithUTF8String:src.c_str()] options:nil error:&e];
+    if (!lib) { fprintf(stderr, "ray tracing: %s\n", e ? [[e localizedDescription] UTF8String] : "?"); return false; } const MTLPixelFormat H = MTLPixelFormatRGBA16Float;
+    if (!makePipe(traced, lib, P_TERRAIN, @"terrain_vs", @"terrain_fs", H, true, 0) || !makePipe(traced, lib, P_CUTOUT, @"terrain_vs", @"cutout_fs", H, true, 0) || !makePipe(traced, lib, P_WATER, @"terrain_vs", @"water_fs", H, true, 1) || !makePipe(traced, lib, P_ENTITY, @"entity_vs", @"entity_fs", H, true, 0) || !makePipe(traced, lib, P_GHOST, @"entity_vs", @"entity_fs", H, true, 1) || !makePipe(traced, lib, P_BOUNCE, @"full_vs", @"bounce_fs", H, false, 0)) { fprintf(stderr, "ray tracing: %s\n", lastError.c_str()); lastError = was; return false; }
+    texVox = numbers(MTLTextureType3D, MTLPixelFormatRGBA8Uint, RT_SIDE * 16, RT_SIDE * 16, 128); texShape = numbers(MTLTextureType3D, MTLPixelFormatR8Uint, 256, 256, 16); texInfo = numbers(MTLTextureType2D, MTLPixelFormatRGBA8Uint, 256, 2, 1); if (!texVox || !texShape || !texInfo) return false;
+    MTLRegion r = MTLRegionMake2D(0, 0, 256, 256); r.size.depth = 16; [texShape replaceRegion:r mipmapLevel:0 slice:0 withBytes:shapes bytesPerRow:256 bytesPerImage:256 * 256]; [texInfo replaceRegion:MTLRegionMake2D(0, 0, 256, 2) mipmapLevel:0 slice:0 withBytes:info bytesPerRow:1024 bytesPerImage:0]; traceState = 1; return true;
+}
+bool traceWorks() { return traceState != 2; }
+void traceChunk(int cx, int cz, const uint8_t* b) { // goes in with the next frame's commands, as the chip may still be drawing the last one with what is there
+    static id<MTLBuffer> none; if (!b && !none) { none = [dev newBufferWithLength:RT_CHUNK options:MTLResourceStorageModeShared]; memset([none contents], 0, RT_CHUNK); } chunksIn.push_back({(cz & (RT_SIDE - 1)) * RT_SIDE + (cx & (RT_SIDE - 1)), b ? [dev newBufferWithBytes:b length:RT_CHUNK options:MTLResourceStorageModeShared] : none});
+}
 bool begin(const Frame& f) {
     slot = (slot + 1) % 3; if (inflight[slot]) { [inflight[slot] waitUntilCompleted]; if ([inflight[slot] error]) lastError = [[[inflight[slot] error] localizedDescription] UTF8String]; inflight[slot] = nil; }
     ringPos = 0; frame = f; int w = gPlat.pxW, h = gPlat.pxH;
-    static int cw, ch; const int sw = SHADOW_SIZE * (gPlat.fineShadows ? 2 : 1); if (!rtDepth[T_SHADOW] || (int)[rtDepth[T_SHADOW] width] != sw) rtDepth[T_SHADOW] = makeRT(sw, SHADOW_SIZE, MTLPixelFormatDepth32Float);
+    static int cw, ch; const int sw = SHADOW_SIZE * (gPlat.nearShadows() ? 2 : 1); if (!rtDepth[T_SHADOW] || (int)[rtDepth[T_SHADOW] width] != sw) rtDepth[T_SHADOW] = makeRT(sw, SHADOW_SIZE, MTLPixelFormatDepth32Float);
     if (cw != w || ch != h) { cw = w; ch = h; const MTLPixelFormat H = MTLPixelFormatRGBA16Float; rtCol[T_SCENE] = makeRT(w, h, H); rtDepth[T_SCENE] = makeRT(w, h, MTLPixelFormatDepth32Float); rtCol[T_B0A] = makeRT(w / 4, h / 4, H); rtCol[T_B0B] = makeRT(w / 4, h / 4, H); rtCol[T_B1A] = makeRT(w / 16, h / 16, H); rtCol[T_B1B] = makeRT(w / 16, h / 16, H); rtCol[T_LDR] = rtCol[T_RA] = rtCol[T_RB] = nil; }
     if (!gPlat.rays) rtCol[T_RA] = rtCol[T_RB] = nil; else if (!rtCol[T_RA]) { rtCol[T_RA] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); rtCol[T_RB] = makeRT(w / 4, h / 4, MTLPixelFormatRGBA16Float); }
     if (!gPlat.smooth) rtCol[T_LDR] = nil; else if (!rtCol[T_LDR]) rtCol[T_LDR] = makeRT(w, h, MTLPixelFormatBGRA8Unorm);
-    cmd = [queue commandBuffer]; enc = nil; drawable = nil; return true;
+    cmd = [queue commandBuffer]; enc = nil; drawable = nil; tracing = f.rt.x > 0.5f && traceState == 1;
+    if (!(tracing && f.rt.z > 0.5f)) rtCol[T_GA] = rtCol[T_GB] = nil; else if (!rtCol[T_GA]) { rtCol[T_GA] = makeRT(GATHER_W, GATHER_H, MTLPixelFormatRGBA16Float); rtCol[T_GB] = makeRT(GATHER_W, GATHER_H, MTLPixelFormatRGBA16Float); }
+    if (!chunksIn.empty()) { id<MTLBlitCommandEncoder> b = [cmd blitCommandEncoder]; for (auto& q : chunksIn) [b copyFromBuffer:q.second sourceOffset:0 sourceBytesPerRow:16 * 4 sourceBytesPerImage:16 * 16 * 4 sourceSize:MTLSizeMake(16, 16, 128) toTexture:texVox destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake((NSUInteger)(q.first % RT_SIDE * 16), (NSUInteger)(q.first / RT_SIDE * 16), 0)]; [b endEncoding]; chunksIn.clear(); }
+    return true;
 }
 void target(Target t) {
     if (enc) { [enc endEncoding]; enc = nil; }
@@ -105,11 +121,14 @@ void target(Target t) {
     [enc setFrontFacingWinding:MTLWindingCounterClockwise]; [enc setVertexBytes:&frame length:sizeof frame atIndex:1]; [enc setFragmentBytes:&frame length:sizeof frame atIndex:1];
     if (t == T_SHADOW) { [enc setDepthBias:1.5f slopeScale:2.0f clamp:0.01f]; if (texTerrain) [enc setFragmentTexture:texTerrain atIndex:0]; }
     if (t == T_SCENE) { if (texTerrain) [enc setFragmentTexture:texTerrain atIndex:0]; [enc setFragmentTexture:rtDepth[T_SHADOW] atIndex:1]; }
+    if (t == T_GA || t == T_GB) [enc setFragmentTexture:rtDepth[T_SHADOW] atIndex:1];
+    if (tracing && (t == T_SCENE || t == T_GA || t == T_GB)) { [enc setFragmentTexture:texVox atIndex:9]; [enc setFragmentTexture:texShape atIndex:10]; [enc setFragmentTexture:texInfo atIndex:11]; [enc setFragmentTexture:texTerrain atIndex:12]; if (t == T_SCENE) [enc setFragmentTexture:rtCol[T_B1B] atIndex:13]; /* never leave a declared texture unbound; gathered() puts the real one there */ }
     if (t == T_BACK) { if (texUI[0]) [enc setFragmentTexture:texUI[0] atIndex:2]; if (texUI[1]) [enc setFragmentTexture:texUI[1] atIndex:3]; if (texUI[1]) [enc setFragmentTexture:texUI[2] ? texUI[2] : texUI[1] atIndex:8]; /* never leave a declared texture unbound */ }
 }
+void gathered(Target t) { if (enc && rtCol[t]) [enc setFragmentTexture:rtCol[t] atIndex:13]; }
 void shadowPart(int i) { if (enc) [enc setViewport:(MTLViewport){(double)(i * SHADOW_SIZE), 0, (double)SHADOW_SIZE, (double)SHADOW_SIZE, 0, 1}]; }
 static void state(Pipe p, const DrawU& d) {
-    [enc setRenderPipelineState:pipes[p]]; bool post = p >= P_BRIGHT || p == P_UI, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA;
+    [enc setRenderPipelineState:tracing && traced[p] ? traced[p] : pipes[p]]; bool post = p >= P_BRIGHT || p == P_UI, blend = p == P_WATER || p == P_GHOST || p == P_PADD || p == P_PALPHA;
     [enc setDepthStencilState:post ? dsNone : p == P_XRAY ? dsHidden : (blend || p == P_SKY) ? dsRead : dsWrite]; [enc setCullMode:p == P_OUTLINE ? MTLCullModeFront : (p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY) ? MTLCullModeBack : MTLCullModeNone];
     [enc setVertexBytes:&d length:sizeof d atIndex:2]; [enc setFragmentBytes:&d length:sizeof d atIndex:2];
 }

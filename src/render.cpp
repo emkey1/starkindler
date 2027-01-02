@@ -49,6 +49,7 @@ static void makeGrade(Frame& f, const Planet* P, float day, float low) {
     f.gradeA = {a * (1 / dot(a, vec3(0.3f, 0.6f, 0.1f))), rich}; f.gradeB = {b, con};
 }
 void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
+    if (s.world) s.world->wantLight = gPlat.trace > 1 && gfx::traceWorks();
     const Planet* P = s.planet && s.planet->station ? nullptr : s.planet; bool orbit = s.planet && !P; Frame f{}; float asp = (float)gPlat.pxW / std::max(1, gPlat.pxH); bool space = !P;
     f.camPos = {s.cam, s.time}; float sy = s.sunDir.y, day = space ? 1 : smooth(-0.12f, 0.22f, sy), low = space ? 0 : sat(1 - fabsf(sy - 0.04f) / 0.30f), air = P ? P->air : 0;
     vec3 key = s.sunDir; vec3 sunC = lin(s.starCol) * 2.0f * smooth(-0.04f, 0.14f, sy); if (space) sunC = lin(s.starCol) * 3.0f; if (P) sunC = sunC * (P->biome == FROZEN ? 0.74f : P->biome == ARID ? 0.90f : P->biome == VOLCANIC ? 1.35f : P->biome == BARREN ? 1.15f : 1.0f);
@@ -68,16 +69,16 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     f.nebA = {s.nebA, space ? 1.0f : 0.0f}; f.nebB = {s.nebB, s.starDist}; f.misc.z = 1 - 0.7f * s.hush; f.misc.w = s.exposure;
     for (int i = 0; i < MAX_BODIES && i < (int)s.bodies.size(); i++) { Body& b = s.bodies[i]; f.bodyPos[i] = {b.pos, b.radius}; f.bodyA[i] = {lin(b.a), b.seed}; f.bodyB[i] = {lin(b.b), b.ring}; f.bodyC[i] = {lin(b.c), b.sea}; }
     mat4 view = viewDir(s.fwd, s.up), proj = perspective(s.fov, asp, 0.08f, space ? 60000.0f : 1600.0f); vp = proj * view; f.vp = vp; f.invVP = inverse(vp);
-    mat4 L = viewDir(-key, fabsf(key.y) > 0.98f ? vec3(1, 0, 0) : vec3(0, 1, 0)); const bool fine = gPlat.fineShadows;
+    mat4 L = viewDir(-key, fabsf(key.y) > 0.98f ? vec3(1, 0, 0) : vec3(0, 1, 0)); const bool fine = gPlat.nearShadows(), rays = gPlat.trace && (P || orbit) && feedRays(s, f);
     auto lightView = [&](float S, float front) { float tx = S / gfx::SHADOW_SIZE; vec3 c = L.point(s.cam), off(floorf(c.x / tx) * tx - c.x, floorf(c.y / tx) * tx - c.y, 0), ahead = L.point(vec3(s.fwd.x, 0, s.fwd.z) * front); off.x -= floorf(ahead.x / tx) * tx; off.y -= floorf(ahead.y / tx) * tx; return ortho(S, S, -220, 220) * translate(off) * L; };
-    f.shadowVP = fine ? lightView(220, 56) : lightView(150, 34); f.shadowVP2 = lightView(56, 18); f.fog.w = fine;
+    f.shadowVP = fine ? lightView(220, 56) : lightView(150, 34); f.shadowVP2 = rays ? lightView(90, 26) : lightView(56, 18); f.fog.w = fine;
     f.fx = {(float)gPlat.leafLight, (float)gPlat.shine, (float)gPlat.waterSky, (float)gPlat.softShadows}; f.relief.x = gPlat.relief; makeGloss(f); makeGrade(f, P, day, low);
 
     // visible chunks, front to back
     struct Vis { Chunk* c; vec3 o; float d; }; static std::vector<Vis> vis; vis.clear(); Frustum fr(vp), fs(f.shadowVP), fn(f.shadowVP2); static std::vector<Vis> shv, shn; shv.clear(); shn.clear(); float cut = R - 8;
     if ((P || orbit) && s.world) { int ccx = (int)floorf(s.cam.x / CS), ccz = (int)floorf(s.cam.z / CS); int rr = s.viewDist + 1;
         for (int z = -rr; z <= rr; z++) for (int x = -rr; x <= rr; x++) { if (x * x + z * z > rr * rr) continue; int gx = (ccx + x) & (NC - 1), gz = (ccz + z) & (NC - 1); Chunk& ch = s.world->chunks[gz * NC + gx]; vec3 o((ccx + x) * 16.0f - s.cam.x, -s.cam.y, (ccz + z) * 16.0f - s.cam.z); float d = sqrtf((o.x + 8) * (o.x + 8) + (o.z + 8) * (o.z + 8)); if (!ch.hasMesh) { if (x * x + z * z <= s.viewDist * s.viewDist) cut = std::min(cut, std::max(0.0f, d - 12)); continue; } if (!ch.vb) continue;
-            float drop = d * d * curv + 3; vec3 lo = o + vec3(0, ch.minY - drop, 0), hi = o + vec3(16, ch.maxY + 0.1f, 16); if (fr.box(lo, hi)) vis.push_back({&ch, o, d}); lo = o + vec3(0, ch.minY, 0); if (d < (fine ? 150 : 110) && fs.box(lo, hi)) shv.push_back({&ch, o, d}); if (fine && d < 110 && fn.box(lo, hi)) shn.push_back({&ch, o, d}); }
+            float drop = d * d * curv + 3; vec3 lo = o + vec3(0, ch.minY - drop, 0), hi = o + vec3(16, ch.maxY + 0.1f, 16); if (fr.box(lo, hi)) vis.push_back({&ch, o, d}); lo = o + vec3(0, ch.minY, 0); if (d < (fine ? 150 : 110) && fs.box(lo, hi)) shv.push_back({&ch, o, d}); if (fine && !rays && d < 110 && fn.box(lo, hi)) shn.push_back({&ch, o, d}); }
         std::sort(vis.begin(), vis.end(), [](const Vis& a, const Vis& b) { return a.d < b.d; }); }
     f.misc.y = cut; if (!gfx::begin(f)) return; drawn = (int)vis.size(); DrawU u;
     gfx::target(gfx::T_SHADOW); if (fine) gfx::shadowPart(0);
@@ -86,7 +87,8 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     if (fine) { // the same again for the ground close by, where leaves and plants keep their holes
         gfx::shadowPart(1); for (auto& q : shn) { u.a = {q.o, 0}; u.b.w = 1; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut) gfx::quads(gfx::P_SH_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, q.c->nCut, u); } u.b.w = 0;
         for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) { DrawU k = m.u; k.b.w = 1; gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, k); } }
-    gfx::target(gfx::T_SCENE);
+    const gfx::Target light = gathers & 1 ? gfx::T_GA : gfx::T_GB; const bool gather = rays && f.rt.z > 0.5f; if (gather) { gfx::target(light); gfx::fullscreen(gfx::P_BOUNCE, u, light == gfx::T_GA ? gfx::T_GB : gfx::T_GA, gfx::T_COUNT, gfx::T_COUNT); }
+    gfx::target(gfx::T_SCENE); if (gather) gfx::gathered(light);
     float deepD = orbit ? 400.0f : P && s.world && !s.world->lightAt((int)floorf(s.cam.x), (int)floorf(s.cam.y), (int)floorf(s.cam.z)) ? 136.0f : 84.0f; // dark cave walls only matter up close, or when you are down there
     for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque + (q.d < deepD ? q.c->nDeep : 0), u); }
     for (auto& q : vis) { int n = q.c->nCut + (q.d < deepD * 0.6f ? q.c->nCutDeep : 0); if (!n) continue; u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, n, u); }

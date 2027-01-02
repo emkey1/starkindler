@@ -1,6 +1,6 @@
 #pragma once
 #include <Foundation/Foundation.h>
-typedef NS_ENUM(NSUInteger, MTLPixelFormat) { MTLPixelFormatInvalid=0, MTLPixelFormatR8Unorm=10, MTLPixelFormatRGBA8Unorm=70, MTLPixelFormatRGBA8Unorm_sRGB=71, MTLPixelFormatBGRA8Unorm=80, MTLPixelFormatBGRA8Unorm_sRGB=81, MTLPixelFormatRG11B10Float=92, MTLPixelFormatRGBA16Float=115, MTLPixelFormatDepth32Float=252 };
+typedef NS_ENUM(NSUInteger, MTLPixelFormat) { MTLPixelFormatInvalid=0, MTLPixelFormatR8Unorm=10, MTLPixelFormatRGBA8Unorm=70, MTLPixelFormatRGBA8Unorm_sRGB=71, MTLPixelFormatRGBA8Uint=73, MTLPixelFormatR8Uint=13, MTLPixelFormatBGRA8Unorm=80, MTLPixelFormatBGRA8Unorm_sRGB=81, MTLPixelFormatRG11B10Float=92, MTLPixelFormatRGBA16Float=115, MTLPixelFormatDepth32Float=252 };
 typedef NS_ENUM(NSUInteger, MTLPrimitiveType) { MTLPrimitiveTypePoint=0, MTLPrimitiveTypeLine=1, MTLPrimitiveTypeLineStrip=2, MTLPrimitiveTypeTriangle=3, MTLPrimitiveTypeTriangleStrip=4 };
 typedef NS_ENUM(NSUInteger, MTLIndexType) { MTLIndexTypeUInt16=0, MTLIndexTypeUInt32=1 };
 typedef NS_ENUM(NSUInteger, MTLLoadAction) { MTLLoadActionDontCare=0, MTLLoadActionLoad=1, MTLLoadActionClear=2 };
@@ -9,7 +9,7 @@ typedef NS_ENUM(NSUInteger, MTLCompareFunction) { MTLCompareFunctionNever=0, MTL
 typedef NS_ENUM(NSUInteger, MTLCullMode) { MTLCullModeNone=0, MTLCullModeFront=1, MTLCullModeBack=2 };
 typedef NS_ENUM(NSUInteger, MTLWinding) { MTLWindingClockwise=0, MTLWindingCounterClockwise=1 };
 typedef NS_ENUM(NSUInteger, MTLBlendFactor) { MTLBlendFactorZero=0, MTLBlendFactorOne=1, MTLBlendFactorSourceAlpha=4, MTLBlendFactorOneMinusSourceAlpha=5 };
-typedef NS_ENUM(NSUInteger, MTLTextureType) { MTLTextureType2D=2, MTLTextureType2DArray=3 };
+typedef NS_ENUM(NSUInteger, MTLTextureType) { MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType3D=7 };
 typedef NSUInteger MTLTextureUsage; enum : NSUInteger { MTLTextureUsageShaderRead=1, MTLTextureUsageRenderTarget=4 };
 typedef NS_ENUM(NSUInteger, MTLStorageMode) { MTLStorageModeShared=0, MTLStorageModeManaged=1, MTLStorageModePrivate=2, MTLStorageModeMemoryless=3 };
 typedef NSUInteger MTLResourceOptions; enum : NSUInteger { MTLResourceStorageModeShared=0, MTLResourceStorageModePrivate=32 };
@@ -28,7 +28,7 @@ static inline MTLSize MTLSizeMake(NSUInteger w, NSUInteger h, NSUInteger d){ MTL
 @protocol MTLDevice, MTLCommandQueue, MTLCommandBuffer, MTLRenderCommandEncoder, MTLBlitCommandEncoder, MTLBuffer, MTLTexture, MTLLibrary, MTLFunction, MTLRenderPipelineState, MTLDepthStencilState, MTLSamplerState, MTLDrawable;
 @interface MTLTextureDescriptor : NSObject
 + (MTLTextureDescriptor*)texture2DDescriptorWithPixelFormat:(MTLPixelFormat)f width:(NSUInteger)w height:(NSUInteger)h mipmapped:(BOOL)m;
-@property MTLTextureType textureType; @property MTLPixelFormat pixelFormat; @property NSUInteger width, height, arrayLength, mipmapLevelCount; @property MTLTextureUsage usage; @property MTLStorageMode storageMode;
+@property MTLTextureType textureType; @property MTLPixelFormat pixelFormat; @property NSUInteger width, height, depth, arrayLength, mipmapLevelCount; @property MTLTextureUsage usage; @property MTLStorageMode storageMode;
 @end
 @interface MTLSamplerDescriptor : NSObject
 @property MTLSamplerMinMagFilter minFilter, magFilter; @property MTLSamplerMipFilter mipFilter; @property MTLSamplerAddressMode sAddressMode, tAddressMode; @property NSUInteger maxAnisotropy; @property MTLCompareFunction compareFunction;
@@ -104,6 +104,7 @@ static inline MTLSize MTLSizeMake(NSUInteger w, NSUInteger h, NSUInteger d){ MTL
 @end
 @protocol MTLBlitCommandEncoder <MTLCommandEncoder>
 - (void)generateMipmapsForTexture:(id<MTLTexture>)t;
+- (void)copyFromBuffer:(id<MTLBuffer>)b sourceOffset:(NSUInteger)o sourceBytesPerRow:(NSUInteger)r sourceBytesPerImage:(NSUInteger)i sourceSize:(MTLSize)z toTexture:(id<MTLTexture>)t destinationSlice:(NSUInteger)s destinationLevel:(NSUInteger)l destinationOrigin:(MTLOrigin)d;
 - (void)copyFromTexture:(id<MTLTexture>)t sourceSlice:(NSUInteger)s sourceLevel:(NSUInteger)l sourceOrigin:(MTLOrigin)o sourceSize:(MTLSize)z toBuffer:(id<MTLBuffer>)b destinationOffset:(NSUInteger)d destinationBytesPerRow:(NSUInteger)r destinationBytesPerImage:(NSUInteger)i;
 @end
 @protocol MTLCommandBuffer <NSObject>

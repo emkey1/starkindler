@@ -132,7 +132,72 @@ float softTaps(SHTEX sh, mat4 m, vec3 p, vec3 n, vec3 cell, vec2 u) {
     for (int i = 0; i < 10; i++) { float a = turn + float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 10.0) * wide; vec2 d = vec2(cos(a), sin(a)) * r; s += SHS(sh, p.xy + d * u, p.z + dot(d, slope)); }
     return s / 10.0;
 }
-float shadowAt(FP SHTEX sh, vec3 wp, vec3 n) {
+#ifdef RAYTRACE
+// Ray tracing. The blocks round you are kept in a picture with depth (gfx::blocksNear), and a ray walks through it from block to block, over empty
+// air in long steps. It needs no special chip, so the Mac and a browser do exactly the same. Every spot of a block's picture has its own fixed
+// scatter of rays: nothing flickers. What a block holds: its id, its light (sky and lamps), what it is to a ray, how far the next thing is.
+struct TraceT { float t, far_; vec3 n; int id, layer; }; // t below 0: nothing in the way, and the ray left what is known after far_
+vec3 faceUV(vec3 f, vec3 n) { // where on a block's picture a point of its side lies (and the third number is not used)
+    if (n.x > 0.5) return vec3(1.0 - f.z, 1.0 - f.y, 0.0); if (n.x < -0.5) return vec3(f.z, 1.0 - f.y, 0.0); if (n.y > 0.5) return vec3(f.x, f.z, 0.0);
+    if (n.y < -0.5) return vec3(f.x, 1.0 - f.z, 0.0); if (n.z > 0.5) return vec3(f.x, 1.0 - f.y, 0.0); return vec3(1.0 - f.x, 1.0 - f.y, 0.0);
+}
+int layerOf(RTP int id, vec3 n) { uvec4 k = INF(id); return n.y > 0.5 ? int(k.x) : n.y < -0.5 ? int(k.z) : int(k.y); }
+bool inBox(FP vec3 o) { return o.x > F.rtBox.x && o.z > F.rtBox.y && o.x < F.rtBox.z && o.z < F.rtBox.w && o.y > 0.0 && o.y < 128.0; }
+vec3 safeDir(vec3 d) { return vec3(abs(d.x) < 1e-5 ? 1e-5 : d.x, abs(d.y) < 1e-5 ? 1e-5 : d.y, abs(d.z) < 1e-5 ? 1e-5 : d.z); }
+// Through the small boxes of a machine, or a plant: 16 steps to a block. x is how far, below 0 for a miss, and y what it is made of; z the side it came in by.
+vec4 traceShape(RTP int id, vec3 o, vec3 d, vec3 inv, float t0, vec3 n0) {
+    vec3 q = clamp((o + d * t0) * 16.0, vec3(0.001), vec3(15.999)); ivec3 c = ivec3(floor(q)), g = ivec3(d.x > 0.0 ? 1 : 0, d.y > 0.0 ? 1 : 0, d.z > 0.0 ? 1 : 0); float t = 0.0, side = abs(n0.x) > 0.5 ? 0.0 : abs(n0.y) > 0.5 ? 1.0 : 2.0;
+    for (int i = 0; i < 46; i++) {
+        int k = SHAPE(id, c); if (k > 0) return vec4(t0 + t / 16.0, float(k - 1), side, 0.0);
+        vec3 e = (vec3(c + g) - q) * inv; if (e.x <= e.y && e.x <= e.z) { t = e.x; c.x += g.x * 2 - 1; side = 0.0; } else if (e.y <= e.z) { t = e.y; c.y += g.y * 2 - 1; side = 1.0; } else { t = e.z; c.z += g.z * 2 - 1; side = 2.0; }
+        if (c.x < 0 || c.y < 0 || c.z < 0 || c.x > 15 || c.y > 15 || c.z > 15) break;
+    }
+    return vec4(-1.0, 0.0, 0.0, 0.0);
+}
+// o is a place in the world. wet: water stops the ray too, as it must for a mirror and must not for a shadow.
+TraceT trace(FP RTP vec3 o, vec3 dir, float most, int steps, bool wet) {
+    vec3 d = safeDir(dir), inv = 1.0 / d; ivec3 c = ivec3(floor(o)), g = ivec3(d.x > 0.0 ? 1 : 0, d.y > 0.0 ? 1 : 0, d.z > 0.0 ? 1 : 0), lo = ivec3(int(F.rtBox.x), 0, int(F.rtBox.y)), hi = ivec3(int(F.rtBox.z), 128, int(F.rtBox.w));
+    TraceT r; r.t = -1.0; r.far_ = 0.0; r.n = vec3(0.0, 1.0, 0.0); r.id = 0; r.layer = 0; float t = 0.0; vec3 n = vec3(0.0);
+    for (int i = 0; i < steps; i++) {
+        if (t > most || c.x < lo.x || c.y < lo.y || c.z < lo.z || c.x >= hi.x || c.y >= hi.y || c.z >= hi.z) break;
+        uvec4 v = VOX(c); int kind = int(v.z), D = kind == 0 ? max(int(v.w), 1) : 1;
+        vec3 e = (vec3(c + g * D + (1 - g) * (1 - D)) - o) * inv; int ax = e.x <= e.y && e.x <= e.z ? 0 : e.y <= e.z ? 1 : 2; float out_ = ax == 0 ? e.x : ax == 1 ? e.y : e.z;
+        vec3 m = ax == 0 ? vec3(-sign(d.x), 0.0, 0.0) : ax == 1 ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z));
+        if (kind == 1) { if (i > 0) { r.t = t; r.n = n; r.id = int(v.x); r.layer = layerOf(RTA r.id, n); return r; } }
+        else if (kind == 2) { // glass and leaves: the side it comes in by, and the one it goes out by
+            if (i > 0) { int l = layerOf(RTA int(v.x), n); if (PIC(faceUV(o + d * t - vec3(c), n), l).a > 0.5) { r.t = t; r.n = n; r.id = int(v.x); r.layer = l; return r; } }
+            int l2 = layerOf(RTA int(v.x), -m); if (i > 0 && PIC(faceUV(o + d * out_ - vec3(c), -m), l2).a > 0.5) { r.t = out_; r.n = m; r.id = int(v.x); r.layer = l2; return r; }
+        } else if ((kind == 3 && (i > 0 || !wet)) || (kind == 4 && i > 0)) {
+            vec4 k = traceShape(RTA int(v.x), o - vec3(c), d, inv, t, n); if (k.x >= 0.0) { r.t = k.x; r.id = int(v.x); r.layer = int(k.y); r.n = k.z < 0.5 ? vec3(-sign(d.x), 0.0, 0.0) : k.z < 1.5 ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z)); return r; }
+        } else if (kind == 5 && wet && i > 0) { // its surface lies a little below the top of its block
+            float y = o.y + d.y * t - float(c.y); if (y < 0.875) { r.t = t; r.n = n; r.id = int(v.x); return r; } float s = (float(c.y) + 0.875 - o.y) * inv.y; if (d.y < 0.0 && s < out_) { r.t = s; r.id = int(v.x); return r; }
+        }
+        ivec3 w = clamp(ivec3(floor(o + d * out_)), c - (D - 1), c + (D - 1)); if (ax == 0) w.x = c.x + (g.x * 2 - 1) * D; else if (ax == 1) w.y = c.y + (g.y * 2 - 1) * D; else w.z = c.z + (g.z * 2 - 1) * D;
+        c = w; t = out_; n = m;
+    }
+    r.far_ = t; return r;
+}
+// 1 where the light comes through. Past the blocks that are known the wide shadow picture goes on with it.
+float sunRay(FP RTP SHTEX sh, vec3 wp, vec3 d, int steps) {
+    TraceT r = trace(FA RTA wp + F.camPos.xyz, d, 200.0, steps, false); if (r.t >= 0.0) return 0.0; vec3 e = wp + d * (r.far_ + 0.5); if (e.y + F.camPos.y > 127.0) return 1.0;
+    vec4 q = F.shadowVP * vec4(e, 1.0); if (max(abs(q.x), abs(q.y)) > 0.995 || q.z > 1.0) return 1.0; return SHS(sh, vec2((q.x * 0.5 + 0.5) * 0.5, 0.5 - q.y * 0.5), q.z - 0.0006);
+}
+vec3 besideOf(vec3 n) { return normalize(cross(n, abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); }
+vec3 spotOf(FP vec3 wp, vec3 n) { return floor((wp + F.camPos.xyz) * 16.0 + n * 0.5); }
+float tracedShadow(FP RTP SHTEX sh, vec3 wp, vec3 n) {
+    vec3 d = F.sunDir.xyz; if (dot(n, d) <= 0.0 && dot(n, n) > 0.5) return 0.0; vec3 o = wp + n * 0.02; float s = 0.0;
+    if (F.rt.w > 0.5) { // the sun is a disc, so a shadow gets softer the further it falls
+        vec3 a = besideOf(d), b = cross(d, a); float turn = hash1(spotOf(FA wp, n)) * 6.2832;
+        for (int i = 4; i >= 0; i--) { if (i == 1 && (s < 0.5 || s > 2.5)) { s = s > 2.5 ? 5.0 : 0.0; break; } /* the three widest agree */ float k = turn + float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 5.0) * 0.035; s += sunRay(FA RTA sh, o, normalize(d + a * (cos(k) * r) + b * (sin(k) * r)), 72); } s *= 0.2;
+    } else s = sunRay(FA RTA sh, o, d, 96);
+    if (s > 0.0) { vec4 q = F.shadowVP2 * vec4(wp + n * 0.03, 1.0); float e = max(abs(q.x), abs(q.y)); if (e < 0.99 && q.z < 1.0) s *= mix(shadowTaps(sh, vec3(q.x * 0.25 + 0.75, 0.5 - q.y * 0.5, q.z - 0.00015), vec2(0.5, 1.0) / 2048.0), 1.0, smoothstep(0.84, 0.99, e)); } // people, creatures and ships: the near picture has only those in it now
+    return s;
+}
+#endif
+float shadowAt(FP RTP SHTEX sh, vec3 wp, vec3 n) {
+#ifdef RAYTRACE
+    if (F.rt.x > 0.5 && inBox(FA wp + n * 0.05 + F.camPos.xyz)) return tracedShadow(FA RTA sh, wp, n);
+#endif
     float two = F.fog.w, k = 1.0, s = 1.0, e; vec2 t = vec2(1.0 / (1.0 + two), 1.0) / 2048.0; vec4 q;
     if (two > 0.5) {
         q = F.shadowVP2 * vec4(wp + n * 0.03, 1.0); e = max(abs(q.x), abs(q.y));
@@ -143,27 +208,70 @@ float shadowAt(FP SHTEX sh, vec3 wp, vec3 n) {
     if (two < 0.5 && F.fx.w > 0.5) far_ = softTaps(sh, F.shadowVP, w, n, floor((wp + F.camPos.xyz) * 16.0 + n * 0.5), vec2(1.0)); else far_ = shadowTaps(sh, w, t);
     return mix(s, mix(far_, 1.0, smoothstep(0.82, 0.99, e)), k);
 }
-vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) {
-    float s2 = sky * sky, nl = max(dot(n, F.sunDir.xyz), 0.0);
+vec3 skyLight(FP vec3 n, float sky, float ao) { return F.ambCol.rgb * (0.72 + 0.28 * n.y) * (sky * sky * 0.96 + 0.04) * (0.35 + 0.65 * ao); }
+vec3 lightWith(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh, vec3 around) { // around: what comes from everywhere else than the sun, lamps and your own light
+    float nl = max(dot(n, F.sunDir.xyz), 0.0);
     vec3 L = F.sunCol.rgb * nl * mix(1.0, sh, F.sunDir.w) * smoothstep(0.15, 0.75, sky);
-    L += F.ambCol.rgb * (0.72 + 0.28 * n.y) * (s2 * 0.96 + 0.04) * (0.35 + 0.65 * ao);
+    L += around;
     float b2 = blk * blk; L += vec3(1.0, 0.72, 0.42) * (b2 * b2 * 0.85 + b2 * 0.32) * (0.5 + 0.5 * ao);
     float lr = length(wp) / max(F.lamp.w, 0.1); L += F.lamp.rgb * max(1.0 - lr, 0.0) * (0.45 + 0.55 * max(dot(n, -normalize(wp)), 0.0)) * (0.4 + 0.6 * ao);
     return L + 0.010;
 }
+vec3 lightAt(FP vec3 n, vec3 wp, float sky, float blk, float ao, float sh) { return lightWith(FA n, wp, sky, blk, ao, sh, skyLight(FA n, sky, ao)); }
+#ifdef RAYTRACE
+// How the thing a ray has met looks from there: its own picture, the light it stands in and its own shadow. glow: whether it may shine by itself
+vec3 metBy(FP RTP SHTEX sh, TraceT r, vec3 wp, vec3 d, float glow) {
+    vec3 p = wp + d * r.t, w = p + F.camPos.xyz, f = w - floor(w - r.n * 0.01); ivec3 c = ivec3(floor(w + r.n * 0.02)); uvec4 k = INF(r.id); uint l = 240u; if (c.y < 128) l = VOX(c).y; float sky = float(l >> 4u) / 15.0, blk = float(l & 15u) / 15.0, s = 0.0;
+    if (int(k.w) == 5) { if (F.water.w > 1.0) return F.water.rgb * 1.6; return F.water.rgb * lightAt(FA r.n, p, sky, blk, 1.0, 1.0) + skyBase(FA reflect(d, r.n)) * 0.25 * sky; }
+    if (sky > 0.1 && dot(r.n, F.sunDir.xyz) > 0.0) s = sunRay(FA RTA sh, p + r.n * 0.02, F.sunDir.xyz, 48);
+    vec4 t = PIC(int(k.w) == 4 ? vec3((f.x - 0.1) / 0.8, 1.0 - f.y / 0.95, 0.0) : faceUV(f, r.n), r.layer); vec3 al = t.rgb * 0.96; al *= al; float e = float(INF2(r.id).x) / 255.0; if (e > 0.03 && e < 0.045) e = 0.17 * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w));
+    return al * lightAt(FA r.n, p, sky, blk, 1.0, s) + al * e * 5.0 * t.a * glow;
+}
+// What a mirror shows in the direction d; none is what it shows where there is nothing but sky.
+vec3 mirrored(FP RTP SHTEX sh, vec3 wp, vec3 d, vec3 none) { TraceT r = trace(FA RTA wp + F.camPos.xyz, d, 90.0, 80, true); if (r.t < 0.0) return none; return applyFog(FA metBy(FA RTA sh, r, wp, d, 1.0), wp + d * r.t); }
+// Light that has bounced. Every open cell near you that touches something keeps what light comes to it from each of six sides (T_GA and T_GB in gfx.h), and
+// gathers it over many frames, two rays at a time. So it is smooth, costs the same however large the picture is, and follows a change within a second.
+ivec3 sideCell(FP vec2 px) { int x = int(px.x) & 511, y = int(px.y) & 255; ivec3 s = ivec3(x & 63, (y >> 6) * 8 + (x >> 6), y & 63), lo = ivec3(floor(F.rtG.xyz + 0.5)); return lo + ((s - lo) & ivec3(63, 31, 63)); } // which cell of the world a spot of that picture stands for
+ivec2 sideSpot(ivec3 c, int side) { return ivec2((c.x & 63) + (c.y & 7) * 64 + (side & 1) * 512, (c.z & 63) + ((c.y & 31) >> 3) * 64 + (side >> 1) * 256); }
+bool inCells(ivec3 c, vec3 from) { ivec3 k = c - ivec3(floor(from + 0.5)); return k.x >= 0 && k.y >= 0 && k.z >= 0 && k.x < 64 && k.y < 32 && k.z < 64; }
+vec4 gather(FP RTP SHTEX sh, TEX2 last, vec2 uv) {
+    vec2 px = floor(uv * vec2(1024.0, 768.0)); int side = int(px.x) / 512 + int(px.y) / 256 * 2; ivec3 c = sideCell(FA px); vec3 w = vec3(c) + 0.5; if (!inBox(FA w)) return vec4(0.0);
+    uvec4 v = VOX(c); if (int(v.z) == 1 || int(v.w) > 1) return vec4(0.0); // stone, or the middle of the air
+    vec3 n = side == 0 ? vec3(1.0, 0.0, 0.0) : side == 1 ? vec3(-1.0, 0.0, 0.0) : side == 2 ? vec3(0.0, 1.0, 0.0) : side == 3 ? vec3(0.0, -1.0, 0.0) : side == 4 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
+    vec3 a = besideOf(n), b = cross(n, a), g = vec3(0.0), o = w - F.camPos.xyz; float sky = float(v.y >> 4u) / 15.0, h = hash1(w), h2 = hash1(w + 41.7);
+    for (int i = 0; i < 2; i++) {
+        float k = F.rtG.w * 2.0 + float(i), u = fract(h + k * 0.7548777), t = 6.2831853 * fract(h2 + k * 0.5698403), r = sqrt(u); vec3 d = normalize(a * (cos(t) * r) + b * (sin(t) * r) + n * sqrt(1.0 - u));
+        TraceT q = trace(FA RTA w, d, 24.0, 30, true); if (q.t < 0.0) g += F.ambCol.rgb * (0.80 + 0.28 * d.y) * (sky * sky * 0.96 + 0.04); else g += min(metBy(FA RTA sh, q, o, d, 0.35), vec3(1.5));
+    }
+    g *= 0.5; vec4 was = vec4(0.0); if (F.rtP.w > 0.5 && inCells(c, F.rtP.xyz)) was = TF(last, sideSpot(c, side)); float many = min(was.a + 1.0, 64.0); return vec4(mix(was.rgb, g, 1.0 / many), many);
+}
+vec3 bounced(FP RTP TEX2 bnc, vec3 wp, vec3 n, float sky, float ao) {
+    vec3 was = skyLight(FA n, sky, ao), w = wp + F.camPos.xyz + n * 0.5, e = w - F.rtG.xyz; float k = min(min(min(e.x, 64.0 - e.x), min(e.z, 64.0 - e.z)) / 8.0, min(e.y, 32.0 - e.y) / 4.0) - 0.25; if (k <= 0.0) return was;
+    int side = abs(n.x) > 0.7 ? (n.x > 0.0 ? 0 : 1) : abs(n.y) > 0.7 ? (n.y > 0.0 ? 2 : 3) : n.z > 0.0 ? 4 : 5; vec3 q = w - 0.5, f = fract(q); ivec3 c = ivec3(floor(q)); vec4 s = vec4(0.0);
+    for (int i = 0; i < 8; i++) { ivec3 m = ivec3(i & 1, (i >> 1) & 1, i >> 2); vec3 z = mix(1.0 - f, f, vec3(m)); float much = z.x * z.y * z.z; if (much < 0.002) continue; vec4 t = TF(bnc, sideSpot(c + m, side)); if (t.a > 0.5) s += vec4(t.rgb, 1.0) * much; }
+    if (s.a < 0.01) return was; return mix(was, max(s.rgb / s.a * (0.55 + 0.45 * ao), was * 0.55), min(k, 1.0)); // never much darker than without, so that whatever comes at you is as easy to see
+}
+#endif
 // How a block looks in its light: al is its colour, n0 the way its face looks and n the same with the relief in it. lit: sky, lamps, corners, and
 // last what it is made of: above 0 how much it shines, -1 a leaf or a plant, which lets the sun through.
-vec3 blockShade(FP SHTEX shm, vec3 al, vec3 n0, vec3 n, vec3 wp, vec4 lit) {
-    float sky = lit.x, sh = 0.0; if (sky > 0.1) sh = shadowAt(FA shm, wp, n0);
-    vec3 c = al * lightAt(FA n, wp, sky, lit.y, lit.z, sh), v = normalize(wp); float open = smoothstep(0.15, 0.75, sky);
+vec3 blockShade(FP RTP RTB SHTEX shm, vec3 al, vec3 n0, vec3 n, vec3 wp, vec4 lit) {
+    float sky = lit.x, sh = 0.0; if (sky > 0.1) sh = shadowAt(FA RTA shm, wp, n0); vec3 around = skyLight(FA n, sky, lit.z);
+#ifdef RAYTRACE
+    if (F.rt.z > 0.5) around = bounced(FA RTA bnc, wp, n0, sky, lit.z);
+#endif
+    vec3 c = al * lightWith(FA n, wp, sky, lit.y, lit.z, sh, around), v = normalize(wp); float open = smoothstep(0.15, 0.75, sky);
     if (lit.w > 0.01 && F.fx.y > 0.5) {
         float g = lit.w, face = max(dot(n, -v), 0.0), lr = length(wp) / max(F.lamp.w, 0.1); vec3 r = reflect(v, n);
         c += F.sunCol.rgb * pow(max(dot(r, F.sunDir.xyz), 0.0), 20.0 + 130.0 * g) * g * 1.5 * sh * open;
-        c += skyBase(FA vec3(r.x, abs(r.y), r.z)) * (0.04 + 0.5 * pow(1.0 - face, 5.0)) * g * sky * sky * lit.z;
+        vec3 mirror = skyBase(FA vec3(r.x, abs(r.y), r.z)) * sky * sky * lit.z; float much = 0.04 + 0.5 * pow(1.0 - face, 5.0);
+#ifdef RAYTRACE
+        if (F.rt.y > 0.5 && g > 0.3 && length(wp) < 48.0 && inBox(FA wp + n0 * 0.05 + F.camPos.xyz)) { vec3 rr = reflect(v, normalize(n0 + (n - n0) * 0.25)); if (dot(rr, n0) > 0.0) { mirror = mirrored(FA RTA shm, wp + n0 * 0.02, rr, mirror); much = 0.10 + 0.7 * pow(1.0 - face, 4.0); } }
+#endif
+        c += mirror * much * g;
         c += F.lamp.rgb * pow(face, 60.0) * g * 0.35 * max(1.0 - lr, 0.0);
     } else if (lit.w < -0.5 && F.fx.x > 0.5 && sky > 0.2) {
         float to = max(dot(v, F.sunDir.xyz), 0.0), k = 0.12 + 0.88 * to * to * to;
-        if (n0.y < 0.5 && dot(n0, F.sunDir.xyz) < 0.1) sh = shadowAt(FA shm, wp + F.sunDir.xyz * 1.45, F.sunDir.xyz); // the side turned away from the sun: does the light reach the other side of the leaf?
+        if (n0.y < 0.5 && dot(n0, F.sunDir.xyz) < 0.1) sh = shadowAt(FA RTA shm, wp + F.sunDir.xyz * 1.45, F.sunDir.xyz); // the side turned away from the sun: does the light reach the other side of the leaf?
         c += sqrt(al) * al * F.sunCol.rgb * vec3(1.15, 1.05, 0.55) * k * sh * open * 1.5;
     }
     return c;
@@ -176,7 +284,7 @@ vec3 reliefAt(vec3 n, vec3 wp, vec2 uv, float h, float hx, float hy) {
     vec3 T = a * u1.x + b * u2.x, B = a * u1.y + b * u2.y; float t = max(length(T), length(B)); if (t < 1e-12) return n;
     return normalize(n - (T * (hx - h) + B * (hy - h)) * (s / t));
 }
-vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
+vec3 waterShade(FP RTP SHTEX shm, vec3 wp, vec3 n0, float sky, float blk, float sh) {
     vec3 w = wp + F.camPos.xyz; float t = F.camPos.w;
     vec3 v = normalize(wp);
     float a = vnoise(vec3(w.xz * 0.55 + vec2(t * 0.35, t * 0.2), t * 0.3)), b = vnoise(vec3(w.xz * 0.9 - vec2(t * 0.3, t * 0.42), t * 0.4 + 9.0));
@@ -195,8 +303,11 @@ vec3 waterShade(FP vec3 wp, vec3 n0, float sky, float blk, float sh) {
         float c = vnoise(vec3(w.xz * 2.3 + vec2(t * 0.25, -t * 0.2), t * 0.45)), d = vnoise(vec3(w.xz * 3.1 - vec2(t * 0.2, t * 0.3), t * 0.4 + 5.0));
         float line = 1.0 - smoothstep(0.0, 0.10, abs(c - d)); body += (F.water.rgb * 1.1 + 0.02 + line * 0.09) * L * max(1.0 - length(wp) / 28.0, 0.0);
     }
-    vec3 above; if (F.fx.z > 0.5 && sky > 0.2 && F.misc.x < 0.5) above = skyAll(FA normalize(r), 0.0); else above = skyBase(FA r);
-    return mix(body, above * (0.2 + 0.8 * sky), fr * 0.85) + spec;
+    vec3 above; if (F.fx.z > 0.5 && sky > 0.2 && F.misc.x < 0.5) above = skyAll(FA normalize(r), 0.0); else above = skyBase(FA r); above *= 0.2 + 0.8 * sky;
+#ifdef RAYTRACE
+    if (F.rt.y > 0.5 && F.misc.x < 0.5 && n0.y > 0.5 && inBox(FA wp + F.camPos.xyz)) above = mirrored(FA RTA shm, wp + n0 * 0.01, normalize(mix(reflect(v, n0), r, 0.3)), above);
+#endif
+    return mix(body, above, fr * 0.85) + spec;
 }
 float waterAlpha(FP vec3 wp) { if (F.water.w > 1.0) return 1.0; float f = pow(1.0 - abs(normalize(wp).y), 3.0); return mix(F.water.w, 0.97, f); }
 // The mood of a world and of the time of day: one tint for the dark parts and one for the bright ones, how rich the colours are, and a little contrast.
@@ -254,12 +365,24 @@ static const char* SH_GLSL_HEAD = R"SH(#version 430 core
 #define DDX(x) dFdx(x)
 #define DDY(x) dFdy(x)
 #define T2(t, uv) textureLod(t, uv, 0.0)
+#define RTP
+#define RTA
+#define RTB
+#ifdef RAYTRACE
+#define TF(t, c) texelFetch(t, c, 0)
+uniform sampler2D bnc; uniform usampler3D vox, shp; uniform usampler2D inf; uniform sampler2DArray pic;
+#define VOX(c) texelFetch(vox, ivec3((c).x & 127, (c).z & 127, (c).y), 0)
+#define SHAPE(id, c) int(texelFetch(shp, ivec3((c).x + ((id) & 15) * 16, (c).z + ((id) >> 4) * 16, (c).y), 0).x)
+#define INF(id) texelFetch(inf, ivec2(id, 0), 0)
+#define INF2(id) texelFetch(inf, ivec2(id, 1), 0)
+#define PIC(uv, l) textureLod(pic, vec3((uv).xy, float(l)), 0.0)
+#endif
 #define PAGE_UV(u) (u)
 layout(std140, binding = 0) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24], rt, rtBox, rtG, rtP;
 } F;
 struct DrawT { mat4 model; vec4 a, b; };
 uniform mat4 uModel; uniform vec4 uA, uB;
@@ -275,12 +398,24 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define DDX(x) dFdx(x)
 #define DDY(x) dFdy(x)
 #define T2(t, uv) textureLod(t, uv, 0.0)
+#define RTP
+#define RTA
+#define RTB
+#ifdef RAYTRACE
+#define TF(t, c) texelFetch(t, c, 0)
+uniform sampler2D bnc; uniform highp usampler3D vox, shp; uniform highp usampler2D inf; uniform highp sampler2DArray pic;
+#define VOX(c) texelFetch(vox, ivec3((c).x & 127, (c).z & 127, (c).y), 0)
+#define SHAPE(id, c) int(texelFetch(shp, ivec3((c).x + ((id) & 15) * 16, (c).z + ((id) >> 4) * 16, (c).y), 0).x)
+#define INF(id) texelFetch(inf, ivec2(id, 0), 0)
+#define INF2(id) texelFetch(inf, ivec2(id, 1), 0)
+#define PIC(uv, l) textureLod(pic, vec3((uv).xy, float(l)), 0.0)
+#endif
 #define PAGE_UV(u) vec2((u).x, 1.0 - (u).y) // the page's own passes are not turned over (see vertexSource), so what P_FINAL leaves for P_SMOOTH stands on its head
 layout(std140) uniform FrameBlock {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24], rt, rtBox, rtG, rtP;
 } F;
 uniform mat4 uModel; uniform vec4 uA, uB;
 )SH";
@@ -318,7 +453,7 @@ static const char* GL_SHCUT_FS = V(in vec3 uvl; uniform sampler2DArray tex; void
 static const char* GL_WATER_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec4 lit; out vec4 o;
     uniform sampler2DShadow shm;
-    void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
+    void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(shm, wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
 static const char* GL_ENTITY_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec4 ne; layout(location = 2) in vec4 c;
     out vec3 wp; out vec3 nrm; out vec4 col; out float em;
@@ -335,11 +470,11 @@ static const char* GL_ENTITY_FS = V(
     });
 static const char* GL_XRAY_FS = V(in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; void main() { o = vec4(uB.rgb, uB.w); });
 static const char* GL_FAR_FS = V(
-    in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o;
+    in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; uniform sampler2DShadow shm;
     void main() {
         if (length(wp.xz) < F.misc.y) discard;
         vec3 n = normalize(nrm), al = col.rgb; al *= al;
-        vec3 c = em > 0.5 ? waterShade(wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
+        vec3 c = em > 0.5 ? waterShade(shm, wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
         if (em > 0.02 && em < 0.5) { vec3 g = floor((wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
         o = vec4(applyFog(c, wp), 1.0);
     });
@@ -374,6 +509,7 @@ static const char* GL_FINAL_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0;
     o = vec4(c + (hash1(vec3(uv * F.view.xy, F.camPos.w)) - 0.5) / 200.0, 1.0); });
 static const char* GL_RAYS_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; uniform sampler2D s1; void main() {
     vec3 c = sunRays(s0, uv, uA.xy, uA.z, uB.w, uA.w > 0.5); if (uA.w < 0.5) { vec2 v = (uv - uA.xy) * vec2(uB.w, 1.0); c = texture(s1, uv).rgb + c * uB.rgb * smoothstep(1.15, 0.0, length(v)); } o = vec4(c, 1.0); });
+static const char* GL_BOUNCE_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; uniform sampler2DShadow shm; void main() { o = gather(shm, s0, uv); });
 static const char* GL_SMOOTH_FS = V(in vec2 uv; out vec4 o; uniform sampler2D s0; void main() { o = vec4(smoothEdges(s0, PAGE_UV(uv), uA.xy), 1.0); });
 #undef V
 
@@ -391,6 +527,30 @@ constexpr sampler smpS(coord::normalized, address::clamp_to_edge, filter::linear
 constexpr sampler smpT(coord::normalized, address::repeat, mag_filter::nearest, min_filter::linear, mip_filter::linear, max_anisotropy(4));
 constexpr sampler smpL(coord::normalized, address::clamp_to_edge, filter::linear);
 #define SHS(t, uv, z) t.sample_compare(smpS, uv, z)
+#define ivec2 int2
+#define ivec3 int3
+#define uvec4 uint4
+#ifdef RAYTRACE
+#define RTP texture3d<uint> vox, texture3d<uint> shp, texture2d<uint> inf, texture2d_array<float> pic,
+#define RTA vox, shp, inf, pic,
+#define RTB texture2d<float> bnc,
+#define RTBA bnc,
+#define RTBIN , texture2d<float> bnc [[texture(13)]]
+#define TF(t, c) t.read(uint2(c))
+#define RTIN , texture3d<uint> vox [[texture(9)]], texture3d<uint> shp [[texture(10)]], texture2d<uint> inf [[texture(11)]], texture2d_array<float> pic [[texture(12)]]
+#define VOX(c) vox.read(uint3(uint((c).x & 127), uint((c).z & 127), uint((c).y)))
+#define SHAPE(id, c) int(shp.read(uint3(uint((c).x + ((id) & 15) * 16), uint((c).z + ((id) >> 4) * 16), uint((c).y))).x)
+#define INF(id) inf.read(uint2(uint(id), 0u))
+#define INF2(id) inf.read(uint2(uint(id), 1u))
+#define PIC(uv, l) pic.sample(smpT, (uv).xy, uint(l), level(0.0))
+#else
+#define RTP
+#define RTA
+#define RTIN
+#define RTB
+#define RTBA
+#define RTBIN
+#endif
 #define TEX2 texture2d<float>
 #define DDX(x) dfdx(x)
 #define DDY(x) dfdy(x)
@@ -399,7 +559,7 @@ struct Frame {
     mat4 vp, invVP, shadowVP;
     vec4 camPos, sunDir, sunCol, ambCol, zenith, horizon, fog, fogP, water, misc, trueSun, starCol, view, lamp, nebA, nebB;
     vec4 bodyPos[6], bodyA[6], bodyB[6], bodyC[6];
-    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24];
+    mat4 shadowVP2; vec4 fx, gradeA, gradeB, relief, gloss[24], rt, rtBox, rtG, rtP;
 };
 struct DrawT { mat4 model; vec4 a, b; };
 struct TVert { short x, y, z; uchar n, ao, u, v, layer, emis, r, g, b, light; };
@@ -421,23 +581,23 @@ static void paneAt(constant Frame& F, float sky, float a, thread vec3& al, threa
     if (w <= 0.03 || w >= 0.045) return; float day = smoothstep(0.12, 0.70, F.sunCol.w);
     if (sky < 0.55) { al = mix(al, vec3(0.010, 0.014, 0.024), a); sun = (F.horizon.rgb * 0.5 + 0.12) * a * day; w = 0.0; } else { al = mix(al, vec3(0.012, 0.018, 0.026) + F.horizon.rgb * 0.07, a * day); w = 0.17 * (1.0 - day); }
 }
-fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
+fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5));
     vec3 al = t.rgb * i.col.rgb; al *= al; vec3 n = i.nrm;
     if (F.relief.x > 0.5) n = reliefAt(i.nrm, i.wp, i.uvl.xy, lumaOf(t.rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0625, 0.0), uint(i.uvl.z + 0.5)).rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0, 0.0625), uint(i.uvl.z + 0.5)).rgb));
     float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
-    vec3 c = blockShade(F, shm, al, i.nrm, n, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
+    vec3 c = blockShade(F, RTA RTBA shm, al, i.nrm, n, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
-fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]]) {
+fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)); if (t.a < 0.5) discard_fragment();
     vec3 al = t.rgb * i.col.rgb; al *= al;
     float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
-    vec3 c = blockShade(F, shm, al, i.nrm, i.nrm, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
+    vec3 c = blockShade(F, RTA RTBA shm, al, i.nrm, i.nrm, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
-fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]]) {
-    float sh = shadowAt(F, shm, i.wp, i.nrm); vec3 c = waterShade(F, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
+fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]] RTIN) {
+    float sh = shadowAt(F, RTA shm, i.wp, i.nrm); vec3 c = waterShade(F, RTA shm, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
 }
 vertex vec4 sh_terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
     const device TVert& v = V[id]; return (D.b.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4(vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz, 1.0);
@@ -458,16 +618,16 @@ vertex EOut entity_vs(uint id [[vertex_id]], const device EVert* V [[buffer(0)]]
     o.nrm = (D.model * vec4(vec3(char3(v.n)) / 127.0, 0.0)).xyz; o.wp = q; o.col = vec4(uchar4(v.c)) / 255.0; o.em = float(v.emis) / 127.0;
     q.y -= dot(q.xz, q.xz) * F.fogP.z; o.pos = F.vp * vec4(q, 1.0); return o;
 }
-fragment vec4 entity_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], depth2d<float> shm [[texture(1)]]) {
-    vec3 n = normalize(i.nrm), al = i.col.rgb * D.b.rgb; al *= al; float sh = shadowAt(F, shm, i.wp, n);
+fragment vec4 entity_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], depth2d<float> shm [[texture(1)]] RTIN) {
+    vec3 n = normalize(i.nrm), al = i.col.rgb * D.b.rgb; al *= al; float sh = shadowAt(F, RTA shm, i.wp, n);
     vec3 c = al * lightAt(F, n, i.wp, D.a.x, D.a.y, 1.0, sh) + al * i.em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), D.a.z);
     return vec4(applyFog(F, c, i.wp), D.a.w);
 }
 fragment vec4 xray_fs(EOut i [[stage_in]], constant DrawT& D [[buffer(2)]]) { return vec4(D.b.rgb, D.b.w); }
-fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]]) {
+fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]] RTIN) {
     if (length(i.wp.xz) < F.misc.y) discard_fragment();
     vec3 n = normalize(i.nrm), al = i.col.rgb; al *= al;
-    vec3 c = i.em > 0.5 ? waterShade(F, i.wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
+    vec3 c = i.em > 0.5 ? waterShade(F, RTA shm, i.wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
     if (i.em > 0.02 && i.em < 0.5) { vec3 g = floor((i.wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (i.em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
@@ -508,5 +668,8 @@ fragment vec4 final_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]], con
 fragment vec4 rays_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]], texture2d<float> s1 [[texture(5)]]) {
     vec3 c = sunRays(s0, i.uv, D.a.xy, D.a.z, D.b.w, D.a.w > 0.5); if (D.a.w < 0.5) { vec2 v = (i.uv - D.a.xy) * vec2(D.b.w, 1.0); c = s1.sample(smpL, i.uv).rgb + c * D.b.rgb * smoothstep(1.15, 0.0, length(v)); } return vec4(c, 1.0);
 }
+#ifdef RAYTRACE
+fragment vec4 bounce_fs(QOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]], texture2d<float> s0 [[texture(4)]] RTIN) { return gather(F, RTA shm, s0, i.uv); }
+#endif
 fragment vec4 smooth_fs(QOut i [[stage_in]], constant DrawT& D [[buffer(2)]], texture2d<float> s0 [[texture(4)]]) { return vec4(smoothEdges(s0, i.uv, D.a.xy), 1.0); }
 )SH";
