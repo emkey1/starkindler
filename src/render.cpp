@@ -1,7 +1,7 @@
 #include "render.h"
 #include "platform.h"
 
-void ModelBatch::begin(const mat4& m, float sky, float blk, float flash, float alpha, vec3 tint, bool shadow) { ModelDraw q; q.first = (int)v.size() / 4; q.count = 0; q.u.model = m; q.u.a = {sky, blk, gPlat.calm ? flash * 0.3f : flash, alpha}; q.u.b = {tint, 0}; q.shadow = shadow; q.ghost = alpha < 1; d.push_back(q); }
+void ModelBatch::begin(const mat4& m, float sky, float blk, float flash, float alpha, vec3 tint, bool shadow) { ModelDraw q; q.first = (int)v.size() / 4; q.count = 0; q.u.model = m; q.u.a = {sky, blk, gPlat.calm ? flash * 0.3f : flash, alpha}; q.u.b = {tint, gone}; q.shadow = shadow; q.ghost = alpha < 1; d.push_back(q); }
 static const int8_t BN[6][3] = {{127, 0, 0}, {-127, 0, 0}, {0, 127, 0}, {0, -127, 0}, {0, 0, 127}, {0, 0, -127}};
 static const uint8_t BC[6][4][3] = {{{1,0,1},{1,0,0},{1,1,0},{1,1,1}}, {{0,0,0},{0,0,1},{0,1,1},{0,1,0}}, {{0,1,1},{1,1,1},{1,1,0},{0,1,0}}, {{0,0,0},{1,0,0},{1,0,1},{0,0,1}}, {{0,0,1},{1,0,1},{1,1,1},{0,1,1}}, {{1,0,0},{0,0,0},{0,1,0},{1,1,0}}};
 void ModelBatch::box(vec3 a, vec3 b, vec3 c, float em, float al) {
@@ -75,31 +75,40 @@ void Renderer::draw(Scene& s, const std::vector<UVert>& ui) {
     f.fx = {(float)gPlat.leafLight, (float)gPlat.shine, (float)gPlat.waterSky, (float)gPlat.softShadows}; f.relief.x = gPlat.relief; makeGloss(f); makeGrade(f, P, day, low);
 
     // visible chunks, front to back
-    struct Vis { Chunk* c; vec3 o; float d; }; static std::vector<Vis> vis; vis.clear(); Frustum fr(vp), fs(f.shadowVP), fn(f.shadowVP2); static std::vector<Vis> shv, shn; shv.clear(); shn.clear(); float cut = R - 8;
+    struct Vis { Chunk* c; vec3 o; float d; }; static std::vector<Vis> vis; vis.clear(); Frustum fr(vp), fs(f.shadowVP), fn(f.shadowVP2); static std::vector<Vis> shv, shn; shv.clear(); shn.clear(); float cut = R - (P ? 18 : 8); /* however you stand in your own chunk, all there is that near has been grown */
     if ((P || orbit) && s.world) { int ccx = (int)floorf(s.cam.x / CS), ccz = (int)floorf(s.cam.z / CS); int rr = s.viewDist + 1;
         for (int z = -rr; z <= rr; z++) for (int x = -rr; x <= rr; x++) { if (x * x + z * z > rr * rr) continue; int gx = (ccx + x) & (NC - 1), gz = (ccz + z) & (NC - 1); Chunk& ch = s.world->chunks[gz * NC + gx]; vec3 o((ccx + x) * 16.0f - s.cam.x, -s.cam.y, (ccz + z) * 16.0f - s.cam.z); float d = sqrtf((o.x + 8) * (o.x + 8) + (o.z + 8) * (o.z + 8)); if (!ch.hasMesh) { if (x * x + z * z <= s.viewDist * s.viewDist) cut = std::min(cut, std::max(0.0f, d - 12)); continue; } if (!ch.vb) continue;
             float drop = d * d * curv + 3; vec3 lo = o + vec3(0, ch.minY - drop, 0), hi = o + vec3(16, ch.maxY + 0.1f, 16); if (fr.box(lo, hi)) vis.push_back({&ch, o, d}); lo = o + vec3(0, ch.minY, 0); if (d < (fine ? 150 : 110) && fs.box(lo, hi)) shv.push_back({&ch, o, d}); if (fine && !rays && d < 110 && fn.box(lo, hi)) shn.push_back({&ch, o, d}); }
         std::sort(vis.begin(), vis.end(), [](const Vis& a, const Vis& b) { return a.d < b.d; }); }
-    f.misc.y = cut; if (!gfx::begin(f)) return; drawn = (int)vis.size(); DrawU u;
+    // The detailed land grows outwards bit by bit, never in jumps, and where it ends it dissolves into the land beyond (src/far.cpp)
+    const float passed = clampf(s.time - lastT, 0, 0.1f); lastT = s.time; const bool beyond = P && s.world; if (beyond && s.world->fresh) { s.world->fresh = false; reach = cut; } reach = std::min(cut, reach + passed * 45); f.misc.y = beyond ? reach : cut; const float solid = std::max(reach - 28, reach * 0.5f) - 12;
+    struct Tile { FarTile::Form* t; vec3 o; float d, has; bool fine; }; static std::vector<Tile> ft; ft.clear(); bool whole = beyond && s.world->farReady == FAR_N * FAR_N; const float ends = farFine(s.viewDist); f.relief.y = ends;
+    if (beyond) { const float h = FAR_TILE * 0.5f; for (int i = 0; i < FAR_N * FAR_N; i++) { FarTile& T = s.world->tiles[(size_t)i]; if (T.coarse.ok) T.coarse.shown = std::min(1.0f, T.coarse.shown + passed * 1.2f); if (T.fine.ok) T.fine.shown = std::min(1.0f, T.fine.shown + passed * 1.2f); whole &= T.coarse.shown >= 1;
+            const vec3 o(wrapd((float)(i % FAR_N * FAR_TILE) + h - s.cam.x) - h, -s.cam.y, wrapd((float)(i / FAR_N * FAR_TILE) + h - s.cam.z) - h); const float d = hypotf(o.x + h, o.z + h), most = d + h * 1.42f, least = d - h * 1.42f; if (most < solid + 12) continue;
+            for (auto* t : {&T.fine, &T.coarse}) { const bool fine = t == &T.fine; if (!t->vb || (fine ? least > ends : T.fine.shown >= 1 && most < ends - 40)) continue; if (fr.box(o + vec3(0, t->minY - most * most * curv - 1, 0), o + vec3(FAR_TILE, t->maxY, FAR_TILE))) ft.push_back({t, o, d, T.fine.shown, fine}); } }
+        std::sort(ft.begin(), ft.end(), [](const Tile& a, const Tile& b) { return a.d < b.d; }); vis.erase(std::remove_if(vis.begin(), vis.end(), [&](const Vis& q) { return q.d > reach + 12; }), vis.end()); } farDrawn = 0; for (auto& q : ft) farDrawn += q.t->quads();
+    if (!gfx::begin(f)) return; drawn = (int)vis.size(); DrawU u; auto edge = [&](float d) { u.b = {}; u.b.y = beyond && d > solid ? 1.0f : 0.0f; }; auto tile = [&](const Tile& q) { u.a = {q.o, 0}; u.b = {0, q.fine ? 3.0f : 2.0f, q.has, q.fine ? 0.0f : 1 - q.t->shown}; };
     gfx::target(gfx::T_SHADOW); if (fine) gfx::shadowPart(0);
     for (auto& q : shv) { u.a = {q.o, 0}; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut && q.d < 70) gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, q.c->nOpaque + q.c->nDeep, q.c->nCut, u); }
-    for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
+    for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode && m.u.b.w < 0.5f) gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     if (fine) { // the same again for the ground close by, where leaves and plants keep their holes
         gfx::shadowPart(1); for (auto& q : shn) { u.a = {q.o, 0}; u.b.w = 1; gfx::quads(gfx::P_SH_TERRAIN, q.c->vb, 0, q.c->nOpaque, u); if (q.c->nCut) gfx::quads(gfx::P_SH_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, q.c->nCut, u); } u.b.w = 0;
-        for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode) { DrawU k = m.u; k.b.w = 1; gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, k); } }
+        for (auto& m : s.models.d) if (m.shadow && m.count && !m.mode && m.u.b.w < 0.5f) { DrawU k = m.u; k.b.w = 1; gfx::quadsTemp(gfx::P_SH_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, k); } }
     const gfx::Target light = gathers & 1 ? gfx::T_GA : gfx::T_GB; const bool gather = rays && f.rt.z > 0.5f; if (gather) { gfx::target(light); gfx::fullscreen(gfx::P_BOUNCE, u, light == gfx::T_GA ? gfx::T_GB : gfx::T_GA, gfx::T_COUNT, gfx::T_COUNT); }
     gfx::target(gfx::T_SCENE); if (gather) gfx::gathered(light);
     float deepD = orbit ? 400.0f : P && s.world && !s.world->lightAt((int)floorf(s.cam.x), (int)floorf(s.cam.y), (int)floorf(s.cam.z)) ? 136.0f : 84.0f; // dark cave walls only matter up close, or when you are down there
-    for (auto& q : vis) { u.a = {q.o, 0}; gfx::quads(gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque + (q.d < deepD ? q.c->nDeep : 0), u); }
-    for (auto& q : vis) { int n = q.c->nCut + (q.d < deepD * 0.6f ? q.c->nCutDeep : 0); if (!n) continue; u.a = {q.o, 0}; gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, n, u); }
+    for (auto& q : vis) { u.a = {q.o, 0}; edge(q.d); gfx::quads(u.b.y > 0 ? gfx::P_FADE : gfx::P_TERRAIN, q.c->vb, 0, q.c->nOpaque + (q.d < deepD ? q.c->nDeep : 0), u); }
+    for (auto& q : vis) { int n = q.c->nCut + (q.d < deepD * 0.6f ? q.c->nCutDeep : 0); if (!n) continue; u.a = {q.o, 0}; edge(q.d); gfx::quads(gfx::P_CUTOUT, q.c->vb, q.c->nOpaque + q.c->nDeep, n, u); }
+    for (auto& q : ft) { tile(q); gfx::quads(gfx::P_FADE, q.t->vb, 0, q.t->nO, u); } for (auto& q : ft) if (q.t->nC) { tile(q); gfx::quads(gfx::P_CUTOUT, q.t->vb, q.t->nO, q.t->nC, u); } u.b = {};
     auto models = [&](bool late) { for (auto& m : s.models.d) if (!m.ghost && !m.mode && m.late == late && m.count) gfx::quadsTemp(gfx::P_ENTITY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); }; models(false);
     for (auto& m : s.models.d) if (m.mode == 2 && m.count) gfx::quadsTemp(gfx::P_XRAY, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u); // enemies show through everything drawn so far
     for (auto& m : s.models.d) if (m.mode == 1 && m.count) gfx::quadsTemp(gfx::P_OUTLINE, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     models(true);
-    if (P && farOk) for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) { vec3 o(wrapd(bx * 128.0f + 64 - s.cam.x) - 64, -s.cam.y, wrapd(bz * 128.0f + 64 - s.cam.z) - 64); float far2 = sqrtf(std::max(fabsf(o.x), fabsf(o.x + 128)) * std::max(fabsf(o.x), fabsf(o.x + 128)) + std::max(fabsf(o.z), fabsf(o.z + 128)) * std::max(fabsf(o.z), fabsf(o.z + 128))); if (far2 < cut) continue; if (!fr.box(o + vec3(0, 6 - far2 * far2 * curv, 0), o + vec3(128, 116, 128))) continue; u.model = translate(o); gfx::quads(gfx::P_FAR, farVb, (bz * 8 + bx) * 256, 256, u); }
-    if (P && farOk && townN) { u.model = translate({wrapd(townAt.x - s.cam.x), -s.cam.y, wrapd(townAt.z - s.cam.z)}); gfx::quads(gfx::P_FAR, townVb, 0, townN, u); }
+    if (P && farOk && !whole) for (int bz = 0; bz < 8; bz++) for (int bx = 0; bx < 8; bx++) { vec3 o(wrapd(bx * 128.0f + 64 - s.cam.x) - 64, -s.cam.y, wrapd(bz * 128.0f + 64 - s.cam.z) - 64); float far2 = sqrtf(std::max(fabsf(o.x), fabsf(o.x + 128)) * std::max(fabsf(o.x), fabsf(o.x + 128)) + std::max(fabsf(o.z), fabsf(o.z + 128)) * std::max(fabsf(o.z), fabsf(o.z + 128))); if (far2 < solid) continue; if (!fr.box(o + vec3(0, 6 - far2 * far2 * curv, 0), o + vec3(128, 116, 128))) continue; u.model = translate(o); gfx::quads(gfx::P_FAR, farVb, (bz * 8 + bx) * 256, 256, u); }
+    if (P && farOk && !whole && townN) { u.model = translate({wrapd(townAt.x - s.cam.x), -s.cam.y, wrapd(townAt.z - s.cam.z)}); gfx::quads(gfx::P_FAR, townVb, 0, townN, u); }
     gfx::fullscreen(gfx::P_SKY, u, gfx::T_COUNT, gfx::T_COUNT, gfx::T_COUNT);
-    for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nDeep + vis[i].c->nCut + vis[i].c->nCutDeep, vis[i].c->nWater, u); }
+    for (size_t i = ft.size(); i-- > 0;) if (ft[i].t->nW) { tile(ft[i]); gfx::quads(gfx::P_WATER, ft[i].t->vb, ft[i].t->nO + ft[i].t->nC, ft[i].t->nW, u); }
+    for (size_t i = vis.size(); i-- > 0;) if (vis[i].c->nWater) { u.a = {vis[i].o, 0}; edge(vis[i].d); gfx::quads(gfx::P_WATER, vis[i].c->vb, vis[i].c->nOpaque + vis[i].c->nDeep + vis[i].c->nCut + vis[i].c->nCutDeep, vis[i].c->nWater, u); } u.b = {};
     for (auto& m : s.models.d) if (m.ghost && m.count) gfx::quadsTemp(gfx::P_GHOST, &s.models.v[m.first * 4], sizeof(EVert), m.count, m.u);
     if (!s.shade.empty()) { u.a = {1, 1, 0, 0}; gfx::quadsTemp(gfx::P_PALPHA, s.shade.data(), sizeof(PVert), (int)s.shade.size() / 4, u); }
     if (!s.palpha.empty()) { u.a = {0, 1, 0, 0}; gfx::quadsTemp(gfx::P_PALPHA, s.palpha.data(), sizeof(PVert), (int)s.palpha.size() / 4, u); }

@@ -743,6 +743,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 #include "wiregame.inc"
 #include "finds.inc"
 #include "trace.inc"
+#include "farwalk.inc"
 #include "effects.inc"
 #include "controls.inc"
 #include "windows.inc"
@@ -767,6 +768,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "journeys") return journeystest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "trace") return tracetest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "tracelooks") return tracelooks(c, v);
+    if (c > 2 && std::string(v[2]) == "farwalk") return farwalk(c, v);
     if (c > 2 && std::string(v[2]) == "looks") { // screens worth a look after changing the interface, and how fast the dark spreads at each setting
         g = new Game; Game& G = *g; G.skipIntro = true; G.foes = 1; G.viewDist = 4; frames(2); G.newGame((uint32_t)atoi(v[1])); G.ship.ok = true; G.tut = Game::TUT_N; G.tips = ~0u; G.stars[1].lit = true; G.everLit = true; G.cardT = 99; G.leaveToSpace(); G.job.kind = 3; G.job.n = 2; G.job.lumen = 22; G.job.world = 5; const BodySpace& b = G.spaceBodies[1]; vec3 out = normalize(b.pos); G.ship.pos = b.pos + out * (b.radius * 4.2f) + vec3(0, b.radius, 0); face(normalize(b.pos - G.ship.pos)); G.rocks.clear(); frames(70); G.fade = 0; G.toasts.clear(); render("look_planet"); for (int k = 0; k < 3; k++) { G.stars[1].lit = k == 0; G.stars[1].hush = k == 2 ? 1 : k == 1 ? 0.1f : 0; G.ship.pos = vec3(900, 260, 2300); G.camPos = G.ship.pos; face(normalize(vec3(-0.10f, -0.06f, -1) + normalize(G.ship.pos * -1.0f) * 6.0f)); frames(60); G.toasts.clear(); render("look_sun" + std::to_string(k)); } G.stars[1].lit = true; G.stars[1].hush = 0; { G.hull = HU_DROVER; G.screen = UI_INV; render("look_hold"); G.screen = UI_NONE; G.hull = 0; } G.screen = UI_PAUSE; render("look_pause"); G.save(); { G.screen = UI_NONE; openSpace(); vec3 f = G.shipFwd(); for (int k = 0; k < 4; k++) { Rock r; r.p = G.ship.pos + f * (24.0f + 16 * k) + vec3(k * 7.0f - 9, 5, 0); r.r = 11; r.hp = 40; r.ore = I_EMBER; G.rocks.push_back(r); } frames(2); for (size_t k = G.rocks.size() - 4; k < G.rocks.size(); k++) G.crackRock(k, 30); frames(9); G.toasts.clear(); render("look_debris"); G.enterPlanet(1, 0, {512, 90, 512}, true); G.ship.pitch = 0; G.cardT = 99; frames(40); vec3 e = G.shipFwd(); e.y = 0; e = normalize(e); vec3 sd(-e.z, 0, e.x); const char* N[4] = {"Crash Site", "Monolith", "Waystation", "Ruin"}; for (int k = 0; k < 4; k++) G.markers.push_back({G.ship.pos + e * (240.0f + 60 * k) + sd * (k * 9.0f - 12) - vec3(0, 20, 0), N[k], {0.6f, 0.9f, 1}, 9}); G.toasts.clear(); render("look_names"); }
         G.screen = UI_HELP; render("look_help"); G.screen = UI_NONE; G.started = false; G.screen = UI_TITLE; frames(3); render("look_title"); G.started = true; G.screen = UI_NONE;

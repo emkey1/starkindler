@@ -57,7 +57,7 @@ static void mkTarget(gfx::Target t, int w, int h, GLenum cf, bool depth) {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { fprintf(stderr, "fbo %d incomplete\n", t); exit(1); }
 }
 // four vertex layouts: terrain, models, particles, interface
-static int layoutOf(gfx::Pipe p) { return p == gfx::P_TERRAIN || p == gfx::P_CUTOUT || p == gfx::P_WATER || p == gfx::P_SH_TERRAIN || p == gfx::P_SH_CUTOUT ? 0 : p == gfx::P_PADD || p == gfx::P_PALPHA ? 2 : p == gfx::P_UI ? 3 : 1; }
+static int layoutOf(gfx::Pipe p) { return p == gfx::P_TERRAIN || p == gfx::P_FADE || p == gfx::P_CUTOUT || p == gfx::P_WATER || p == gfx::P_SH_TERRAIN || p == gfx::P_SH_CUTOUT ? 0 : p == gfx::P_PADD || p == gfx::P_PALPHA ? 2 : p == gfx::P_UI ? 3 : 1; }
 static GLuint newLayout(int k, GLuint vbo) {
     GLuint v; glGenVertexArrays(1, &v); glBindVertexArray(v); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBindBuffer(GL_ARRAY_BUFFER, vbo); auto A = [&](GLuint i, int n, GLenum t, int stride, size_t off) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, n, t, GL_FALSE, stride, (void*)off); };
     if (k == 0) { A(0, 3, GL_SHORT, 16, 0); A(1, 2, GL_UNSIGNED_BYTE, 16, 6); A(2, 4, GL_UNSIGNED_BYTE, 16, 8); A(3, 4, GL_UNSIGNED_BYTE, 16, 12); }
@@ -67,7 +67,7 @@ static GLuint newLayout(int k, GLuint vbo) {
 }
 static void glSetup() {
     using namespace gfx; const char *shT = "layout(location=0) in vec3 p; void main(){ gl_Position = (uB.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4(p/32.0+uA.xyz,1.0); }", *shE = "layout(location=0) in vec3 p; void main(){ gl_Position = (uB.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4((uModel*vec4(p,1.0)).xyz,1.0); }";
-    mk(P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(P_WATER, GL_TERRAIN_VS, GL_WATER_FS); mk(P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_XRAY, GL_ENTITY_VS, GL_XRAY_FS); mk(P_OUTLINE, GL_ENTITY_VS, GL_ENTITY_FS);
+    mk(P_TERRAIN, GL_TERRAIN_VS, GL_TERRAIN_FS); prog[P_FADE] = prog[P_TERRAIN]; mk(P_CUTOUT, GL_TERRAIN_VS, GL_TERRAIN_FS); mk(P_WATER, GL_TERRAIN_VS, GL_WATER_FS); mk(P_ENTITY, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_GHOST, GL_ENTITY_VS, GL_ENTITY_FS); mk(P_XRAY, GL_ENTITY_VS, GL_XRAY_FS); mk(P_OUTLINE, GL_ENTITY_VS, GL_ENTITY_FS);
     mk(P_FAR, GL_ENTITY_VS, GL_FAR_FS); mk(P_SKY, GL_FULL_VS, GL_SKY_FS); mk(P_PADD, GL_PART_VS, GL_PART_FS); mk(P_PALPHA, GL_PART_VS, GL_PART_FS); mk(P_UI, GL_UI_VS, GL_UI_FS); mk(P_SH_TERRAIN, shT, "void main(){}", false); mk(P_SH_ENTITY, shE, "void main(){}", false); mk(P_SH_CUTOUT, GL_SHCUT_VS, GL_SHCUT_FS);
     mk(P_BRIGHT, GL_FULL_VS, GL_BRIGHT_FS); mk(P_BLUR, GL_FULL_VS, GL_BLUR_FS); mk(P_FINAL, GL_FULL_VS, GL_FINAL_FS); mk(P_SMOOTH, GL_FULL_VS, GL_SMOOTH_FS); mk(P_RAYS, GL_FULL_VS, GL_RAYS_FS); glGenBuffers(1, &ubo); glGenBuffers(1, &ibo); glGenBuffers(1, &tmpVbo); glGenVertexArrays(1, &vaoNone);
     std::vector<uint32_t> ix; ix.reserve(200000 * 6); for (uint32_t q = 0; q < 200000; q++) for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) ix.push_back(q * 4 + k);
@@ -98,7 +98,7 @@ bool traceReady(const uint8_t* shapes, const uint8_t* info) {
     glGenTextures(1, &texVox); glGenTextures(1, &texShape); glGenTextures(1, &texInfo); std::vector<uint8_t> none((size_t)RT_SIDE * RT_SIDE * RT_CHUNK);
     glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_3D, texVox); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8UI, RT_SIDE * 16, RT_SIDE * 16, 128, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, none.data()); exact(GL_TEXTURE_3D);
     glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_3D, texShape); glTexImage3D(GL_TEXTURE_3D, 0, GL_R8UI, 256, 256, 16, 0, GL_RED_INTEGER, GL_UNSIGNED_BYTE, shapes); exact(GL_TEXTURE_3D);
-    glActiveTexture(GL_TEXTURE11); glBindTexture(GL_TEXTURE_2D, texInfo); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8UI, 256, 2, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, info); exact(GL_TEXTURE_2D); traceState = 1; return true;
+    glActiveTexture(GL_TEXTURE11); glBindTexture(GL_TEXTURE_2D, texInfo); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8UI, 256, 2, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, info); exact(GL_TEXTURE_2D); traced[P_FADE] = traced[P_TERRAIN]; traceState = 1; return true;
 }
 bool traceWorks() { return traceState != 2; }
 void traceChunk(int cx, int cz, const uint8_t* b) { static const std::vector<uint8_t> none(RT_CHUNK); glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_3D, texVox); glTexSubImage3D(GL_TEXTURE_3D, 0, (cx & (RT_SIDE - 1)) * 16, (cz & (RT_SIDE - 1)) * 16, 0, 16, 16, 128, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, b ? b : none.data()); }
@@ -128,13 +128,13 @@ void gathered(Target t) { glActiveTexture(GL_TEXTURE12); glBindTexture(GL_TEXTUR
 void shadowPart(int i) { glViewport(i * SHADOW_SIZE, 0, SHADOW_SIZE, SHADOW_SIZE); }
 static void state(Pipe p, const DrawU& d) {
     const Prog& g = tracing && traced[p].id ? traced[p] : prog[p]; if (p != curPipe) { // everything that is the same for a whole run of draws
-        glUseProgram(g.id); bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_XRAY || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY || p == P_OUTLINE;
+        glUseProgram(g.id); bool post = p >= P_BRIGHT, blend = p == P_WATER || p == P_GHOST || p == P_XRAY || p == P_PADD || p == P_PALPHA || p == P_UI, depthT = !post && p != P_UI, depthW = depthT && !blend && p != P_SKY, cull = p == P_TERRAIN || p == P_FADE || p == P_ENTITY || p == P_FAR || p == P_GHOST || p == P_XRAY || p == P_OUTLINE;
         if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, p == P_PADD ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); /* alpha says what is sky, and what you can see through leaves it alone */
         if (depthT) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(p == P_XRAY ? GL_GREATER : GL_LEQUAL); glDepthMask(depthW ? GL_TRUE : GL_FALSE);
         if (cull) { glEnable(GL_CULL_FACE); glCullFace(p == P_OUTLINE ? GL_FRONT : GL_BACK); glFrontFace(GL_FACING); } else glDisable(GL_CULL_FACE);
         if (p == P_SH_TERRAIN || p == P_SH_ENTITY || p == P_SH_CUTOUT) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 2.0f); } else glDisable(GL_POLYGON_OFFSET_FILL); curPipe = p;
     }
-    if (g.m >= 0) glUniformMatrix4fv(g.m, 1, GL_FALSE, d.model.m); if (g.a >= 0) glUniform4fv(g.a, 1, &d.a.x); vec4 b = d.b; if (p == P_CUTOUT) b.x = 1; else if (p == P_TERRAIN) b.x = 0; if (g.b >= 0) glUniform4fv(g.b, 1, &b.x);
+    if (g.m >= 0) glUniformMatrix4fv(g.m, 1, GL_FALSE, d.model.m); if (g.a >= 0) glUniform4fv(g.a, 1, &d.a.x); vec4 b = d.b; if (p == P_CUTOUT) b.x = 1; else if (p == P_TERRAIN || p == P_FADE) b.x = 0; if (g.b >= 0) glUniform4fv(g.b, 1, &b.x);
 }
 void quads(Pipe p, Buf vb, int first, int n, const DrawU& d) { if (!vb || n <= 0) return; state(p, d); GlBuf& b = bufs[vb]; if (!b.vao) b.vao = newLayout(layoutOf(p), b.id); else glBindVertexArray(b.vao); glDrawElements(GL_TRIANGLES, n * 6, GL_UNSIGNED_INT, (void*)((size_t)first * 24)); }
 void quadsTemp(Pipe p, const void* v, size_t stride, int n, const DrawU& d) { if (n <= 0 || n > 200000) return; state(p, d); glBindVertexArray(vaoTemp[layoutOf(p)]); glBindBuffer(GL_ARRAY_BUFFER, tmpVbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(stride * 4 * (size_t)n), v, GL_STREAM_DRAW); glDrawElements(GL_TRIANGLES, n * 6, GL_UNSIGNED_INT, nullptr); }

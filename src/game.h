@@ -28,7 +28,8 @@ struct Rig { std::vector<Gadget> g; std::vector<ivec3> off; }; // the gadgets of
 struct Slab { float x, z, y0, y1; }; struct Lift { std::vector<int> of; int why = 0; }; constexpr int GADGET_MAX = 3000, BELT_MAX = 600, PRESS_MAX = 4, STORE_MAX = 64; /* a world, a world, a Spire, and crates in a Store */
 struct Raid { bool active = false; int outpost = -1; float eta = 0; float strength = 0; int wave = 0, toSpawn = 0; float spawnCd = 0; bool live = false; };
 enum MobKind { M_FAUNA, M_CRAWLER, M_WISP, M_BRUTE };
-struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false, hunt = false, pet = false; int stuck = 0; };
+constexpr float MOB_SIGHT = 150; // how far off you can see a creature
+struct Mob { int kind = 0, species = 0; vec3 pos, vel, target; float yaw = 0, hp = 10, maxHp = 10, t = 0, veil = 0 /* 1 when it has only just come, and then it fades in */, hurt = 0, cd = 0, think = 0, size = 1; bool ground = false, flee = false, angry = false, raid = false, dead = false, hunt = false, pet = false; int stuck = 0; };
 struct Part { vec3 p, v; vec3 c; float life, max, size, grav; bool add; };
 struct Chip { vec3 p, v, c, turn, spin; float life = 3, size = 0.1f; int of = 0; bool rest = false, flat = false; }; constexpr int CHIP_MAX = 200; struct Fallen { Mob m; float t = 0, side = 1; }; // see debris.cpp
 struct Beam { vec3 a, b; vec3 c; float life, w; };

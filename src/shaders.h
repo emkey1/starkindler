@@ -109,6 +109,14 @@ vec3 skyAll(FP vec3 d, float disc) {
     return c;
 }
 vec3 skyFull(FP vec3 d) { return skyAll(FA d, 1.0); }
+// Nothing in the distance is switched on or off: it dissolves, pixel by pixel in an even grain. how.x says what this is: 1 the detailed land, which
+// goes where the land beyond takes over (F.misc.y); 2 the coarse form of that and 3 the fine one, which share out exactly the pixels that the detailed
+// land leaves. The fine one ends at F.relief.y, and how.y says how much of it there is yet. how.z: how much of anything is missing.
+bool gone(FP vec2 px, vec3 wp, vec3 how) {
+    if (how.x < 0.5 && how.z <= 0.0) return false; float g = fract(52.9829189 * fract(dot(floor(px), vec2(0.06711056, 0.00583715)))); if (how.x < 0.5) return g < how.z;
+    float d = length(wp.xz), t = smoothstep(max(F.misc.y - 28.0, F.misc.y * 0.5), F.misc.y, d); if (how.x < 1.5) return g < t;
+    float k = t * (1.0 - how.y * (1.0 - smoothstep(F.relief.y - 40.0, F.relief.y, d))); return how.x < 2.5 ? g >= k * (1.0 - how.z) : g < k || g >= t;
+}
 vec3 applyFog(FP vec3 c, vec3 wp) {
     float dist = length(wp); vec3 d = wp / max(dist, 1e-3);
     float f = clamp((dist - F.fogP.x) / (F.fogP.y - F.fogP.x), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
@@ -435,7 +443,7 @@ static const char* GL_TERRAIN_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec4 lit; out vec4 o;
     uniform sampler2DArray tex; uniform sampler2DShadow shm;
     void main() {
-        vec4 t = texture(tex, uvl); if (uB.x > 0.5 && t.a < 0.5) discard;
+        if (gone(gl_FragCoord.xy, wp, uB.yzw)) discard; vec4 t = texture(tex, uvl); if (uB.x > 0.5 && t.a < 0.5) discard;
         vec3 al = t.rgb * col.rgb; al *= al; vec3 n = nrm;
         if (F.relief.x > 0.5 && uB.x < 0.5) n = reliefAt(nrm, wp, uvl.xy, lumaOf(t.rgb), lumaOf(texture(tex, uvl + vec3(0.0625, 0.0, 0.0)).rgb), lumaOf(texture(tex, uvl + vec3(0.0, 0.0625, 0.0)).rgb));
         float w = col.w; vec3 sun = vec3(0.0);
@@ -453,7 +461,7 @@ static const char* GL_SHCUT_FS = V(in vec3 uvl; uniform sampler2DArray tex; void
 static const char* GL_WATER_FS = V(
     in vec3 wp; in vec3 nrm; in vec3 uvl; in vec4 col; in vec4 lit; out vec4 o;
     uniform sampler2DShadow shm;
-    void main() { float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(shm, wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
+    void main() { if (gone(gl_FragCoord.xy, wp, uB.yzw)) discard; float sh = shadowAt(shm, wp, nrm); vec3 c = waterShade(shm, wp, nrm, lit.x, lit.y, sh); o = vec4(applyFog(c, wp), waterAlpha(wp)); });
 static const char* GL_ENTITY_VS = V(
     layout(location = 0) in vec3 p; layout(location = 1) in vec4 ne; layout(location = 2) in vec4 c;
     out vec3 wp; out vec3 nrm; out vec4 col; out float em;
@@ -464,7 +472,7 @@ static const char* GL_ENTITY_VS = V(
 static const char* GL_ENTITY_FS = V(
     in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; uniform sampler2DShadow shm;
     void main() {
-        vec3 n = normalize(nrm), al = col.rgb * uB.rgb; al *= al; float sh = shadowAt(shm, wp, n);
+        if (gone(gl_FragCoord.xy, wp, vec3(0.0, 0.0, uB.w))) discard; vec3 n = normalize(nrm), al = col.rgb * uB.rgb; al *= al; float sh = shadowAt(shm, wp, n);
         vec3 c = al * lightAt(n, wp, uA.x, uA.y, 1.0, sh) + al * em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), uA.z);
         o = vec4(applyFog(c, wp), uA.w);
     });
@@ -472,7 +480,7 @@ static const char* GL_XRAY_FS = V(in vec3 wp; in vec3 nrm; in vec4 col; in float
 static const char* GL_FAR_FS = V(
     in vec3 wp; in vec3 nrm; in vec4 col; in float em; out vec4 o; uniform sampler2DShadow shm;
     void main() {
-        if (length(wp.xz) < F.misc.y) discard;
+        if (gone(gl_FragCoord.xy, wp, vec3(2.0, 0.0, 0.0))) discard;
         vec3 n = normalize(nrm), al = col.rgb; al *= al;
         vec3 c = em > 0.5 ? waterShade(shm, wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(n, wp, 1.0, 0.0, 1.0, 1.0);
         if (em > 0.02 && em < 0.5) { vec3 g = floor((wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away
@@ -581,7 +589,7 @@ static void paneAt(constant Frame& F, float sky, float a, thread vec3& al, threa
     if (w <= 0.03 || w >= 0.045) return; float day = smoothstep(0.12, 0.70, F.sunCol.w);
     if (sky < 0.55) { al = mix(al, vec3(0.010, 0.014, 0.024), a); sun = (F.horizon.rgb * 0.5 + 0.12) * a * day; w = 0.0; } else { al = mix(al, vec3(0.012, 0.018, 0.026) + F.horizon.rgb * 0.07, a * day); w = 0.17 * (1.0 - day); }
 }
-fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) {
+static vec4 terrainAt(TOut i, constant Frame& F, texture2d_array<float> tex, RTP RTB depth2d<float> shm) {
     vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5));
     vec3 al = t.rgb * i.col.rgb; al *= al; vec3 n = i.nrm;
     if (F.relief.x > 0.5) n = reliefAt(i.nrm, i.wp, i.uvl.xy, lumaOf(t.rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0625, 0.0), uint(i.uvl.z + 0.5)).rgb), lumaOf(tex.sample(smpT, i.uvl.xy + vec2(0.0, 0.0625), uint(i.uvl.z + 0.5)).rgb));
@@ -589,15 +597,17 @@ fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], c
     vec3 c = blockShade(F, RTA RTBA shm, al, i.nrm, n, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
+fragment vec4 terrain_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) { return terrainAt(i, F, tex, RTA RTBA shm); }
+fragment vec4 fade_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) { if (gone(F, i.pos.xy, i.wp, D.b.yzw)) discard_fragment(); return terrainAt(i, F, tex, RTA RTBA shm); }
 fragment vec4 cutout_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], texture2d_array<float> tex [[texture(0)]], depth2d<float> shm [[texture(1)]] RTIN RTBIN) {
-    vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)); if (t.a < 0.5) discard_fragment();
+    if (gone(F, i.pos.xy, i.wp, D.b.yzw)) discard_fragment(); vec4 t = tex.sample(smpT, i.uvl.xy, uint(i.uvl.z + 0.5)); if (t.a < 0.5) discard_fragment();
     vec3 al = t.rgb * i.col.rgb; al *= al;
     float w = i.col.w; vec3 sun = vec3(0.0); paneAt(F, i.lit.x, t.a, al, w, sun);
     vec3 c = blockShade(F, RTA RTBA shm, al, i.nrm, i.nrm, i.wp, i.lit) + al * w * 5.0 * t.a + sun;
     return vec4(applyFog(F, c, i.wp), 1.0);
 }
-fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]] RTIN) {
-    float sh = shadowAt(F, RTA shm, i.wp, i.nrm); vec3 c = waterShade(F, RTA shm, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
+fragment vec4 water_fs(TOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], depth2d<float> shm [[texture(1)]] RTIN) {
+    if (gone(F, i.pos.xy, i.wp, D.b.yzw)) discard_fragment(); float sh = shadowAt(F, RTA shm, i.wp, i.nrm); vec3 c = waterShade(F, RTA shm, i.wp, i.nrm, i.lit.x, i.lit.y, sh); return vec4(applyFog(F, c, i.wp), waterAlpha(F, i.wp));
 }
 vertex vec4 sh_terrain_vs(uint id [[vertex_id]], const device TVert* V [[buffer(0)]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]]) {
     const device TVert& v = V[id]; return (D.b.w > 0.5 ? F.shadowVP2 : F.shadowVP) * vec4(vec3(v.x, v.y, v.z) / 32.0 + D.a.xyz, 1.0);
@@ -619,13 +629,13 @@ vertex EOut entity_vs(uint id [[vertex_id]], const device EVert* V [[buffer(0)]]
     q.y -= dot(q.xz, q.xz) * F.fogP.z; o.pos = F.vp * vec4(q, 1.0); return o;
 }
 fragment vec4 entity_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], constant DrawT& D [[buffer(2)]], depth2d<float> shm [[texture(1)]] RTIN) {
-    vec3 n = normalize(i.nrm), al = i.col.rgb * D.b.rgb; al *= al; float sh = shadowAt(F, RTA shm, i.wp, n);
+    if (gone(F, i.pos.xy, i.wp, vec3(0.0, 0.0, D.b.w))) discard_fragment(); vec3 n = normalize(i.nrm), al = i.col.rgb * D.b.rgb; al *= al; float sh = shadowAt(F, RTA shm, i.wp, n);
     vec3 c = al * lightAt(F, n, i.wp, D.a.x, D.a.y, 1.0, sh) + al * i.em * 6.0; c = mix(c, vec3(1.6, 0.35, 0.25), D.a.z);
     return vec4(applyFog(F, c, i.wp), D.a.w);
 }
 fragment vec4 xray_fs(EOut i [[stage_in]], constant DrawT& D [[buffer(2)]]) { return vec4(D.b.rgb, D.b.w); }
 fragment vec4 far_fs(EOut i [[stage_in]], constant Frame& F [[buffer(1)]], depth2d<float> shm [[texture(1)]] RTIN) {
-    if (length(i.wp.xz) < F.misc.y) discard_fragment();
+    if (gone(F, i.pos.xy, i.wp, vec3(2.0, 0.0, 0.0))) discard_fragment();
     vec3 n = normalize(i.nrm), al = i.col.rgb; al *= al;
     vec3 c = i.em > 0.5 ? waterShade(F, RTA shm, i.wp, vec3(0, 1, 0), 1.0, 0.0, 1.0) : al * lightAt(F, n, i.wp, 1.0, 0.0, 1.0, 1.0);
     if (i.em > 0.02 && i.em < 0.5) { vec3 g = floor((i.wp + F.camPos.xyz) * vec3(0.34, 0.25, 0.34) + 0.01); float on = step(0.62, fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453)); c += vec3(1.0, 0.58, 0.22) * (i.em * 2.6 * on * (1.0 - smoothstep(0.12, 0.70, F.sunCol.w))); } // the windows of a town far away

@@ -13,6 +13,9 @@ struct Chunk {
     gfx::Buf vb = 0; int nOpaque = 0, nDeep = 0, nCut = 0, nCutDeep = 0, nWater = 0; // laid out in this order; deep faces see no daylight and are only drawn nearby
     float minY = 0, maxY = WH;
 };
+constexpr int FAR_CHUNKS = 2, FAR_TILE = FAR_CHUNKS * CS, FAR_N = NC / FAR_CHUNKS; // the land beyond, in tiles of so many chunks each way: see far.cpp
+struct FarTile { struct Form { gfx::Buf vb = 0; int nO = 0, nC = 0, nW = 0; float minY = 0, maxY = 0, shown = 0; bool ok = false, building = false, stale = false; int quads() const { return nO + nC + nW; } } fine, coarse; }; // shown: how much of it has faded in, which the renderer counts up. stale: a block in it has changed since
+float farFine(int viewDist); // how far the fine form of them goes
 struct RayHit { bool hit = false; ivec3 p, n; uint8_t block = 0; float dist = 0; };
 typedef std::unordered_map<int, std::unordered_map<uint16_t, uint8_t>> Edits; // chunk -> (cell -> block)
 
@@ -37,16 +40,19 @@ public:
     const Planet* planet = nullptr;
     Edits edits;
     std::vector<Chunk> chunks;
+    std::vector<FarTile> tiles; int farReady = 0, farFlight = 0; size_t farQuads = 0; bool farOff = false, fresh = false; // fresh: everything in range was finished in one go, so there is nothing to fade
+    void finishFar(vec3 cam, int radius);        // finishAll, and the land beyond as well (tests)
     bool wantLight = false;                       // for ray tracing: keep the light of every cell too
     int meshed = 0, inFlight = 0; size_t quadsTotal = 0;
     // in a browser: a job as a Web Worker sees it, and its answer
     static std::vector<uint8_t> runPacked(Unpack in); void receive(Unpack in);
 private:
-    struct Job { int type, cx, cz, epoch; bool light = false; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; };
-    struct Done { int type, cx, cz, epoch; std::shared_ptr<const ChunkData> data, light; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
+    struct Job { int type, cx, cz, epoch; bool light = false, fine = false; const Planet* planet; std::shared_ptr<const ChunkData> n[9]; std::vector<std::pair<uint16_t, uint8_t>> ed; int upTo[FAR_CHUNKS * FAR_CHUNKS] = {}; /* where in ed each chunk of a far tile ends */ };
+    struct Done { int type, cx, cz, epoch; bool fine = false; std::shared_ptr<const ChunkData> data, light; std::vector<TVert> v; int nO, nOd, nC, nCd, nW; float minY, maxY; };
     static void mesh(const Job& j, Done& d);
     static void run(const Job& j, Done& d);
     void apply(Done& d);
+    static void far(const Job& j, Done& d); void farApply(Done& d); void farStale(int chunk); void farClear(); void farPlan(vec3 cam, int R, std::vector<Job>& add, int room); // far.cpp
     // how jobs get done: with threads, or in a browser with Web Workers (both at the top of world.cpp)
     int helpers() const; void collect(); void submit(std::vector<Job>& add, size_t urgent); void forget(); void lend();
     std::deque<Job> jobs; std::deque<Done> done; int epoch = 0;

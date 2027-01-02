@@ -42,10 +42,10 @@ void Game::stepFallen2(float dt) {
     std::erase_if(fallen, [](const Fallen& f) { return f.t >= FALL_TIME; });
 }
 void Game::drawFallen(Scene& s) { // drawn as it was in life, then turned over the side it falls on
-    ModelBatch& b = s.models; for (auto& f : fallen) { const Mob& m = f.m; vec3 q(wrapd(m.pos.x - s.cam.x), m.pos.y - s.cam.y, wrapd(m.pos.z - s.cam.z)); if (length(q) > 110) continue;
+    ModelBatch& b = s.models; for (auto& f : fallen) { const Mob& m = f.m; vec3 q(wrapd(m.pos.x - s.cam.x), m.pos.y - s.cam.y, wrapd(m.pos.z - s.cam.z)); if (length(q) > MOB_SIGHT) continue; b.gone = leaving(length(q), MOB_SIGHT);
         size_t from = b.d.size(); const float sky = skyAt(m.pos + vec3(0, 1, 0)); if (m.kind == M_FAUNA) addFauna(b, m, q, sky); else addShade(b, m, q, sky);
         const float k = sat(f.t / 0.62f), a = f.side * -1.48f * (k * k * (k < 1 ? 1.0f : 1.0f)), wide = 0.26f * m.size * f.side; mat4 over = translate(q) * rotY(-m.yaw) * translate({wide, 0, 0}) * rotZ(a) * translate({-wide, 0, 0}) * rotY(m.yaw) * translate(q * -1.0f); for (size_t i = from; i < b.d.size(); i++) b.d[i].u.model = over * b.d[i].u.model;
-        patch(s, m.pos, m.yaw, 0.55f * m.size, 0.55f * m.size); }
+        patch(s, m.pos, m.yaw, 0.55f * m.size, 0.55f * m.size); } b.gone = 0;
 }
 
 // ---- the soft dark patch under whatever stands or hovers -----------------------------------------------------------------------------

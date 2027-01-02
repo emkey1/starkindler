@@ -30,7 +30,7 @@ struct Frame {            // std140-compatible: only vec4 and mat4
     vec4 fog;             // rgb, w 1 with fine shadows
     vec4 fogP;            // start, end, curvature, height fade
     vec4 water;           // rgb, w alpha
-    vec4 misc;            // underwater, far-terrain cut radius, hush, exposure
+    vec4 misc;            // underwater, how far the detailed land reaches, hush, exposure
     vec4 trueSun;         // xyz direction to the star, w angular size
     vec4 starCol;         // rgb, w glow
     vec4 view;            // width, height, bloom, flash
@@ -40,7 +40,7 @@ struct Frame {            // std140-compatible: only vec4 and mat4
     mat4 shadowVP2;       // the ground close by, while fog.w is 1
     vec4 fx;              // 1 or 0: light through leaves, shine, the sky in the water, soft shadows
     vec4 gradeA, gradeB;  // tint of the dark parts and how rich colours are; tint of the bright parts and contrast
-    vec4 relief;          // x 1 or 0
+    vec4 relief;          // x 1 or 0, y how far the fine form of the land beyond goes
     vec4 gloss[24];       // for each texture layer, four to a vec4: above 0 how much it shines, -1 lets the sun through
     vec4 rt;              // 1 or 0: ray traced shadows, mirrors, bounced light; w: the sun is a disc to them
     vec4 rtBox;           // where the blocks are known to the rays: from x, from z, to x, to z
@@ -49,7 +49,7 @@ struct Frame {            // std140-compatible: only vec4 and mat4
 struct DrawU { mat4 model; vec4 a, b; };
 
 namespace gfx {
-enum Pipe { P_TERRAIN, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_XRAY, P_OUTLINE, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_SH_CUTOUT, P_BRIGHT, P_BLUR, P_FINAL, P_SMOOTH, P_RAYS, P_BOUNCE, P_COUNT };
+enum Pipe { P_TERRAIN, P_FADE, P_CUTOUT, P_WATER, P_ENTITY, P_GHOST, P_XRAY, P_OUTLINE, P_FAR, P_SKY, P_PADD, P_PALPHA, P_UI, P_SH_TERRAIN, P_SH_ENTITY, P_SH_CUTOUT, P_BRIGHT, P_BLUR, P_FINAL, P_SMOOTH, P_RAYS, P_BOUNCE, P_COUNT };
 // T_RA and T_RB are for the rays of the sun, a quarter of the size; T_RB has the glow in it as well. T_LDR holds the finished picture before its edges are smoothed; it is only there while gPlat.smooth is on, as they are for gPlat.rays
 // T_GA and T_GB take turns to hold the bounced light of ray tracing, 64 * 32 * 64 cells with six sides each: see gather() in shaders.h. They are only there while gPlat.trace is 3
 constexpr int GATHER_W = 1024, GATHER_H = 768;
@@ -59,6 +59,7 @@ Buf newBuf(const void* data, size_t bytes);
 void freeBuf(Buf b);
 void setTerrainTex(int size, int layers, const uint8_t* rgba);
 void setUITex(int slot, int w, int h, const uint8_t* rgba); // 0 font, 1 icons, 2 planet map
+// P_FADE is P_TERRAIN for pieces that are partly dissolved, see gone() in shaders.h; it has a name of its own because leaving out pixels makes a chip slower
 // Ray tracing. The blocks round you, RT_SIDE chunks each way, as a picture with depth that goes round at its edges; see src/trace.cpp for what is in it.
 constexpr int RT_SIDE = 8, RT_CHUNK = 16 * 16 * 128 * 4;
 bool traceReady(const uint8_t* shapes, const uint8_t* info); // makes ready for it, the first time; false where it cannot be done. shapes: 256 * 256 * 16, info: 256 * 2 * 4
