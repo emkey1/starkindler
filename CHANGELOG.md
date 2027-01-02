@@ -23,6 +23,14 @@ More captains
 - Your house now says which rank you are, and when the next one brings room for a captain.
 - The list on the star map fits ten, and scrolls in a small window.
 
+Every trading house keeps one colour
+- Meridian is blue, Veyra is red and the Ledger is green, in the same shade wherever you meet them: the star map, the stars in the sky, their
+  bases inside and out, their freighters, the banners in their towns, the news and the trade screens.
+- The base you see overhead from a planet shows the colour of the house that holds the star. Before, its colour was picked by chance.
+- The name of a star in space is written in its holder's colour. Before, it was always your gold.
+- Your captains are gold on the star map, whatever their ship is painted, so none of them looks like a rival's freighter. One on guard has a ring.
+- A town that belongs to no house no longer hangs out banners that look like a house's.
+
 ## 1.13.0
 
 Ray tracing, if you want it
