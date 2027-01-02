@@ -11,11 +11,18 @@ Nothing pops up in the distance any more
   Animals no longer arrive out of nothing in front of you: they come from far away, or from where you are not looking.
 - View distance still sets how far the detailed land goes, so a slower computer can keep it short and lose less than before.
 
+All your profits in one place
+- There is a Profits screen now: on the star map press Profits, or press T and then Profits. It shows what charters, captains, your own trading and
+  rewards brought in, and what you spent, in the last hour and since counting began. Together that is exactly how your Lumen changed.
+- Your charters are listed star by star, best paying first: what each pays a minute, and what it has paid so far.
+- Your own trading counts when you sell: the price, less what the crates cost you and what your trading tools keep. Crates raiders take are a loss.
+- Earlier versions did not write this down, so counting begins when you first play this one.
+
 What your captains earn
 - There is a Captains screen now: on the star map press Captains' earnings, or press T and then Captains. It says what all of them have earned for
   you, and in the last hour, and for each one the route, the last sale, what the route brings an hour and what they earned in all.
 - Whoever is adrift, has no work or earns little comes first, in words, with a button that takes you to their orders.
-- What a captain is paid for charting a star counts as well.
+- What a captain is paid for charting or lighting a star counts as well.
 
 More captains
 - Once the Heart is lit, the rank of your house says how many captains you can lead: two at first, one more with every second rank, and ten at
