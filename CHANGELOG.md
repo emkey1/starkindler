@@ -24,6 +24,13 @@ What your captains earn
 - Whoever is adrift, has no work or earns little comes first, in words, with a button that takes you to their orders.
 - What a captain is paid for charting or lighting a star counts as well.
 
+Running costs, if you want them
+- Captains draw wages, and buildings, outposts, star bases and houses cost upkeep, once a minute. It is off until you turn it on: for a new journey
+  on the title screen, or at any time under Esc. Journeys you have already stay without it.
+- The Running costs screen lists everybody and everything, what each costs, and how long your Lumen lasts. It shows that before you turn it on, too.
+- With it on, you see what somebody or something costs a minute before you hire or build, and Profits has a line for each kind.
+- Give a captain leave or close a building to save its cost. Whoever you cannot pay stops working until you can: you never owe anything.
+
 More captains
 - Once the Heart is lit, the rank of your house says how many captains you can lead: two at first, one more with every second rank, and ten at
   rank 16. It used to be one for every charter, up to six. Nobody you lead already is sent away.

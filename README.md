@@ -99,6 +99,16 @@ The Profits screen (on the star map press Profits, or press T and then Profits) 
 rewards, building, and everything else you bought, in the last hour and since counting began. The charters are listed star by star. Crates aboard
 count as what you paid for them, so buying is no loss, and the profit or loss comes when you sell.
 
+### Running costs, if you want them
+
+Off unless you turn them on, for a new journey on the title screen or at any time under Esc, and off again whenever you like.
+
+- **Every minute** captains draw wages (8 Lumen, and 3 more with each rank), and buildings at your stars (2 to 6), outposts (1 for every five
+  machines), star bases (3) and houses (1) cost their upkeep. Until the Heart is lit it is 1 Lumen for a captain and for a base.
+- **The Running costs screen** lists each of them, what they cost, and how long your Lumen lasts. It shows all that before you turn it on, too.
+- **Save** by giving a captain leave or closing a building. Both cost nothing until you call them back or open it again.
+- **If you cannot pay**, whoever is not paid stops working until you can. You never owe anything, and nothing is taken away.
+
 ### Ships
 
 The shipwright sells three more: the **Kestrel** (fast, turns well, warps a quarter farther), the **Drover** (carries the most
@@ -365,6 +375,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 windows   # seeing out of the windows of a house in a town, and not in
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
+    ./build/lin/sk 777 upkeep    # running costs: every charge against what the screen says, who stops when unpaid, and that off changes nothing
     ./build/lin/sk 777 earnings  # the Captains screen: every figure against what came in, in five window sizes, and how many you may lead
     ./build/lin/sk 777 profits   # the Profits screen: every heading, and that together they are what you gained
     ./build/lin/sk 777 crewwar 10 12   # the trade war with up to ten captains, for twelve hours: who holds what at the end
@@ -426,6 +437,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/guide.cpp`, `src/map.cpp` | Finding stars: the sky, the next star, the goals; the star map |
+| `src/upkeep.cpp` | Running costs, if you want them: wages and upkeep, and the screen that lists them |
 | `src/earnings.cpp` | What captains bring in, counted, and the Captains screen |
 | `src/profits.cpp` | The book of every Lumen that comes in or goes out, and the Profits screen |
 | `src/captains.cpp` | Hiring captains, their orders, routes, risks and outcomes |
