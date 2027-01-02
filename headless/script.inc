@@ -751,6 +751,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 #include "midway.inc"
 #include "balance.inc"
 #include "earnings.inc"
+#include "profits.inc"
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "balance") return balance(c, v);
     if (c > 2 && std::string(v[2]) == "dock") return docktest((uint32_t)atoi(v[1]));
@@ -956,6 +957,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "finds") return findstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "wiregame") return wiregametest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "earnings") return earningstest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "profits") return profitstest((uint32_t)atoi(v[1]));
     if (c > 4 && std::string(v[2]) == "crewwar") return crewwar((uint32_t)atoi(v[1]), atoi(v[3]), (float)atof(v[4]));
     if (c > 2 && std::string(v[2]) == "windows") return windowstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "market") return markettest((uint32_t)atoi(v[1]));
