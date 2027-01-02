@@ -93,6 +93,12 @@ is lit. Then land on any of its planets, plant a Spire and kindle it.
 - **What they earn** is on the Captains screen: on the star map press Captains' earnings, or press T and then Captains. It adds it all up, and shows each
   captain's route, last sale, earnings an hour and in all. Whoever is adrift, without work or earning little comes first.
 
+### Profits
+
+The Profits screen (on the star map press Profits, or press T and then Profits) keeps a book of every Lumen: charters, captains, your own trading,
+rewards, building, and everything else you bought, in the last hour and since counting began. The charters are listed star by star. Crates aboard
+count as what you paid for them, so buying is no loss, and the profit or loss comes when you sell.
+
 ### Ships
 
 The shipwright sells three more: the **Kestrel** (fast, turns well, warps a quarter farther), the **Drover** (carries the most
@@ -360,6 +366,7 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
     ./build/lin/sk 777 earnings  # the Captains screen: every figure against what came in, in five window sizes, and how many you may lead
+    ./build/lin/sk 777 profits   # the Profits screen: every heading, and that together they are what you gained
     ./build/lin/sk 777 crewwar 10 12   # the trade war with up to ten captains, for twelve hours: who holds what at the end
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
     ./build/lin/sk 777 hits      # running into everything there is, and the two volume settings
@@ -420,6 +427,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/guide.cpp`, `src/map.cpp` | Finding stars: the sky, the next star, the goals; the star map |
 | `src/earnings.cpp` | What captains bring in, counted, and the Captains screen |
+| `src/profits.cpp` | The book of every Lumen that comes in or goes out, and the Profits screen |
 | `src/captains.cpp` | Hiring captains, their orders, routes, risks and outcomes |
 | `src/towns.*` | What a town looks like: where it stands, streets, houses, walls, and how each kind of world builds |
 | `src/places.cpp` | What happens in it: which worlds have one, growing, emptying, errands, trade, the town hall, your house |
