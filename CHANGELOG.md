@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.12.1 (not released yet)
+## 1.12.1
 
 Saving while your ship takes off or lands
 - A journey saved while your ship was taking off from a space base, or coming down on a planet, opened with the ship hanging in the air
