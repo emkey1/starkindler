@@ -88,7 +88,10 @@ is lit. Then land on any of its planets, plant a Spire and kindle it.
   backpack and the Vault), haul ore to the Vault, survey, or stand guard, which adds to the defence of every outpost there. Once
   the Heart is lit they also trade: pick the good and where to sell it, and they go back and forth until you say stop.
 - **Trips take time and can go wrong**, more so past dark stars. A captain adrift can be helped in person or towed.
-- You can lead two, plus one for each star you light, up to six.
+- **How many you can lead**: two, plus one for each star you light, up to six. Once the Heart is lit it goes by the rank of your house: two at
+  first, then one more with every second rank, up to ten at rank 16. Nobody you lead already is ever sent away.
+- **What they earn** is on the Captains screen: on the star map press Captains' earnings, or press T and then Captains. It adds it all up, and shows each
+  captain's route, last sale, earnings an hour and in all. Whoever is adrift, without work or earning little comes first.
 
 ### Ships
 
@@ -356,6 +359,8 @@ A change to the rules, the look or the menus goes into `src/` and reaches both v
     ./build/lin/sk 777 windows   # seeing out of the windows of a house in a town, and not in
     ./build/lin/sk 777 stars     # the next star, pointing and warping, and the goals up to a lit star
     ./build/lin/sk 777 captains  # hiring, every order and every way it can go, rescue, saving
+    ./build/lin/sk 777 earnings  # the Captains screen: every figure against what came in, in five window sizes, and how many you may lead
+    ./build/lin/sk 777 crewwar 10 12   # the trade war with up to ten captains, for twelve hours: who holds what at the end
     ./build/lin/sk 777 ships     # buying and swapping ships, what each does, the cockpit
     ./build/lin/sk 777 hits      # running into everything there is, and the two volume settings
     ./build/lin/sk 777 carry     # opening saves from elsewhere: plain, zipped, cut short, damaged, or no save at all
@@ -414,6 +419,7 @@ The browser version runs the same tests, compiled to WebAssembly (`./build_web.s
 | `src/bases.cpp` | Space bases inside and out, docking, crew, asteroids, wraiths, drones, shuttles |
 | `src/crew.cpp` | Getting about inside a base: the floor map, routes, the crew and cargo drones |
 | `src/guide.cpp`, `src/map.cpp` | Finding stars: the sky, the next star, the goals; the star map |
+| `src/earnings.cpp` | What captains bring in, counted, and the Captains screen |
 | `src/captains.cpp` | Hiring captains, their orders, routes, risks and outcomes |
 | `src/towns.*` | What a town looks like: where it stands, streets, houses, walls, and how each kind of world builds |
 | `src/places.cpp` | What happens in it: which worlds have one, growing, emptying, errands, trade, the town hall, your house |

@@ -11,6 +11,18 @@ Nothing pops up in the distance any more
   Animals no longer arrive out of nothing in front of you: they come from far away, or from where you are not looking.
 - View distance still sets how far the detailed land goes, so a slower computer can keep it short and lose less than before.
 
+What your captains earn
+- There is a Captains screen now: on the star map press Captains' earnings, or press T and then Captains. It says what all of them have earned for
+  you, and in the last hour, and for each one the route, the last sale, what the route brings an hour and what they earned in all.
+- Whoever is adrift, has no work or earns little comes first, in words, with a button that takes you to their orders.
+- What a captain is paid for charting a star counts as well.
+
+More captains
+- Once the Heart is lit, the rank of your house says how many captains you can lead: two at first, one more with every second rank, and ten at
+  rank 16. It used to be one for every charter, up to six. Nobody you lead already is sent away.
+- Your house now says which rank you are, and when the next one brings room for a captain.
+- The list on the star map fits ten, and scrolls in a small window.
+
 ## 1.13.0
 
 Ray tracing, if you want it
