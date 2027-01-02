@@ -20,7 +20,7 @@ static constexpr float LANE_PACE = 1 / 230.0f, FLEET_EVERY = 1500; // how fast f
 static std::string perCrate(float v) { return v < 100 && fabsf(v - roundf(v)) >= 0.05f ? fmt("%.1f", v) : fmt("%.0f", v); }
 static vec3 GOOD(0.62f, 1, 0.72f), BAD(1, 0.62f, 0.45f);
 static std::string lowered(std::string t) { if (!t.empty() && t[0] >= 'A' && t[0] <= 'Z') t[0] = (char)(t[0] + 32); return t; }
-static vec3 tint(int house) { return house < 0 ? vec3(0.8f, 0.85f, 0.92f) : HOUSES[house].col; }
+static vec3 tint(int house) { return houseCol(house); }
 
 // ---- what a star makes, what it is short of, and what that does to its prices ----------------------------------------------------------
 static const int GOOD_OF[BIOME_COUNT] = {GD_FOOD, GD_GLASS, GD_MEDS, GD_METAL, GD_MEDS, GD_CURIO, GD_MACHINE, GD_FOOD}; // what each kind of world is good for
@@ -117,7 +117,7 @@ void Game::settle(int s) { // more than half of the trade wins the charter, and 
     if (s <= 0) return; Market& m = markets[(size_t)s]; int best = 0; for (int h = 1; h < HOUSE_N; h++) if (m.share[h] > m.share[best]) best = h; int was = m.holder; if (was >= 0 && best == was) return; if (m.share[best] <= 0.5f && (was < 0 || m.share[best] <= m.share[was])) return; if (was < 0 && m.grade < 2) return; /* a dock is too small to give one */ const std::string& n = stars[(size_t)s].name;
     m.holder = m.share[best] > 0.5f ? best : -1; if (was == 0) { era.now.lost++; era.all.lost++; }
     if (m.holder == 0) { bool again = m.works >> 30 & 1; m.works |= 1 << 30; era.now.won++; era.all.won++; discovered[0xED000003u] = 1; addNews(0, was > 0 ? "You took the charter of " + n + " from " + hname(was) + "." : "The charter of " + n + " is yours."); int have = charters(0); placeCard("The charter of " + n, era.age == 1 ? ageShort() : have == 1 ? std::string("Your first") : fmt("You hold %d of them now", have)); sfx(S_KINDLE, 0.9f); if (was > 0) word(was, W_TAKEN, s); else if (have == 1 && !again) word(2, W_MEET); else if (have == 5 || have == 10 || have == 13) word((have + 2) / 5, W_MANY); /* the last of them before the first age ends, at 15 */ renownUp(again ? FM_AGAIN : FM_CHARTER); if (s == curSys && docked() && planet.station == 1) reshape = true; checkSeason(); checkAge(); refreshAdvice(); return; }
-    if (m.holder > 0) { bool half = charters(m.holder) == ((int)markets.size() - 1) / 2 + 1; addNews(m.holder, std::string(hname(m.holder)) + (was == 0 ? " has taken the charter of " + n + " from you." : " holds the charter of " + n + "."), was == 0); if (was == 0) { sfx(S_ALARM, 0.45f, 0.8f); word(m.holder, W_TOOK, s); } if (half) { addNews(m.holder, std::string(hname(m.holder)) + " holds more than half of the charters. Take some back."); record(news.back().text, {1, 0.45f, 0.4f}); } }
+    if (m.holder > 0) { bool half = charters(m.holder) == ((int)markets.size() - 1) / 2 + 1; addNews(m.holder, std::string(hname(m.holder)) + (was == 0 ? " has taken the charter of " + n + " from you." : " holds the charter of " + n + "."), was == 0); if (was == 0) { sfx(S_ALARM, 0.45f, 0.8f); word(m.holder, W_TOOK, s); } if (half) { addNews(m.holder, std::string(hname(m.holder)) + " holds more than half of the charters. Take some back.", true); } }
     else if (was == 0) { addNews(best, "You lost the charter of " + n + ". " + hname(best) + " trades more there now.", true); sfx(S_ALARM, 0.45f, 0.8f); } else if (was > 0) addNews(-1, std::string(hname(was)) + " has lost the charter of " + n + ". Just now nobody holds it."); if (s == curSys && docked() && planet.station == 1) reshape = true;
 }
 

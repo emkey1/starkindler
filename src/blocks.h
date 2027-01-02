@@ -76,7 +76,7 @@ inline bool isKit(uint8_t it) { return it >= I_CABIN && it <= I_WORKSHOP; } // a
 struct MBox { int8_t a[3], b[3]; uint8_t tex, emis; };
 const std::vector<MBox>& blockModel(uint8_t b);
 
-struct Palette { vec3 stone, rock2, sub, top, sand, wood, leaf, leaf2, cap, plant, flower, exo, ice, wall{0.92f, 0.88f, 0.78f}, wall2{0.86f, 0.62f, 0.44f}, wall3{0.62f, 0.74f, 0.76f}, roof{0.70f, 0.34f, 0.24f}, roof2{0.36f, 0.42f, 0.52f}, pave{0.62f, 0.60f, 0.56f}, cloth{0.86f, 0.30f, 0.26f}; };
+struct Palette { vec3 stone, rock2, sub, top, sand, wood, leaf, leaf2, cap, plant, flower, exo, ice, wall{0.92f, 0.88f, 0.78f}, wall2{0.86f, 0.62f, 0.44f}, wall3{0.62f, 0.74f, 0.76f}, roof{0.70f, 0.34f, 0.24f}, roof2{0.36f, 0.42f, 0.52f}, pave{0.62f, 0.60f, 0.56f}, cloth{0.86f, 0.30f, 0.26f}, lampB{0.42f, 0.76f, 1.0f}, lampG{0.46f, 1.0f, 0.60f}, lampR{1.0f, 0.46f, 0.66f}; };
 constexpr int TEXN = 16;
 void paintTextures(const Palette& p, uint32_t seed, std::vector<uint8_t>& out);        // TEXN*TEXN*4*TX_COUNT
 void paintIcons(const std::vector<uint8_t>& tex, const vec3 exo[EXO_COUNT], std::vector<uint8_t>& out); // ICON atlas

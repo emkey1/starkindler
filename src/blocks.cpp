@@ -271,7 +271,7 @@ void paintTextures(const Palette& P, uint32_t seed, std::vector<uint8_t>& out) {
     fill(TX_MONOLITH, [&](Painter& p, int x, int y) { float m = p.vn(x / 4.0f, y / 4.0f, 4, 2); bool v = fabsf(m - 0.5f) < 0.04f; p.put(x, y, v ? vec3(0.75f, 0.45f, 1.0f) : vec3(0.09f, 0.08f, 0.12f) * (0.8f + 0.5f * p.h(x, y)), v ? 1 : 0); });
     fill(TX_HULL, [&](Painter& p, int x, int y) { bool j = x % 8 == 0 || y % 8 == 0; float m = p.mott(x, y, 1); p.put(x, y, lerp(vec3(0.72f, 0.70f, 0.66f), vec3(0.45f, 0.26f, 0.16f), m > 0.55f ? 0.6f : 0.1f) * (j ? 0.6f : 0.95f)); });
     auto lampTex = [&](int t, vec3 c) { fill(t, [&, c](Painter& p, int x, int y) { bool e = x < 2 || y < 2 || x > 13 || y > 13; float r = 1 - sqrtf((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)) / 12; p.put(x, y, e ? vec3(0.32f, 0.30f, 0.32f) * (0.8f + 0.3f * p.h(x, y)) : c * (0.7f + 0.4f * r), e ? 0 : 1); }); };
-    lampTex(TX_LAMP_B, {0.42f, 0.76f, 1.0f}); lampTex(TX_LAMP_G, {0.46f, 1.0f, 0.60f}); lampTex(TX_LAMP_R, {1.0f, 0.46f, 0.66f});
+    lampTex(TX_LAMP_B, P.lampB); lampTex(TX_LAMP_G, P.lampG); lampTex(TX_LAMP_R, P.lampR);
     fill(TX_GEODE, [&](Painter& p, int x, int y) { float m = p.vn((x + y) / 4.0f, (x - y + 16) / 4.0f, 8, 5); bool k = m > 0.50f; p.put(x, y, k ? lerp(P.exo, vec3(1), 0.25f * p.h(x, y)) : P.stone * (0.55f + 0.25f * p.h(x, y)), k ? 0.95f : 0); });
     fill(TX_PANE, [&](Painter& p, int x, int y) { p.put(x, y, vec3(0.62f, 0.72f, 0.80f), x == 0 && y == 0 ? 1 : 0); });
     fill(TX_FIELD, [&](Painter& p, int x, int y) { bool g = (x + y) % 8 == 0 || (x - y + 16) % 8 == 0; p.put(x, y, vec3(0.30f, 0.78f, 1.0f), g ? 1 : 0); });
