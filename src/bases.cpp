@@ -171,7 +171,7 @@ void Game::talkTo(int i) {
 
 // ---- drones: ore for the Vault while you are elsewhere ------------------------------------------------------------------------------------------
 void Game::stepBays(float dt) {
-    bayT += dt; if (bayT < 20) return; bayT = 0; bayTurn++; for (auto& b : bases) for (int k = 0; k < std::min(b.bays, 12); k++) { int w = (bayTurn + k) % 6; uint8_t it = w == 5 ? (uint8_t)exoticOf(stars[(size_t)b.sys].pbiome[(size_t)(bayTurn / 6) % (size_t)std::max(1, stars[(size_t)b.sys].nPlanets)]) : w % 3 == 0 ? I_FERRITE : w % 3 == 1 ? I_COPPER : I_EMBER; vault[it] += w == 5 ? 1 : 2; }
+    bayT += dt; if (bayT < 20) return; bayT = 0; bayTurn++; for (auto& b : bases) for (int k = b.unpaid ? 99 : 0; k < std::min(b.bays, 12); k++) { int w = (bayTurn + k) % 6; uint8_t it = w == 5 ? (uint8_t)exoticOf(stars[(size_t)b.sys].pbiome[(size_t)(bayTurn / 6) % (size_t)std::max(1, stars[(size_t)b.sys].nPlanets)]) : w % 3 == 0 ? I_FERRITE : w % 3 == 1 ? I_COPPER : I_EMBER; vault[it] += w == 5 ? 1 : 2; }
 }
 
 // ---- wraiths: what the Hush sends after ships near dark stars ----------------------------------------------------------------------------------------
