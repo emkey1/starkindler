@@ -538,7 +538,7 @@ static int outposttest(uint32_t seed) {
 // The trade war, played by a bot that does not fly: every stop simply takes the time a player needs for one. Tells how the first age goes, and the ones after it.
 struct War { std::array<float, 34> at{}; std::vector<float> ages; int have[HOUSE_N] = {}, stops = 0, lumen = 0, lost = 0, own = 0, grade[GRADES + 1] = {}; float passed = 0; };
 static War warSim(uint32_t seed, int pace, int foes, float stopTime, int crew, bool invest, float minutes, bool idle, bool say, bool naive = false) {
-    if (!gCarry) { g = new Game; g->skipIntro = true; g->foes = foes; g->viewDist = 4; g->frame(0.016, in); g->newGame(seed); g->viewDist = 4; g->startAfter(); } Game& G = *g; G.pace = pace; War w; const int dear = getenv("HAULER") ? atoi(getenv("HAULER")) : HULLS[HU_DROVER].cost; /* to try another price */ float minute = 0, told = 0, lamp = 1500; static Rng r(5150); int had = 0, sent = 0, N = (int)G.stars.size();
+    if (!gCarry) { g = new Game; g->skipIntro = true; g->foes = foes; g->viewDist = 4; g->frame(0.016, in); g->newGame(seed); g->viewDist = 4; g->startAfter(); } Game& G = *g; G.pace = pace; if (getenv("COSTS")) G.costs = true; /* with wages and upkeep */ War w; const int dear = getenv("HAULER") ? atoi(getenv("HAULER")) : HULLS[HU_DROVER].cost; /* to try another price */ float minute = 0, told = 0, lamp = 1500; static Rng r(5150); int had = 0, sent = 0, N = (int)G.stars.size();
     auto pass = [&](float sec) { for (float t = 0; t < sec; t += 0.5f) { G.stepTrade(0.5f); G.stepCaptains(0.5f); w.passed += 0.5f; if ((minute += 0.5f) >= 60) { minute -= 60; G.tradeMinute(); } int now = G.charters(0); if (now < had) w.lost += had - now; had = now; for (int k = 1; k <= now; k++) if (w.at[(size_t)k] <= 0) w.at[(size_t)k] = w.passed / 60; if ((int)w.ages.size() < G.era.age - 1) w.ages.push_back(w.passed / 60); if (G.screen == UI_END) G.screen = UI_NONE; G.toasts.clear();
         if (say && w.passed >= told) { told += w.passed < 7000 ? 1200 : 3600; int gr[GRADES + 1] = {}, my[GRADES + 1] = {}; for (int s = 1; s < N; s++) if (G.openPort(s)) { gr[G.markets[(size_t)s].grade]++; if (!G.markets[(size_t)s].holder) my[G.markets[(size_t)s].grade]++; } printf("     %4.1f h: you %2d, others %2d %2d %2d, age %d (%s); places %d/%d/%d/%d/%d, yours %d/%d/%d/%d/%d; %3d stops, %6d Lumen, cargo %3d, %d captains, rank %2d (%s), %d helped, %d grown, %d lit, %d lost; %d crates, %d by captains, tools kept %d\n", w.passed / 3600, G.charters(0), G.charters(1), G.charters(2), G.charters(3), G.era.age, G.ageShort().c_str(), gr[1], gr[2], gr[3], gr[4], gr[5], my[1], my[2], my[3], my[4], my[5], w.stops, G.lumen, G.holdMax(), (int)G.caps.size(), G.rankOf(G.era.renown), G.titleOf(G.rankOf(G.era.renown)), G.era.all.helped, G.era.all.grown, G.litCount(), w.lost, G.era.all.crates, G.era.all.crates - w.own, G.cutPaid); } } };
     while (w.passed < minutes * 60) {
@@ -751,6 +751,7 @@ static int crowdedWar(uint32_t seed, int pw, int ph, bool draw) { // the same fo
 #include "midway.inc"
 #include "balance.inc"
 #include "earnings.inc"
+#include "upkeep.inc"
 #include "profits.inc"
 static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "balance") return balance(c, v);
@@ -956,6 +957,7 @@ static int script(int c, char** v) {
     if (c > 2 && std::string(v[2]) == "controls") return controlstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "finds") return findstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "wiregame") return wiregametest((uint32_t)atoi(v[1]));
+    if (c > 2 && std::string(v[2]) == "upkeep") return upkeeptest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "earnings") return earningstest((uint32_t)atoi(v[1]));
     if (c > 2 && std::string(v[2]) == "profits") return profitstest((uint32_t)atoi(v[1]));
     if (c > 4 && std::string(v[2]) == "crewwar") return crewwar((uint32_t)atoi(v[1]), atoi(v[3]), (float)atof(v[4]));
