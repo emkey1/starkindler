@@ -61,7 +61,7 @@ template <class F> void Game::payIO(F& f) {
 // 1.14: the book of profits. It says how many headings, parts and stars it has, so that a later version can add to each
 static int64_t clamp64(int64_t v) { return std::clamp<int64_t>(v, -1000000000000ll, 1000000000000ll); }
 template <class F> void Game::bookIO(F& f) {
-    uint32_t kinds = BK_N, parts = PAY_N, n = (uint32_t)starPaid.size(); io(f, kinds); io(f, parts); io(f, n); if (kinds > 64 || parts > 64 || n > 4096) { f.ok = false; return; } auto one = [&](int64_t* p) { int64_t v = p ? *p : 0; io(f, v); if (F::reading && f.ok && p) *p = clamp64(v); };
+    if (!F::reading) starPaid.resize(stars.size()); uint32_t kinds = BK_N, parts = PAY_N, n = (uint32_t)starPaid.size(); io(f, kinds); io(f, parts); io(f, n); if (kinds > 64 || parts > 64 || n > 4096) { f.ok = false; return; } auto one = [&](int64_t* p) { int64_t v = p ? *p : 0; io(f, v); if (F::reading && f.ok && p) *p = clamp64(v); };
     if (F::reading) starPaid.assign(stars.size(), 0); for (size_t k = 0; k < kinds; k++) { one(k < BK_N ? &bookAll[k] : nullptr); for (size_t i = 0; i < parts; i++) one(k < BK_N && i < PAY_N ? &bookHour[k][i] : nullptr); } for (size_t i = 0; i < n; i++) one(i < starPaid.size() ? &starPaid[i] : nullptr); float t = bookT, seen = bookSeen; io(f, t); io(f, seen);
     if (!F::reading) return; if (!f.ok) { bookFresh(); return; } bookT = std::isfinite(t) ? clampf(t, 0, 300) : 0; bookSeen = std::isfinite(seen) ? std::max(0.0f, seen) : 0; bookOn = true; bookAt = worth();
 }
